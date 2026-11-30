@@ -10,9 +10,10 @@
   --tracking: 0.1em;
   --line-color: #ffffff;
   --line-width: 0.1cqw;
-  /* the cube's width, and its gap below the tagline */
   --cube-size: 12cqw;
-  --cube-gap: 2cqw;
+  /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
+     letters themselves (baseline to the top of the capitals), not the text boxes */
+  --hero-gap: 2cqw;
 }
 
 html,
@@ -83,7 +84,7 @@ body {
 }
 
 #cube {
-  margin-top: var(--cube-gap);
+  margin-top: var(--hero-gap);
   width: var(--cube-size);
   height: auto;
   overflow: visible;
@@ -115,7 +116,10 @@ body {
 #tagline {
   width: 0;
   min-width: 100%;
-  margin: 0;
+  margin: var(--hero-gap) 0 0;
+  /* box runs from the top of the capitals to the last line's baseline, so gaps around it
+     are measured from the letters */
+  text-box: trim-both cap alphabetic;
   font-size: var(--text-size);
   letter-spacing: var(--tracking);
 }
@@ -131,6 +135,9 @@ body {
   margin-block: 0;
   font-weight: 400;
   white-space: nowrap;
+  /* box ends at the baseline (no line spacing below). Only the bottom: the gradient is
+     clipped to the box, and the top trim would cut off letters taller than capitals */
+  text-box: trim-end cap alphabetic;
   /* shown once fit-width has sized it, so it never flashes at the wrong size */
   visibility: hidden;
 }
