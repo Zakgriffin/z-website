@@ -1,8 +1,8 @@
 :root {
   --font: 'Chakra Petch';
-  /* size of the nav items */
-  --text-size: 30px;
-  --tagline-size: 1.5cqw;
+  /* everything is sized by the page width (cqw = percent of it, see body) so the
+     layout keeps its proportions at any width; text size of the nav items and tagline */
+  --text-size: 1.5cqw;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
   --name-tracking: 0.05em;
@@ -35,7 +35,7 @@ body {
   inset: 0 0 auto 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  padding-block: 1.5rem;
+  padding-block: 1.25cqw;
 }
 
 .nav-home {
@@ -79,8 +79,7 @@ body {
   width: 0;
   min-width: 100%;
   margin: 0;
-  /* a share of the page width, like the name, so the two scale together */
-  font-size: var(--tagline-size);
+  font-size: var(--text-size);
 }
 
 #name {
