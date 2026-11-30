@@ -26,7 +26,7 @@ body {
    from Home's right edge to the page margin; its items are spread with space-between
    after an empty first item at Home's edge, so every gap (Home-Projects included) is equal. */
 #top-nav {
-  font-size: 2em;
+  font-size: 18px;
   position: fixed;
   inset: 0 0 auto 0;
   display: grid;
