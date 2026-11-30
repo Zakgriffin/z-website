@@ -1,5 +1,7 @@
 :root {
   --font: 'Chakra Petch';
+  /* size of the nav items and body text */
+  --text-size: 24px;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
   --name-tracking: 0.05em;
@@ -27,7 +29,7 @@ body {
    from Home's right edge to the page margin; its items are spread with space-between
    after an empty first item at Home's edge, so every gap (Home-Projects included) is equal. */
 #top-nav {
-  font-size: 24px;
+  font-size: var(--text-size);
   position: fixed;
   inset: 0 0 auto 0;
   display: grid;
@@ -65,6 +67,20 @@ body {
   overflow: hidden;
 }
 
+/* centered as a block; as wide as the name's letters (fit-width trims the name's box) */
+#intro {
+  width: fit-content;
+}
+
+/* width 0 keeps the tagline from widening #intro; min-width then fills it, so the text
+   wraps at the name's edges */
+#tagline {
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  font-size: var(--text-size);
+}
+
 #name {
   font-family: var(--name-font), sans-serif;
   letter-spacing: var(--name-tracking);
@@ -73,7 +89,7 @@ body {
   background: linear-gradient(to right, var(--name-color-left), var(--name-color-right))
     var(--ink-left) 0 / var(--ink-width) 100% no-repeat;
   background-clip: text;
-  margin: 0;
+  margin-block: 0;
   font-weight: 400;
   white-space: nowrap;
   /* shown once fit-width has sized it, so it never flashes at the wrong size */
