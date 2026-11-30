@@ -2,6 +2,8 @@
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: 'Chakra Petch';
   --name-tracking: 0.05em;
+  --name-color-left: #ff0000;
+  --name-color-right: #ff9900;
 }
 
 html,
@@ -22,6 +24,11 @@ body {
 #name {
   font-family: var(--name-font), sans-serif;
   letter-spacing: var(--name-tracking);
+  /* gradient runs exactly across the drawn letters: fit-width sets --ink-left/--ink-width */
+  color: transparent;
+  background: linear-gradient(to right, var(--name-color-left), var(--name-color-right))
+    var(--ink-left) 0 / var(--ink-width) 100% no-repeat;
+  background-clip: text;
   margin: 0;
   font-weight: 400;
   white-space: nowrap;

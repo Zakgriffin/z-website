@@ -1,5 +1,6 @@
 // Keeps a single line of text exactly `fraction` of the viewport wide, measured by its
 // drawn glyphs (ink), not its layout box, and centers that ink. Re-fits on every resize.
+// Publishes the ink's place in the element as --ink-left / --ink-width for styling.
 //
 // Glyph width scales with font size, but canvas reports ink bounds rounded to whole
 // pixels at each size, so one measurement scaled up is off by a few pixels. Each fit
@@ -22,6 +23,7 @@ export async function fitWidth(el: HTMLElement, fraction: number): Promise<void>
     const m = ctx.measureText(text)
     // Ink runs from -left to +right around the text origin; the layout box runs 0..width.
     return {
+      inkLeft: -m.actualBoundingBoxLeft,
       inkWidth: m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
       inkOffset: m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2,
     }
@@ -40,6 +42,8 @@ export async function fitWidth(el: HTMLElement, fraction: number): Promise<void>
     }
     el.style.fontSize = `${sizePx}px`
     el.style.translate = `${m.inkOffset}px 0`
+    el.style.setProperty('--ink-left', `${m.inkLeft}px`)
+    el.style.setProperty('--ink-width', `${m.inkWidth}px`)
     el.style.visibility = 'visible'
   }
 
