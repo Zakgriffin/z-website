@@ -11,7 +11,7 @@
   --line-color: #ffffff;
   --line-width: 0.1cqw;
   /* the cube's width, and its gap below the tagline */
-  --cube-size: 6cqw;
+  --cube-size: 12cqw;
   --cube-gap: 2cqw;
 }
 
