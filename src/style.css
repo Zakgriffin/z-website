@@ -19,7 +19,7 @@ body {
 /* the page is a size container, so cqw below means "percent of the page width" */
 body {
   container-type: inline-size;
-  --page-margin: 10cqw;
+  --page-margin: 5cqw;
 }
 
 /* Home sits in the middle column, so it is centered on the page. The right column runs
