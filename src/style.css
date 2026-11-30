@@ -1,7 +1,7 @@
 :root {
   --font: 'Chakra Petch';
   /* size of the nav items and body text */
-  --text-size: 24px;
+  --text-size: 30px;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
   --name-tracking: 0.05em;
