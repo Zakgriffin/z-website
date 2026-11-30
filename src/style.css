@@ -5,6 +5,7 @@
   --name-tracking: 0.05em;
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
+  --nav-tracking: 0.1em;
 }
 
 html,
@@ -26,7 +27,7 @@ body {
    from Home's right edge to the page margin; its items are spread with space-between
    after an empty first item at Home's edge, so every gap (Home-Projects included) is equal. */
 #top-nav {
-  font-size: 18px;
+  font-size: 24px;
   position: fixed;
   inset: 0 0 auto 0;
   display: grid;
@@ -51,6 +52,10 @@ body {
 #top-nav a {
   color: inherit;
   text-decoration: none;
+  letter-spacing: var(--nav-tracking);
+  /* letter-spacing also adds space after the last letter; take it back so each link's box
+     ends at its last letter (keeps Home centered and Contact on the margin) */
+  margin-right: calc(-1 * var(--nav-tracking));
 }
 
 #app {
