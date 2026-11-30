@@ -1,6 +1,7 @@
 :root {
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: 'Chakra Petch';
+  --name-tracking: 0.05em;
 }
 
 html,
@@ -20,6 +21,7 @@ body {
 
 #name {
   font-family: var(--name-font), sans-serif;
+  letter-spacing: var(--name-tracking);
   margin: 0;
   font-weight: 400;
   white-space: nowrap;

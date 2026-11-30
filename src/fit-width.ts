@@ -12,8 +12,13 @@ export async function fitWidth(el: HTMLElement, fraction: number): Promise<void>
   const font = (sizePx: number) => `${style.fontStyle} ${style.fontWeight} ${sizePx}px ${style.fontFamily}`
   const ctx = document.createElement('canvas').getContext('2d')!
 
+  // Letter spacing is set in em, so it grows with the font; canvas wants it in px.
+  const startPx = parseFloat(style.fontSize)
+  const spacingPerPx = (parseFloat(style.letterSpacing) || 0) / startPx
+
   const measure = (sizePx: number) => {
     ctx.font = font(sizePx)
+    ctx.letterSpacing = `${spacingPerPx * sizePx}px`
     const m = ctx.measureText(text)
     // Ink runs from -left to +right around the text origin; the layout box runs 0..width.
     return {
@@ -23,7 +28,6 @@ export async function fitWidth(el: HTMLElement, fraction: number): Promise<void>
   }
 
   // Glyph metrics are only right once the real font has loaded.
-  const startPx = parseFloat(style.fontSize)
   await document.fonts.load(font(startPx), text)
 
   const fit = () => {
