@@ -8,6 +8,11 @@
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
   --tracking: 0.1em;
+  --line-color: #ffffff;
+  --line-width: 0.1cqw;
+  /* the cube's width, and its gap below the tagline */
+  --cube-size: 4cqw;
+  --cube-gap: 2cqw;
 }
 
 html,
@@ -60,11 +65,48 @@ body {
   margin-right: calc(-1 * var(--tracking));
 }
 
+/* three rows: equal space above and below keeps the intro centered on the page; the cube
+   and its line hang in the bottom row */
 #app {
   height: 100%;
   display: grid;
-  place-items: center;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
   overflow: hidden;
+}
+
+#intro {
+  grid-row: 2;
+}
+
+#cube-drop {
+  grid-row: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--cube-gap);
+}
+
+#cube {
+  width: var(--cube-size);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--line-color);
+  stroke-width: var(--line-width);
+  stroke-linejoin: round;
+}
+
+/* stroke width in page units, not the cube's unit space */
+#cube path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* starts at the cube's bottom corner (the bottom edge of its box) and runs to the page bottom */
+.drop-line {
+  flex: 1;
+  width: var(--line-width);
+  background: var(--line-color);
 }
 
 /* centered as a block; as wide as the name's letters (fit-width trims the name's box) */
