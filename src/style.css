@@ -11,9 +11,13 @@ body {
   height: 100%;
   display: grid;
   place-items: center;
+  overflow: hidden;
 }
 
-h1 {
+#name {
   margin: 0;
   font-weight: 400;
+  white-space: nowrap;
+  /* shown once fit-width has sized it, so it never flashes at the wrong size */
+  visibility: hidden;
 }
