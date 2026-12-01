@@ -47,8 +47,7 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
-// true: show each full-color logo after its flat one, to compare
-listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, true)
+listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs)
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
   Array.from(document.querySelectorAll<HTMLElement>('.chapter')),

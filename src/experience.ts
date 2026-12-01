@@ -5,8 +5,6 @@ import eoptic from './assets/experience/eoptic.svg'
 import safran from './assets/experience/safran.svg'
 import lightriver from './assets/experience/lightriver.svg'
 import rit from './assets/experience/rit.svg'
-import eopticIcon from './assets/experience/eoptic-icon.png'
-import lightriverFull from './assets/experience/lightriver-full.png'
 
 export interface Job {
   org: string
@@ -15,14 +13,12 @@ export interface Job {
   description: string
   logo?: string // URL of the organization's logo, shown right of its name (sources in assets/experience/SOURCES.md)
   color?: string // the flat color the logo is drawn in: the brand's (sources in SOURCES.md)
-  full?: string // a full-color version, shown after the flat one when comparing (listJobs)
 }
 
 export const jobs: Job[] = [
   {
     org: 'Eoptic Inc.',
     logo: eoptic,
-    full: eopticIcon,
     color: '#0491f5',
     role: 'Computer Engineering Coop',
     when: 'Summer 2025',
@@ -32,7 +28,6 @@ export const jobs: Job[] = [
   {
     org: 'Safran Federal Systems',
     logo: safran,
-    full: safran,
     color: '#5cb9e9',
     role: 'Electrical/Software Engineering Coop',
     when: 'Spring/Summer 2024',
@@ -42,7 +37,6 @@ export const jobs: Job[] = [
   {
     org: 'LightRiver Software',
     logo: lightriver,
-    full: lightriverFull,
     color: '#0a85ff',
     role: 'Associate Software Developer',
     when: 'Summer 2023',
@@ -69,8 +63,7 @@ export const jobs: Job[] = [
   },
 ]
 
-// `compare` also shows each job's full-color logo after its flat one, to compare the two.
-export function listJobs(container: HTMLElement, list: Job[], compare = false): void {
+export function listJobs(container: HTMLElement, list: Job[]): void {
   for (const job of list) {
     const el = document.createElement('article')
     el.className = 'job'
@@ -92,13 +85,6 @@ export function listJobs(container: HTMLElement, list: Job[], compare = false): 
       sizer.alt = ''
       logo.append(sizer)
       org.append(logo)
-    }
-    if (compare && job.full) {
-      const full = document.createElement('img')
-      full.className = 'job-logo-full'
-      full.src = job.full
-      full.alt = ''
-      org.append(full)
     }
     const meta = document.createElement('p')
     meta.className = 'job-meta'

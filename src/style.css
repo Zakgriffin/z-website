@@ -70,7 +70,7 @@
   --job-spacing: 5cqw;
   --job-width: 50cqw;
   --job-title-size: calc(1.5 * var(--text-size));
-  /* a job's logo, right of its name: its height and the space before it */
+  /* a job's logo, at the right of its name's line: its height and the least space before it */
   --job-logo-height: 0.8em;
   --job-logo-gap: 0.75em;
   /* the dates on a job's tick: their size, and the gap between their letters and the
@@ -364,9 +364,11 @@ body {
   text-transform: uppercase;
 }
 
-/* an organization's logo after its name, in one flat color (its brand's, set per job, or
-   the line color): a box of that color masked to the logo. The hidden image inside sizes it */
+/* an organization's logo, right-aligned with the job's text, in one flat color (its
+   brand's, set per job, or the line color): a box of that color masked to the logo. The
+   hidden image inside sizes it */
 .job-logo {
+  margin-left: auto;
   background: var(--logo-color, var(--line-color));
   mask: var(--logo) center / contain no-repeat;
 }
@@ -375,10 +377,6 @@ body {
   display: block;
   height: var(--job-logo-height);
   visibility: hidden;
-}
-
-.job-logo-full {
-  height: var(--job-logo-height);
 }
 
 .job-meta {
