@@ -73,6 +73,13 @@ export function listJobs(container: HTMLElement, list: Job[]): void {
     tick.textContent = job.when
     const org = document.createElement('h4')
     org.textContent = job.org
+    const meta = document.createElement('p')
+    meta.className = 'job-meta'
+    meta.textContent = job.role
+    const description = document.createElement('p')
+    description.className = 'job-description'
+    description.textContent = job.description
+    el.append(tick, org, meta, description)
     if (job.logo) {
       // The logo in one flat color: a box of that color, cut to the logo's shape (CSS mask).
       // An invisible copy of the logo inside gives the box the logo's size and proportions.
@@ -84,15 +91,8 @@ export function listJobs(container: HTMLElement, list: Job[]): void {
       sizer.src = job.logo
       sizer.alt = ''
       logo.append(sizer)
-      org.append(logo)
+      el.append(logo)
     }
-    const meta = document.createElement('p')
-    meta.className = 'job-meta'
-    meta.textContent = job.role
-    const description = document.createElement('p')
-    description.className = 'job-description'
-    description.textContent = job.description
-    el.append(tick, org, meta, description)
     container.append(el)
   }
 }

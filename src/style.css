@@ -70,9 +70,8 @@
   --job-spacing: 5cqw;
   --job-width: 50cqw;
   --job-title-size: calc(1.5 * var(--text-size));
-  /* a job's logo, at the right of its name's line: its height and the least space before it */
+  /* a job's logo, at the right margin on its name's line: its height (em of the name's size) */
   --job-logo-height: 0.8em;
-  --job-logo-gap: 0.75em;
   /* the dates on a job's tick: their size, and the gap between their letters and the
      lines, the same to the through-line on the left and to the tick below */
   --job-date-size: var(--nav-text-size);
@@ -315,9 +314,8 @@ body {
 .job {
   --tick: var(--tick-short);
   display: grid;
-  grid-template-columns: auto minmax(0, var(--job-width));
-  /* the tick's column only as wide as it needs, not stretched over the spare width */
-  justify-content: start;
+  /* tick, text, and the rest of the width to the right margin, where the logo sits */
+  grid-template-columns: auto minmax(0, var(--job-width)) 1fr;
   column-gap: var(--job-gap);
 }
 
@@ -354,9 +352,6 @@ body {
 }
 
 .job h4 {
-  display: flex;
-  align-items: center;
-  gap: var(--job-logo-gap);
   margin: 0;
   font-size: var(--job-title-size);
   font-weight: normal;
@@ -364,11 +359,16 @@ body {
   text-transform: uppercase;
 }
 
-/* an organization's logo, right-aligned with the job's text, in one flat color (its
-   brand's, set per job, or the line color): a box of that color masked to the logo. The
-   hidden image inside sizes it */
+/* an organization's logo, on its name's line against the right margin, in one flat color
+   (its brand's, set per job, or the line color): a box of that color masked to the logo.
+   The hidden image inside sizes it */
 .job-logo {
-  margin-left: auto;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  /* sized against the name's text, as it was when it sat beside it */
+  font-size: var(--job-title-size);
   background: var(--logo-color, var(--line-color));
   mask: var(--logo) center / contain no-repeat;
 }
