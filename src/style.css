@@ -26,10 +26,8 @@
   /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
   --pulse-ride: 0.5;
   --pulse-fade: 200ms;
-  /* Projects: stems rising off a branch of the through-line. Spacing between stems (and
-     from the through-line to the first), height, the circle on top, the gap between a
-     name and its stem, and how far a stem rises when hovered */
-  --stem-gap: 7cqw;
+  /* Projects: stems rising off a branch of the through-line. Their height, the circle on
+     top, the gap between a name and its stem, and how far a stem rises when hovered */
   --stem-height: 20cqw;
   --stem-circle: 1.5cqw;
   --stem-label-gap: 0.5cqw;
@@ -167,20 +165,21 @@ body {
   pointer-events: none;
 }
 
-/* The branch runs right from the through-line (the chapter's left edge) along the chapter's
-   bottom, as the stems' bottom border, and ends at the last stem. */
+/* The branch runs along the chapter's bottom, as the stems' bottom border, from the
+   through-line (the chapter's left edge) to the right page margin (its right edge). The
+   stems share that span equally: one column each, a stem's line on its column's right
+   edge, so they're evenly spaced from the through-line on and the last meets the margin. */
 #projects {
   position: relative;
 }
 
 .stems {
   position: absolute;
-  left: 0;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--stem-gap);
-  padding-left: var(--stem-gap);
+  inset: auto 0 0 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: end;
   border-bottom: var(--line-width) solid var(--line-color);
 }
 
@@ -191,6 +190,9 @@ body {
   align-items: flex-end;
   gap: var(--stem-label-gap);
   cursor: pointer;
+  justify-self: end;
+  /* centers the line on the column edge, as the through-line is on its edge */
+  margin-right: calc(-0.5 * var(--line-width));
 }
 
 .stem-label {
@@ -214,7 +216,7 @@ body {
   height: calc(var(--stem-height) + var(--stem-pop));
 }
 
-/* the open circle sitting on top of the line */
+/* the open circle on top of the line, centered on the line's end */
 .stem-line::before {
   content: '';
   position: absolute;
@@ -225,7 +227,7 @@ body {
   box-sizing: border-box;
   border: var(--line-width) solid var(--line-color);
   border-radius: 50%;
-  translate: -50% -100%;
+  translate: -50% -50%;
 }
 
 #me {
