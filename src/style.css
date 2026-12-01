@@ -26,6 +26,15 @@
   /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
   --pulse-ride: 0.5;
   --pulse-fade: 200ms;
+  /* Projects: stems rising off a branch of the through-line. Spacing between stems (and
+     from the through-line to the first), height, the circle on top, the gap between a
+     name and its stem, and how far a stem rises when hovered */
+  --stem-gap: 7cqw;
+  --stem-height: 20cqw;
+  --stem-circle: 1.5cqw;
+  --stem-label-gap: 0.5cqw;
+  --stem-pop: 1cqw;
+  --stem-pop-time: 150ms;
   /* the Me section's honeycomb width */
   --honeycomb-size: 40cqw;
   --cube-size: 12cqw;
@@ -156,6 +165,67 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* The branch runs right from the through-line (the chapter's left edge) along the chapter's
+   bottom, as the stems' bottom border, and ends at the last stem. */
+#projects {
+  position: relative;
+}
+
+.stems {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--stem-gap);
+  padding-left: var(--stem-gap);
+  border-bottom: var(--line-width) solid var(--line-color);
+}
+
+/* a stem: its name (reading upward) beside its line, the whole thing one button */
+.stem {
+  all: unset;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--stem-label-gap);
+  cursor: pointer;
+}
+
+.stem-label {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+  font-size: var(--text-size);
+  letter-spacing: var(--tracking);
+}
+
+.stem-line {
+  position: relative;
+  width: var(--line-width);
+  height: var(--stem-height);
+  background: var(--line-color);
+  transition: height var(--stem-pop-time) ease-out;
+}
+
+.stem:hover .stem-line,
+.stem:focus-visible .stem-line {
+  height: calc(var(--stem-height) + var(--stem-pop));
+}
+
+/* the open circle sitting on top of the line */
+.stem-line::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--stem-circle);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: var(--line-width) solid var(--line-color);
+  border-radius: 50%;
+  translate: -50% -100%;
 }
 
 #me {
