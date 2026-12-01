@@ -15,6 +15,8 @@ const layout = {
     hoverBoost: 0.12,
     hoverReach: 1.5,
     hoverTime: 80,
+    driftAngle: 60,
+    driftSpeed: 0.3,
   },
 }
 

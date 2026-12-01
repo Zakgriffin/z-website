@@ -11,6 +11,10 @@
 // swaps sides. Positions are pulled in to match, so neighbors keep the same share of gap
 // between them wherever they are: distance out is the sum of the sizes along the way.
 //
+// On its own the honeycomb drifts along one of the grid's directions (`driftAngle`, degrees
+// clockwise from rightward, at `driftSpeed` cells a second); dragging holds it, and it
+// carries on from wherever it is let go. It only animates while on screen.
+//
 // Hovering swells the hexagons near the pointer a little (`hoverBoost` at the pointer,
 // fading to nothing `hoverReach` cells away), easing in and out over about `hoverTime`.
 //
@@ -29,6 +33,8 @@ export interface HoneycombOptions {
   hoverBoost: number // extra size right under the pointer (0.1 = 10% larger)
   hoverReach: number // how many cells away the swell fades to nothing
   hoverTime: number // ms for the swell to (mostly) follow the pointer in, out and around
+  driftAngle: number // degrees clockwise from rightward (60: down and to the right)
+  driftSpeed: number // cells per second
 }
 
 export interface HoneycombItem {
@@ -46,7 +52,7 @@ const axial = (q: number, r: number): Vec => ({ x: SQRT3 * (q + r / 2), y: 1.5 *
 export function drawHoneycomb(
   svg: SVGSVGElement,
   items: HoneycombItem[],
-  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime }: HoneycombOptions,
+  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime, driftAngle, driftSpeed }: HoneycombOptions,
 ): void {
   const cells: (Vec & { ring: number; angle: number })[] = []
   for (let q = -rings; q <= rings; q++) {
@@ -154,30 +160,34 @@ export function drawHoneycomb(
   }
   render()
 
+  const driftRadians = (driftAngle * Math.PI) / 180
+  const drift = scale({ x: Math.cos(driftRadians), y: Math.sin(driftRadians) }, (driftSpeed * SQRT3) / 1000)
+  let dragging: Vec | undefined // last pointer position while dragging, in screen pixels
+
+  // One loop moves everything: the drift, and the swell easing after the pointer.
   let lastFrame: number | undefined
-  const ease = (now: number) => {
-    const follow = 1 - Math.exp(-(now - (lastFrame ?? now)) / hoverTime)
+  const tick = (now: number) => {
+    if (lastFrame === undefined) return
+    const dt = now - lastFrame
     lastFrame = now
-    const goal = pointer ? 1 : 0
-    swell.strength += (goal - swell.strength) * follow
+    if (!dragging) offset = wrap(sum(offset, scale(drift, dt)))
+
+    const follow = 1 - Math.exp(-dt / hoverTime)
+    swell.strength += ((pointer ? 1 : 0) - swell.strength) * follow
     if (pointer) {
       // a fresh swell starts at the pointer rather than sliding in from where the last one was
       if (swell.strength < 1e-3) swell.at = pointer
-      swell.at = { x: swell.at.x + (pointer.x - swell.at.x) * follow, y: swell.at.y + (pointer.y - swell.at.y) * follow }
+      swell.at = sum(swell.at, scale(minus(pointer, swell.at), follow))
     }
     render()
-    const settled = pointer
-      ? Math.hypot(pointer.x - swell.at.x, pointer.y - swell.at.y) < 1e-3 && 1 - swell.strength < 1e-3
-      : swell.strength < 1e-3
-    if (settled) lastFrame = undefined
-    else requestAnimationFrame(ease)
+    requestAnimationFrame(tick)
   }
-  const animate = () => {
-    if (lastFrame === undefined) {
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && lastFrame === undefined) {
       lastFrame = performance.now()
-      requestAnimationFrame(ease)
-    }
-  }
+      requestAnimationFrame(tick)
+    } else if (!entry.isIntersecting) lastFrame = undefined
+  }).observe(svg)
 
   // the pointer in drawn units
   const toDrawn = (e: PointerEvent): Vec => {
@@ -186,28 +196,25 @@ export function drawHoneycomb(
   }
   svg.addEventListener('pointermove', (e) => {
     pointer = toDrawn(e)
-    animate()
   })
   svg.addEventListener('pointerleave', () => {
     pointer = undefined
-    animate()
   })
 
   // Drag: pointer movement in screen pixels, converted to unit space by the drawn scale.
-  let last: Vec | undefined
   svg.addEventListener('pointerdown', (e) => {
-    last = { x: e.clientX, y: e.clientY }
+    dragging = { x: e.clientX, y: e.clientY }
     svg.setPointerCapture(e.pointerId)
   })
   svg.addEventListener('pointermove', (e) => {
-    if (!last) return
+    if (!dragging) return
     const perPixel = width / svg.getBoundingClientRect().width
-    offset = wrap({ x: offset.x + (e.clientX - last.x) * perPixel, y: offset.y + (e.clientY - last.y) * perPixel })
-    last = { x: e.clientX, y: e.clientY }
-    render()
+    const now = { x: e.clientX, y: e.clientY }
+    offset = wrap(sum(offset, scale(minus(now, dragging), perPixel)))
+    dragging = now
   })
   const release = () => {
-    last = undefined
+    dragging = undefined
   }
   svg.addEventListener('pointerup', release)
   svg.addEventListener('pointercancel', release)
