@@ -236,6 +236,11 @@ body {
   scroll-margin-top: var(--nav-height);
 }
 
+/* text that draws itself in (text-draw.ts): hidden until its letters start drawing */
+.draw-in {
+  color: transparent;
+}
+
 .line {
   fill: none;
   stroke: var(--line-color);

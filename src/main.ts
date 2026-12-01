@@ -11,6 +11,7 @@ import { dockName } from './name-dock.ts'
 import { thoughtLine } from './thoughts.ts'
 import { chapterLabels } from './chapter-labels.ts'
 import { jobs, listJobs } from './experience.ts'
+import { drawText } from './text-draw.ts'
 import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
@@ -18,6 +19,8 @@ const layout = {
   stems: { retractSpeed: 1, stagger: 150 },
   face: { turns: 1, fov: 30, fill: 0.85, bounds: false, forehead: 0.7 },
   thoughts: { every: 2500 },
+  // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
+  textDraw: { total: 2000, trace: 700, fill: 300, strokeWidth: 1 },
   worms: {
     every: 624,
     speed: 0.1,
@@ -47,6 +50,7 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
+drawText(document.querySelector<HTMLElement>('#tagline')!, layout.textDraw)
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
   Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
