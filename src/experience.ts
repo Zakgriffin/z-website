@@ -1,16 +1,24 @@
 // The Experience part of the Work chapter: jobs and roles from the resume, in its order.
 // Each hangs off the through-line on a horizontal tick with its dates sitting on it; tick
 // lengths and the rest of the look are in CSS (.job).
+import eoptic from './assets/experience/eoptic.svg'
+import safran from './assets/experience/safran.svg'
+import lightriver from './assets/experience/lightriver.svg'
+import rit from './assets/experience/rit.svg'
+
 export interface Job {
   org: string
   role: string
   when: string
   description: string
+  logo?: string // URL of the organization's logo, shown right of its name (sources in assets/experience/SOURCES.md)
+  whiten?: boolean // draw the logo as a white silhouette, for marks too dark for the page
 }
 
 export const jobs: Job[] = [
   {
     org: 'Eoptic Inc.',
+    logo: eoptic,
     role: 'Computer Engineering Coop',
     when: 'Summer 2025',
     description:
@@ -18,6 +26,8 @@ export const jobs: Job[] = [
   },
   {
     org: 'Safran Federal Systems',
+    logo: safran,
+    whiten: true,
     role: 'Electrical/Software Engineering Coop',
     when: 'Spring/Summer 2024',
     description:
@@ -25,6 +35,7 @@ export const jobs: Job[] = [
   },
   {
     org: 'LightRiver Software',
+    logo: lightriver,
     role: 'Associate Software Developer',
     when: 'Summer 2023',
     description:
@@ -32,6 +43,7 @@ export const jobs: Job[] = [
   },
   {
     org: 'RIT Research Student',
+    logo: rit,
     role: 'Under Dr. Amlan Ganguly',
     when: 'Spring/Summer 2022',
     description:
@@ -39,6 +51,7 @@ export const jobs: Job[] = [
   },
   {
     org: 'Teaching Assistant',
+    logo: rit,
     role: 'Under Dr. Roy Melton',
     when: 'Spring 2026',
     description:
@@ -56,6 +69,13 @@ export function listJobs(container: HTMLElement, list: Job[]): void {
     tick.textContent = job.when
     const org = document.createElement('h4')
     org.textContent = job.org
+    if (job.logo) {
+      const logo = document.createElement('img')
+      logo.className = job.whiten ? 'job-logo whiten' : 'job-logo'
+      logo.src = job.logo
+      logo.alt = ''
+      org.append(logo)
+    }
     const meta = document.createElement('p')
     meta.className = 'job-meta'
     meta.textContent = job.role

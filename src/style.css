@@ -70,6 +70,9 @@
   --job-spacing: 5cqw;
   --job-width: 50cqw;
   --job-title-size: calc(1.5 * var(--text-size));
+  /* a job's logo, right of its name: its height and the space before it */
+  --job-logo-height: 0.8em;
+  --job-logo-gap: 0.75em;
   /* the dates on a job's tick: their size, and the gap between their letters and the
      lines, the same to the through-line on the left and to the tick below */
   --job-date-size: var(--nav-text-size);
@@ -351,11 +354,23 @@ body {
 }
 
 .job h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--job-logo-gap);
   margin: 0;
   font-size: var(--job-title-size);
   font-weight: normal;
   letter-spacing: var(--tracking);
   text-transform: uppercase;
+}
+
+/* an organization's logo after its name, as tall as the name's capitals */
+.job-logo {
+  height: var(--job-logo-height);
+}
+
+.job-logo.whiten {
+  filter: brightness(0) invert(1);
 }
 
 .job-meta {
