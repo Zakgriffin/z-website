@@ -13,6 +13,12 @@
 // nav (--pulse-ride: 0 the nav's bottom edge, 1 the bottom of the window), and follows with
 // a short lag (--pulse-follow) so it slides along the jogs instead of jumping across them.
 // It fades out once the scroll ends and it has caught up.
+//
+// The line draws itself in as the page is scrolled: it's drawn as far as where it crosses
+// a height in the window (--reveal-at: 0 the top, 1 the bottom), easing after that point
+// (--reveal-follow) so it visibly draws rather than jumping, and never undraws. Other parts
+// of the track can wait for the drawn line to reach them (`whenDrawnTo`); the connector only
+// shows where the line is drawn up to the nav.
 type Point = { x: number; y: number }
 
 export interface ThroughLineParts {
@@ -25,7 +31,12 @@ export interface ThroughLineParts {
   chapters: HTMLElement[]
 }
 
-export function throughLine(parts: ThroughLineParts): void {
+export interface ThroughLine {
+  // calls `then` once, when the drawn line reaches the height of `el`'s middle
+  whenDrawnTo: (el: Element, then: () => void) => void
+}
+
+export function throughLine(parts: ThroughLineParts): ThroughLine {
   const { page, line, pulse, connector, cube, nav, chapters } = parts
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
   let points: Point[] = []
@@ -51,7 +62,45 @@ export function throughLine(parts: ThroughLineParts): void {
     }
     line.setAttribute('d', pathData(points))
     for (const path of pulse.querySelectorAll('path')) path.setAttribute('d', pathData(points))
+    reveal()
     connect()
+  }
+
+  // Drawing in: `drawn` (how much of the line shows) eases after `reached` (the furthest
+  // the reveal height has been along the line).
+  let drawn = 0
+  let reached = 0
+  let lastFrame: number | undefined
+  const waiting: { el: Element; then: () => void }[] = []
+
+  const callReached = () => {
+    if (points.length < 2) return // not laid out yet
+    const origin = page.getBoundingClientRect()
+    for (let i = waiting.length - 1; i >= 0; i--) {
+      const r = waiting[i].el.getBoundingClientRect()
+      if (lengthAtY(points, r.top + r.height / 2 - origin.top) <= drawn) waiting.splice(i, 1)[0].then()
+    }
+  }
+
+  const reveal = () => {
+    const at = parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
+    reached = Math.max(reached, lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top))
+    if (lastFrame === undefined && drawn < reached) {
+      lastFrame = performance.now()
+      requestAnimationFrame(draw)
+    }
+  }
+
+  const draw = (now: number) => {
+    const follow = cssTime(line, '--reveal-follow')
+    drawn += (reached - drawn) * (1 - Math.exp(-(now - lastFrame!) / follow))
+    if (reached - drawn < 1 / devicePixelRatio) drawn = reached
+    lastFrame = now
+    line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
+    callReached()
+    connect()
+    if (drawn < reached) requestAnimationFrame(draw)
+    else lastFrame = undefined
   }
 
   const connect = () => {
@@ -59,7 +108,8 @@ export function throughLine(parts: ThroughLineParts): void {
     const navBottom = nav.getBoundingClientRect().bottom
     const crossX = xAt(points, navBottom - origin.top)
     const active = activeLink(links, navBottom)
-    if (crossX === undefined || !active) {
+    const drawnToNav = lengthAtY(points, navBottom - origin.top) <= drawn
+    if (crossX === undefined || !active || !drawnToNav) {
       connector.setAttribute('d', '')
       shown = glide = undefined
       return
@@ -153,7 +203,21 @@ export function throughLine(parts: ThroughLineParts): void {
   // name is fitted, without the page changing) all move the line.
   const resized = new ResizeObserver(layout)
   for (const el of [page, nav, cube.parentElement!]) resized.observe(el)
-  addEventListener('scroll', connect, { passive: true })
+  addEventListener(
+    'scroll',
+    () => {
+      reveal()
+      connect()
+    },
+    { passive: true },
+  )
+
+  return {
+    whenDrawnTo: (el, then) => {
+      waiting.push({ el, then })
+      callReached()
+    },
+  }
 }
 
 const pathData = (points: Point[]): string =>

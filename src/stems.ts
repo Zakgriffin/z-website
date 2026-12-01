@@ -37,10 +37,12 @@ export interface ProjectsParts {
   list: HTMLElement // gets the hanging stack and a project per project
   nav: HTMLElement // the fixed nav; a project is "being viewed" once it reaches its bottom
   collapseLinks: HTMLElement[] // clicking one collapses back to the stems
+  // calls `then` once the through-line has drawn in as far as `el`
+  whenDrawnTo: (el: Element, then: () => void) => void
 }
 
 export function projectStems(projects: Project[], parts: ProjectsParts, options: StemOptions): void {
-  const { chapter, stems, list, nav, collapseLinks } = parts
+  const { chapter, stems, list, nav, collapseLinks, whenDrawnTo } = parts
   const branch = stems.querySelector<HTMLElement>('.branch')!
 
   const stemEls = projects.map((project, i) => {
@@ -86,7 +88,7 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   }
   addEventListener('scroll', markViewed, { passive: true })
 
-  let state: 'stems' | 'moving' | 'open' = 'stems'
+  let state: 'hidden' | 'stems' | 'moving' | 'open' = 'hidden'
   let animations: Animation[] = []
 
   // Puts project i's top at the nav's bottom, instantly.
@@ -151,7 +153,10 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   // its keyframes are sampled along the eased motion, plus a keyframe exactly at each
   // corner so corners stay sharp. What follows a head (the branch's end, its hanging stem)
   // is sampled from the same motion.
-  const reel = (): Animation[] => {
+  //
+  // `toStack` false ends every route at the through-line (heads vanish into it): played
+  // backward, that's the stems first drawing in, out of the line.
+  const reel = (toStack = true): Animation[] => {
     const speed = (options.retractSpeed * document.documentElement.clientWidth) / 1000 // px per ms
     const throughX = chapter.getBoundingClientRect().left
     const b = branch.getBoundingClientRect()
@@ -162,8 +167,8 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
       const slot = projectEls[i].hang.getBoundingClientRect()
       const down = r.height
       const across = r.left + r.width / 2 - throughX
-      const rise = junctionY - (slot.top + slot.height / 2) // negative: down the line
-      const out = slot.width
+      const rise = toStack ? junctionY - (slot.top + slot.height / 2) : 0 // negative: down the line
+      const out = toStack ? slot.width : 0
       // distances along the route where each leg ends
       const atBase = down
       const atJunction = atBase + across
@@ -221,17 +226,21 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
           timing,
         ),
         // its hanging stem appears as the head arrives and grows out left behind it
-        stub.animate(
-          [
-            { width: '0px', opacity: 0, offset: 0 },
-            { width: '0px', opacity: 0, offset: arrive },
-            ...r.samples
-              .filter((d) => d >= r.atSlot)
-              .map((d) => ({ width: `${d - r.atSlot}px`, opacity: 1, offset: at(r.when(d)) })),
-            { width: `${r.out}px`, opacity: 1, offset: 1 },
-          ],
-          timing,
-        ),
+        ...(toStack
+          ? [
+              stub.animate(
+                [
+                  { width: '0px', opacity: 0, offset: 0 },
+                  { width: '0px', opacity: 0, offset: arrive },
+                  ...r.samples
+                    .filter((d) => d >= r.atSlot)
+                    .map((d) => ({ width: `${d - r.atSlot}px`, opacity: 1, offset: at(r.when(d)) })),
+                  { width: `${r.out}px`, opacity: 1, offset: 1 },
+                ],
+                timing,
+              ),
+            ]
+          : []),
       ]
     })
 
@@ -253,6 +262,25 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     )
     return animations
   }
+
+  // Drawing in: hidden until the through-line reaches the branch, then the stems grow out
+  // of it (the stems going into the line, played backward).
+  chapter.classList.add('undrawn')
+  whenDrawnTo(branch, async () => {
+    state = 'moving'
+    // one frame: show the stems, and set them fully in the line, then play it backward
+    chapter.classList.replace('undrawn', 'moving')
+    animations = reel(false)
+    for (const a of animations) {
+      a.finish()
+      a.reverse()
+    }
+    await Promise.all(animations.map((a) => a.finished))
+    for (const a of animations) a.cancel()
+    animations = []
+    state = 'stems'
+    chapter.classList.remove('moving')
+  })
 }
 
 // Resolves once `section`'s top sits at the nav's bottom: now, or when scrolling there ends.

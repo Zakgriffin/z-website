@@ -17,6 +17,10 @@
   --line-glide: 200ms;
   /* share of the way the tick under the active nav item rises toward its text */
   --tick-reach: 0.5;
+  /* the line draws in as far as this height in the window (0 top, 1 bottom), easing
+     after it */
+  --reveal-at: 0.85;
+  --reveal-follow: 250ms;
   /* the red stretch that runs down the line while a nav click scrolls the page */
   --pulse-color: #ff0000;
   --pulse-length: 3cqw;
@@ -155,6 +159,11 @@ body {
   stroke-width: var(--line-width);
 }
 
+/* drawn in as the page scrolls (through-line.ts sets the dash); nothing before that */
+#through-line .main {
+  stroke-dasharray: 0 1;
+}
+
 #through-line {
   position: absolute;
   inset: 0;
@@ -221,6 +230,11 @@ body {
   height: var(--line-width);
   background: var(--line-color);
   transform-origin: left;
+}
+
+/* the stems wait, hidden, for the through-line to draw in as far as the branch */
+#projects.undrawn .stems {
+  visibility: hidden;
 }
 
 /* only the current set responds: stems before opening, hanging stems once open */

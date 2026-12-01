@@ -36,7 +36,7 @@ const layout = {
 fitWidth(document.querySelector<HTMLElement>('#name')!, layout.nameWidthOfScreen)
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
-throughLine({
+const track = throughLine({
   page: document.querySelector<HTMLElement>('#page')!,
   line: document.querySelector<SVGPathElement>('#through-line .main')!,
   pulse: document.querySelector<SVGGElement>('#through-line .pulse')!,
@@ -53,6 +53,7 @@ projectStems(
     list: document.querySelector<HTMLElement>('#projects .project-list')!,
     nav: document.querySelector<HTMLElement>('#top-nav')!,
     collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#projects"]')),
+    whenDrawnTo: track.whenDrawnTo,
   },
   layout.stems,
 )
