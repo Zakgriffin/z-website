@@ -4,7 +4,8 @@ import { drawCube } from './cube.ts'
 import { throughLine } from './through-line.ts'
 import { drawHoneycomb } from './honeycomb.ts'
 import { software, hardware } from './skills.ts'
-import { stems } from './stems.ts'
+import { projectStems } from './stems.ts'
+import { projects } from './projects.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
@@ -36,4 +37,14 @@ throughLine({
   nav: document.querySelector<HTMLElement>('#top-nav')!,
   chapters: Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
 })
-stems(document.querySelector<HTMLElement>('#projects .stems')!, layout.stems)
+projectStems(
+  projects,
+  {
+    chapter: document.querySelector<HTMLElement>('#projects')!,
+    stems: document.querySelector<HTMLElement>('#projects .stems')!,
+    hang: document.querySelector<HTMLElement>('#projects .hang')!,
+    view: document.querySelector<HTMLElement>('#projects .project-view')!,
+    collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#projects"]')),
+  },
+  layout.stems,
+)

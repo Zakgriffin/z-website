@@ -33,6 +33,14 @@
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
+  /* once opened: the hanging stems' length, where the stack starts below the section's
+     top and the space between them, and the project shown to the right */
+  --hang-length: 3cqw;
+  --hang-top: 4cqw;
+  --hang-gap: 3cqw;
+  --view-gap: 4cqw;
+  --view-width: 50cqw;
+  --view-fade: 300ms;
   /* the Me section's honeycomb width */
   --honeycomb-size: 40cqw;
   --cube-size: 12cqw;
@@ -192,13 +200,11 @@ body {
   transform-origin: left;
 }
 
-/* while retracting the stems don't respond to hover; once in, nothing is left showing */
-.stems.retracting .stem {
+/* only the current set responds: stems before opening, hanging stems once open */
+#projects.moving .stem,
+#projects.open .stem,
+#projects:not(.open) .hang-stem {
   pointer-events: none;
-}
-
-.stems.retracted {
-  visibility: hidden;
 }
 
 /* a stem: its name (reading upward) beside its line, the whole thing one button. The
@@ -253,6 +259,91 @@ body {
   border: var(--line-width) solid var(--line-color);
   border-radius: 50%;
   translate: -50% -50%;
+}
+
+/* The stack hangs off the through-line's left side (the section's left edge), one per
+   project, from near the section's top. A hanging stem's line grows out left from the
+   through-line (stems.ts animates its width; at rest it's hidden) with the circle on its
+   end; the selected one's circle is filled. Each button is the full stub, a circle high. */
+.hang {
+  position: absolute;
+  right: 100%;
+  top: var(--hang-top);
+  display: flex;
+  flex-direction: column;
+  gap: var(--hang-gap);
+}
+
+.hang-stem {
+  all: unset;
+  position: relative;
+  width: var(--hang-length);
+  height: var(--stem-circle);
+  cursor: pointer;
+}
+
+.hang-line {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0;
+  opacity: 0;
+  height: var(--line-width);
+  translate: 0 -50%;
+  background: var(--line-color);
+}
+
+.hang-line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--stem-circle);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: var(--line-width) solid var(--line-color);
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+.hang-stem.selected .hang-line::before {
+  background: var(--line-color);
+}
+
+/* the selected project, right of the through-line; fades in once the stack is in place */
+.project-view {
+  position: absolute;
+  left: var(--view-gap);
+  top: var(--hang-top);
+  width: var(--view-width);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--view-fade),
+    visibility var(--view-fade);
+}
+
+#projects.open .project-view {
+  opacity: 1;
+  visibility: visible;
+}
+
+.project-title {
+  margin: 0;
+  font-weight: 400;
+  font-size: calc(2 * var(--text-size));
+  letter-spacing: var(--tracking);
+}
+
+.project-description {
+  margin: var(--text-size) 0;
+  font-size: var(--text-size);
+  line-height: 1.4;
+}
+
+.project-image {
+  aspect-ratio: 16 / 9;
+  border: var(--line-width) solid var(--line-color);
 }
 
 #me {
