@@ -164,26 +164,29 @@ body {
   position: relative;
 }
 
-/* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter).
-   The holder, the window's height below the nav, sticks under the nav, so the name in its
-   middle stays centered in the window while the chapter passes */
+/* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter
+   and measures --label-length). It sticks with its middle at the middle of the window below
+   the nav, so it moves with the page until it gets there, and leaves with the chapter's
+   bottom. */
 .chapter-label {
   position: absolute;
   left: 0;
   width: var(--page-margin);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   pointer-events: none;
 }
 
-.chapter-label div {
-  position: sticky;
-  top: var(--nav-height);
-  height: calc(100svh - var(--nav-height));
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
 .chapter-label span {
+  position: sticky;
+  /* the window's middle below the nav, less half the text, less the letter spacing that
+     sits beyond its last letter (turned, at the top) */
+  top: calc(
+    var(--nav-height) + (100svh - var(--nav-height)) / 2 - var(--label-length) / 2 - var(--tracking)
+  );
+  /* so the last letter, not the spacing after it, is level with the chapter's top */
+  margin-top: calc(-1 * var(--tracking));
   writing-mode: vertical-rl;
   /* turned to read bottom to top */
   transform: rotate(180deg);
