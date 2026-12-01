@@ -17,6 +17,8 @@
   /* the red stretch that runs down the line while a nav click scrolls the page */
   --pulse-color: #ff0000;
   --pulse-length: 3cqw;
+  --pulse-glow-width: 0.4cqw;
+  --pulse-glow-opacity: 0.35;
   /* how closely it trails the scroll (time to close most of the gap) */
   --pulse-follow: 80ms;
   /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
@@ -122,14 +124,24 @@ body {
 }
 
 #through-line .pulse {
-  stroke: var(--pulse-color);
-  stroke-dasharray: var(--pulse-length) var(--line-length);
   opacity: 0;
   transition: opacity var(--pulse-fade);
 }
 
 #through-line .pulse.on {
   opacity: 1;
+}
+
+#through-line .pulse path {
+  stroke: var(--pulse-color);
+  stroke-dasharray: var(--pulse-length) var(--line-length);
+  stroke-dashoffset: calc(-1 * var(--pulse-at));
+}
+
+/* a wider see-through band around the pulse */
+#through-line .pulse .glow {
+  stroke-width: var(--pulse-glow-width);
+  stroke-opacity: var(--pulse-glow-opacity);
 }
 
 /* above the nav, so the turn along its bottom edge and the tick show over its background */

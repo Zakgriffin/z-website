@@ -17,7 +17,7 @@ type Point = { x: number; y: number }
 export interface ThroughLineParts {
   page: HTMLElement // positioned container the line is drawn in
   line: SVGPathElement // inside an svg covering `page`
-  pulse: SVGPathElement // drawn over `line`, in the same svg
+  pulse: SVGGElement // paths drawn over `line`, in the same svg; each gets the line's shape
   connector: SVGPathElement // inside an svg covering the viewport, above the nav
   cube: SVGSVGElement // the line starts at its bottom-center corner
   nav: HTMLElement
@@ -49,7 +49,7 @@ export function throughLine(parts: ThroughLineParts): void {
       if (i < chapters.length - 1) points.push({ x: start.x, y: bottom.y })
     })
     line.setAttribute('d', pathData(points))
-    pulse.setAttribute('d', pathData(points))
+    for (const path of pulse.querySelectorAll('path')) path.setAttribute('d', pathData(points))
     connect()
   }
 
@@ -122,9 +122,9 @@ export function throughLine(parts: ThroughLineParts): void {
     const follow = cssTime(pulse, '--pulse-follow')
     pulseAt += (target - pulseAt) * (1 - Math.exp(-(now - pulsing.lastFrame) / follow))
     pulsing.lastFrame = now
-    // the dash (CSS: --pulse-length long, then a gap of the whole line) starts at pulseAt
+    // CSS draws each pulse path as one dash, --pulse-length long, starting at --pulse-at
     pulse.style.setProperty('--line-length', `${totalLength(points)}px`)
-    pulse.style.strokeDashoffset = `${-pulseAt}`
+    pulse.style.setProperty('--pulse-at', `${pulseAt}px`)
     // caught up to within a device pixel after the scroll has stopped
     if (!pulsing.scrolling && Math.abs(target - pulseAt) < 1 / devicePixelRatio) {
       pulsing = undefined

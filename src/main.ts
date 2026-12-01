@@ -12,7 +12,7 @@ drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 throughLine({
   page: document.querySelector<HTMLElement>('#page')!,
   line: document.querySelector<SVGPathElement>('#through-line .main')!,
-  pulse: document.querySelector<SVGPathElement>('#through-line .pulse')!,
+  pulse: document.querySelector<SVGGElement>('#through-line .pulse')!,
   connector: document.querySelector<SVGPathElement>('#nav-connector path')!,
   cube: document.querySelector<SVGSVGElement>('#cube')!,
   nav: document.querySelector<HTMLElement>('#top-nav')!,
