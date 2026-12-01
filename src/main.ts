@@ -18,7 +18,7 @@ import faceModel from './assets/face-clean.glb?url'
 const layout = {
   nameWidthOfScreen: 0.4,
   stems: { retractSpeed: 1, stagger: 150 },
-  face: { turns: 1, fov: 30, fill: 0.85, bounds: false, forehead: 0.7 },
+  face: { turns: 1, fov: 30, bounds: false, forehead: 0.7 },
   thoughts: { every: 2500 },
   // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
   textDraw: { total: 2000, trace: 700, fill: 300, strokeWidth: 1 },

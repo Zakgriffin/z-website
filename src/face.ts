@@ -31,7 +31,6 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 export interface FaceOptions {
   turns: number // full turns while the face crosses the window
   fov: number // camera's vertical field of view, degrees
-  fill: number // share of the view the model's height takes up
   bounds: boolean // debug: red planes at the model's top and bottom (turning with it)
   forehead: number // height of the forehead point: share of the model's height from its bottom
 }
@@ -91,13 +90,15 @@ export function showFace(
     model.traverse((child) => {
       if (child instanceof Mesh) child.material = material
     })
-    // turn about the model's own middle, and frame its height to `fill` of the view
+    // turn about the model's own middle, and frame its height to --face-fill of the view
+    // (CSS, which also uses it to place the face)
+    const fill = parseFloat(getComputedStyle(canvas).getPropertyValue('--face-fill'))
     const box = new Box3().setFromObject(model)
     const center = box.getCenter(new Vector3())
     const size = box.getSize(new Vector3())
     model.children.forEach((child) => child.position.sub(center))
     const half = ((options.fov / 2) * Math.PI) / 180
-    camera.position.set(0, 0, size.y / 2 / options.fill / Math.tan(half) + size.z / 2)
+    camera.position.set(0, 0, size.y / 2 / fill / Math.tan(half) + size.z / 2)
     // The forehead point: straight in from the front of the face (the model's -z side, which
     // turns to the camera), at its height and in line with the nose, to where it meets the
     // surface. The nose is the head's frontmost point (in the model's top half, so not the

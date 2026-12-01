@@ -60,6 +60,9 @@
   --honeycomb-size: 40cqw;
   /* the Me section's face scan, square */
   --face-size: 30cqw;
+  /* share of the face's square the head's height fills (face.ts frames it so); the rest is
+     empty, half above it */
+  --face-fill: 0.85;
   /* Work > Experience: each job hangs off the through-line on a tick. Tick lengths (they
      cycle short, long, short, medium down the list, as in the mockup), the gap from a tick
      to its text, the space between jobs, the text's width, and the org name's size */
@@ -90,10 +93,10 @@
   --contact-stagger: 150ms;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(2.5 * var(--text-size));
-  --part-header-gap: 2cqw;
-  /* space between a chapter's parts (honeycomb and head; projects and experience), and
-     between thoughts and face */
-  --part-gap: 5cqw;
+  /* the space above and below a part's bracketed header, from its letters to the nearest
+     content showing on each side */
+  --part-header-space: 3cqw;
+  /* space between the thoughts and the face */
   --head-gap: 4cqw;
   /* the thoughts beside the face (unlit ones in --dim-color): their spacing, and the line
      out to the lit one (how far short of its text it stops, the jog past that, its glide
@@ -344,14 +347,20 @@ body {
   pointer-events: none;
 }
 
-/* The branch runs along the chapter's bottom, under the stems, from the through-line (the chapter's left edge) to the right page margin (its right edge). The
+/* The branch runs along the stems' bottom, from the through-line (the chapter's left edge) to the right page margin (its right edge). The
    stems share that span equally: one column each, a stem's line on its column's right
    edge, so they're evenly spaced from the through-line on and the last meets the margin. */
-/* The Projects part: at least the first screen of the Work chapter, where the stems
-   stand (the stems box is laid over it, so the header sits above them in its corner) */
+/* The Projects part: its header, then the stems, the header's space above and below it.
+   Once opened, the stems leave the flow (they're hidden then), so the projects follow the
+   header directly. */
 #projects {
   position: relative;
-  min-height: calc(100svh - var(--nav-height));
+  padding-top: var(--part-header-space);
+}
+
+#projects.expanded .stems {
+  position: absolute;
+  inset: 0 0 auto 0;
 }
 
 /* Contact: its ways to reach me in a column, each an icon and its text. The column is
@@ -416,17 +425,17 @@ body {
   vector-effect: non-scaling-stroke;
 }
 
-/* the Work chapter's second part, as far below the first as the Me section's parts are
-   apart */
+/* the Work chapter's second part, its header the same space below the stems' branch as
+   above its first job */
 #experience {
-  margin-top: var(--part-gap);
+  padding-top: var(--part-header-space);
 }
 
 .jobs {
   display: flex;
   flex-direction: column;
   gap: var(--job-spacing);
-  margin-top: var(--job-spacing);
+  margin-top: var(--part-header-space);
 }
 
 /* a job: its tick in the first column, its text in the second. The tick runs from the
@@ -551,10 +560,11 @@ body {
 }
 
 .stems {
-  /* the section's first screen, branch along its bottom; stays put if the section grows */
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: calc(100svh - var(--nav-height));
+  /* as tall as a stem with its hover room; the branch runs along its bottom. Its top is
+     the hover room above the circles, so it's raised by that much: the circles' tops (the
+     nearest content under the header) sit the header's space below it */
+  position: relative;
+  margin-top: calc(var(--part-header-space) - var(--stem-pop));
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -761,9 +771,7 @@ body {
 #me {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
   align-items: center;
-  gap: var(--part-gap);
 }
 
 /* a part of the Me section: the full width, its content centered, its header centered over
@@ -774,7 +782,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--part-header-gap);
+  padding-top: var(--part-header-space);
+  gap: var(--part-header-space);
 }
 
 .part-header {
@@ -782,17 +791,23 @@ body {
   align-self: center;
   text-align: center;
   margin: 0;
+  /* the box is just the letters (capitals' top to baseline), so the space around it is
+     measured from them */
+  text-box: trim-both cap alphabetic;
   font-size: var(--part-header-size);
   font-weight: normal;
   letter-spacing: var(--tracking);
 }
 
-/* the face with its thoughts to its left; the thought line is drawn over both */
+/* the face with its thoughts to its left; the thought line is drawn over both. Raised by
+   the empty part of the face's square above the head, so the space above is measured from
+   the head itself */
 .head {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--head-gap);
+  margin-top: calc(-1 * var(--face-size) * (1 - var(--face-fill)) / 2);
 }
 
 .thoughts {
