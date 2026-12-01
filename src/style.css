@@ -25,7 +25,7 @@
   --pulse-ride: 0.5;
   --pulse-fade: 200ms;
   /* the Me section's honeycomb: its width, and how see-through each hexagon's fill is */
-  --honeycomb-size: 30cqw;
+  --honeycomb-size: 40cqw;
   --hex-fill-opacity: 0.1;
   --cube-size: 12cqw;
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
