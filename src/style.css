@@ -377,6 +377,10 @@ body {
   visibility: hidden;
 }
 
+.job-logo-full {
+  height: var(--job-logo-height);
+}
+
 .job-meta {
   margin: 0.3em 0 0;
   font-size: var(--text-size);
