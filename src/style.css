@@ -58,6 +58,9 @@
   --honeycomb-size: 40cqw;
   /* the Me section's face scan, square */
   --face-size: 30cqw;
+  /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
+  --part-header-size: calc(1.25 * var(--text-size));
+  --part-header-gap: 2cqw;
   /* space between the honeycomb and the head below it, and between thoughts and face */
   --me-gap: 5cqw;
   --head-gap: 4cqw;
@@ -481,6 +484,24 @@ body {
   justify-content: space-evenly;
   align-items: center;
   gap: var(--me-gap);
+}
+
+/* a part of the Me section: the full width, its content centered, its header at the left
+   margin (inset from the through-line as a project's title is) */
+.me-part {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--part-header-gap);
+}
+
+.part-header {
+  align-self: flex-start;
+  margin: 0 0 0 var(--project-inset);
+  font-size: var(--part-header-size);
+  font-weight: normal;
+  letter-spacing: var(--tracking);
 }
 
 /* the face with its thoughts to its left; the thought line is drawn over both */
