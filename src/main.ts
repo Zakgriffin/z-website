@@ -6,7 +6,7 @@ import { drawHoneycomb } from './honeycomb.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
-  honeycomb: { rings: 3, edgeScale: 0.55, gap: 0.12 },
+  honeycomb: { rings: 4, falloff: 2, gap: 0.12 },
 }
 
 fitWidth(document.querySelector<HTMLElement>('#name')!, layout.nameWidthOfScreen)

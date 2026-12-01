@@ -167,7 +167,7 @@ body {
 #honeycomb {
   width: var(--honeycomb-size);
   height: auto;
-  /* hexagons near the wrap point can reach just past the resting frame */
+  /* a hexagon about to vanish at the edge can reach a hair past the frame */
   overflow: visible;
   cursor: grab;
   touch-action: none;

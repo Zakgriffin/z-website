@@ -1,15 +1,16 @@
 // A honeycomb of filled hexagons (corner at the top, like the cube), each its own hue,
 // shrinking away from the center like the Apple Watch app grid. Drag to slide them around;
-// a hexagon leaving one side comes back in on the opposite side.
-//
-// Size falls off smoothly with distance from the center: 1 in the middle, `edgeScale` at
-// the outermost ring's centers and beyond. Positions are pulled in to match, so neighbors
-// keep the same share of gap between them wherever they are: a hexagon's distance from
-// the center is the sum of the sizes along the way (the integral of the size falloff).
+// a hexagon leaving one side shrinks away and grows back in on the opposite side.
 //
 // Wrapping: a hexagon-shaped patch of a hex grid tiles the plane with copies of itself.
-// Each hexagon is drawn at whichever copy of its dragged position is closest to the center,
-// so the patch keeps its shape and size however far it is dragged.
+// Each hexagon is drawn at whichever copy of its dragged position is closest to the center;
+// the region where that holds is a hexagon (the wrap edge), and crossing its edge is where
+// a hexagon swaps to the opposite side.
+//
+// Size: with t = how far out a point is toward the wrap edge (0 center, 1 on the edge),
+// size = 1 - t^falloff. It reaches 0 on the edge, so a hexagon has vanished by the time it
+// swaps sides. Positions are pulled in to match, so neighbors keep the same share of gap
+// between them wherever they are: distance out is the sum of the sizes along the way.
 //
 // Hues go round the color wheel in order, ring by ring from the center; CSS sets lightness
 // and chroma (each hexagon gets --hue).
@@ -20,7 +21,7 @@ type Vec = { x: number; y: number }
 
 export interface HoneycombOptions {
   rings: number // rings of hexagons around the center one
-  edgeScale: number // size of the outermost hexagons, relative to the center one
+  falloff: number // how sharply size drops toward the edge (2: gently from the middle)
   gap: number // share of each hexagon's size left as space around it
 }
 
@@ -28,7 +29,7 @@ export interface HoneycombOptions {
 // are sqrt 3 apart. Axial grid coordinates (q, r) to that space:
 const axial = (q: number, r: number): Vec => ({ x: SQRT3 * (q + r / 2), y: 1.5 * r })
 
-export function drawHoneycomb(svg: SVGSVGElement, { rings, edgeScale, gap }: HoneycombOptions): void {
+export function drawHoneycomb(svg: SVGSVGElement, { rings, falloff, gap }: HoneycombOptions): void {
   const cells: (Vec & { ring: number; angle: number })[] = []
   for (let q = -rings; q <= rings; q++) {
     for (let r = -rings; r <= rings; r++) {
@@ -44,19 +45,19 @@ export function drawHoneycomb(svg: SVGSVGElement, { rings, edgeScale, gap }: Hon
   const stepA = axial(2 * rings + 1, -rings)
   const stepB = axial(rings, rings + 1) // stepA turned 60°
   const wrap = (p: Vec): Vec => nearestCopy(p, stepA, stepB)
+  // the nearest copies all around, in turn; the wrap edge runs halfway to each
+  const around = [stepA, stepB, minus(stepB, stepA), scale(stepA, -1), scale(stepB, -1), minus(stepA, stepB)]
+  const out = (p: Vec): number => Math.max(...around.map((v) => dot(p, v) / (dot(v, v) / 2)))
 
-  // size at distance d: 1 - (1 - edgeScale)(d / reach)^2 out to the outermost ring's
-  // centers, edgeScale beyond; `placed` is its integral, where a hexagon is drawn
-  const reach = Math.max(...cells.map((c) => Math.hypot(c.x, c.y))) || 1
-  const shrink = 1 - edgeScale
-  const size = (d: number) => (d >= reach ? edgeScale : 1 - shrink * (d / reach) ** 2)
-  const placedAt = (d: number) => d - (shrink * d ** 3) / (3 * reach ** 2)
-  const placed = (d: number) => (d >= reach ? placedAt(reach) + edgeScale * (d - reach) : placedAt(d))
+  // size along a line out from the center, and its integral (how far out it is drawn),
+  // both in steps of t (the line's length to the wrap edge)
+  const size = (t: number) => Math.max(0, 1 - t ** falloff)
+  const placed = (t: number) => Math.min(t, 1) - Math.min(t, 1) ** (falloff + 1) / (falloff + 1)
 
   const cornersAt = (p: Vec): number[][] => {
-    const d = Math.hypot(p.x, p.y)
-    const k = d === 0 ? 0 : placed(d) / d
-    const radius = size(d) * (1 - gap)
+    const t = out(p)
+    const k = t === 0 ? 0 : placed(t) / t
+    const radius = size(t) * (1 - gap)
     return Array.from({ length: 6 }, (_, c) => {
       const a = -Math.PI / 2 + (c * Math.PI) / 3
       return [p.x * k + radius * Math.cos(a), p.y * k + radius * Math.sin(a)]
@@ -70,10 +71,11 @@ export function drawHoneycomb(svg: SVGSVGElement, { rings, edgeScale, gap }: Hon
   })
   svg.replaceChildren(...polygons)
 
-  // the frame is the resting layout's bounds, and stays put while dragging
-  const rest = cells.flatMap((c) => cornersAt(c))
-  const xs = rest.map((p) => p[0])
-  const ys = rest.map((p) => p[1])
+  // the frame is where the wrap edge is drawn (everything stays inside it), and stays put
+  // while dragging; the edge's corners lie a third of the way to each pair of copies
+  const frame = around.map((v, i) => scale(sum(v, around[(i + 1) % around.length]), placed(1) / 3))
+  const xs = frame.map((p) => p.x)
+  const ys = frame.map((p) => p.y)
   const left = Math.min(...xs)
   const top = Math.min(...ys)
   const width = Math.max(...xs) - left
@@ -128,3 +130,8 @@ const nearestCopy = (p: Vec, a: Vec, b: Vec): Vec => {
   }
   return best
 }
+
+const sum = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y })
+const minus = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, y: a.y - b.y })
+const scale = (a: Vec, k: number): Vec => ({ x: a.x * k, y: a.y * k })
+const dot = (a: Vec, b: Vec): number => a.x * b.x + a.y * b.y
