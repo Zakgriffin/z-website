@@ -35,12 +35,11 @@
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
   /* once opened: the hanging stack's distance below the nav and the space between its
-     stems; where a project starts below its top edge, its gap from the through-line, its
-     width, its title size, and how long it takes to fade in */
+     stems; a project's inset from its corner (the through-line and the nav's bottom edge,
+     the same both ways), its width, its title size, and how long it takes to fade in */
   --hang-top: 4cqw;
   --hang-gap: 3cqw;
-  --project-top: 4cqw;
-  --view-gap: 4cqw;
+  --project-inset: 1.5cqw;
   --view-width: 50cqw;
   --project-title-size: calc(2 * var(--text-size));
   --view-fade: 300ms;
@@ -283,7 +282,7 @@ body {
   transition: opacity var(--view-fade);
   box-sizing: border-box;
   min-height: calc(100svh - var(--nav-height));
-  padding-left: var(--view-gap);
+  padding-left: var(--project-inset);
   scroll-margin-top: var(--nav-height);
 }
 
@@ -359,15 +358,15 @@ body {
   background: var(--line-color);
 }
 
-/* The title sticks just under the nav while its project scrolls past (the next project's
-   title then pushes it off), with the page's background so the project slides under it.
-   Its padding is the space above and below it. */
+/* The title sticks just under the nav while its project scrolls past, with the page's
+   background so the project slides under it. It never leaves its project: the project's
+   end pushes it up (as the next one arrives), and it stays under the nav (no z-index of
+   its own, so the nav paints over it). Its padding is the space above and below it. */
 .project-title {
   position: sticky;
   top: var(--nav-height);
-  z-index: 1;
   background: var(--page-bg);
-  padding: var(--project-top) 0 var(--text-size);
+  padding: var(--project-inset) 0 var(--text-size);
   margin: 0;
   font-weight: 400;
   font-size: var(--project-title-size);
