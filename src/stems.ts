@@ -7,7 +7,7 @@
 // back to the section's top and plays the opening backward.
 //
 // Opening: each stem's head (its circle) makes its own way, one stem after another from
-// left to right (`stagger` apart), at the same speed: down its stem, left along the branch
+// left to right (`stagger` apart), each easing along its route: down its stem, left along the branch
 // to the through-line, up the through-line to its place in the stack, then out left as its
 // hanging stem grows behind it; its project fades in as it arrives. The branch's right end
 // follows the last head, so the branch shrinks into the through-line behind it.
@@ -112,6 +112,12 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   for (const link of collapseLinks) link.addEventListener('click', collapse)
 
   // Builds and starts the opening's animations, all over the same total time.
+  //
+  // Each head eases along its whole route (EASE: gathering speed, then settling into its
+  // place), taking as long as the route would at `retractSpeed`. A route is a polyline, so
+  // its keyframes are sampled along the eased motion, plus a keyframe exactly at each
+  // corner so corners stay sharp. What follows a head (the branch's end, its hanging stem)
+  // is sampled from the same motion.
   const reel = (): Animation[] => {
     const speed = (options.retractSpeed * document.documentElement.clientWidth) / 1000 // px per ms
     const fade = cssTime(chapter, '--view-fade')
@@ -119,89 +125,111 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     const b = branch.getBoundingClientRect()
     const junctionY = b.top + b.height / 2
 
-    const paths = stemEls.map(({ line }, i) => {
+    const routes = stemEls.map(({ line }, i) => {
       const r = line.getBoundingClientRect()
       const slot = projectEls[i].hang.getBoundingClientRect()
-      const x = r.left + r.width / 2
-      const height = r.height
-      const across = x - throughX
+      const down = r.height
+      const across = r.left + r.width / 2 - throughX
       const rise = junctionY - (slot.top + slot.height / 2) // negative: down the line
       const out = slot.width
+      // distances along the route where each leg ends
+      const atBase = down
+      const atJunction = atBase + across
+      const atSlot = atJunction + Math.abs(rise)
+      const length = atSlot + out
       const start = i * options.stagger
-      const atBase = start + height / speed
-      const atJunction = atBase + across / speed
-      const atSlot = atJunction + Math.abs(rise) / speed
-      return { height, across, rise, out, start, atBase, atJunction, atSlot, atOut: atSlot + out / speed }
+      const duration = length / speed
+      // when the head is `d` along the route
+      const when = (d: number) => start + duration * inverse(EASE, d / length)
+      // distances to key at: evenly in time along the eased motion, plus the corners
+      const samples = [...Array(SAMPLES + 1).keys()]
+        .map((k) => length * EASE(k / SAMPLES))
+        .concat([atBase, atJunction, atSlot])
+        .sort((m, n) => m - n)
+      // the head's place at distance d: the line's height, and how far its top has moved
+      const place = (d: number) => {
+        if (d <= atBase) return { height: down - d, x: 0, y: 0 }
+        if (d <= atJunction) return { height: 0, x: -(d - atBase), y: 0 }
+        return { height: 0, x: -across, y: -Math.sign(rise) * (Math.min(d, atSlot) - atJunction) }
+      }
+      return { down, across, out, atBase, atJunction, atSlot, length, start, when, samples, place }
     })
-    const last = paths[paths.length - 1]
-    const total = Math.max(...paths.map((p) => Math.max(p.atOut, p.atSlot + fade)))
+    const total = Math.max(...routes.map((r) => Math.max(r.when(r.length), r.when(r.atSlot) + fade)))
     const at = (t: number) => t / total
     const timing = { duration: total, easing: 'linear', fill: 'both' } as const
 
-    return paths
-      .flatMap((p, i) => {
-        const { line, label } = stemEls[i]
-        const { article, stub } = projectEls[i]
-        const along = `${-p.across}px ${-p.rise}px`
-        return [
-          label.animate(
-            [
-              { opacity: 1, offset: 0 },
-              { opacity: 1, offset: at(p.start) },
-              { opacity: 0, offset: at(p.atBase) },
-              { opacity: 0, offset: 1 },
-            ],
-            timing,
-          ),
-          // the head rides the line's top: down, left along the branch, along the
-          // through-line, and gone as its hanging stem takes over
-          line.animate(
-            [
-              { height: `${p.height}px`, translate: '0 0', opacity: 1, offset: 0 },
-              { height: `${p.height}px`, translate: '0 0', opacity: 1, offset: at(p.start) },
-              { height: '0px', translate: '0 0', opacity: 1, offset: at(p.atBase) },
-              { height: '0px', translate: `${-p.across}px 0`, opacity: 1, offset: at(p.atJunction) },
-              { height: '0px', translate: along, opacity: 1, offset: at(p.atSlot) },
-              { height: '0px', translate: along, opacity: 0, offset: at(p.atSlot) },
-              { height: '0px', translate: along, opacity: 0, offset: 1 },
-            ],
-            timing,
-          ),
-          // its hanging stem appears as the head arrives and grows out to the left
-          stub.animate(
-            [
-              { width: '0px', opacity: 0, offset: 0 },
-              { width: '0px', opacity: 0, offset: at(p.atSlot) },
-              { width: '0px', opacity: 1, offset: at(p.atSlot) },
-              { width: `${p.out}px`, opacity: 1, offset: at(p.atOut) },
-              { width: `${p.out}px`, opacity: 1, offset: 1 },
-            ],
-            timing,
-          ),
-          // and its project fades in
-          article.animate(
-            [
-              { opacity: 0, offset: 0 },
-              { opacity: 0, offset: at(p.atSlot) },
-              { opacity: 1, offset: at(p.atSlot + fade) },
-              { opacity: 1, offset: 1 },
-            ],
-            timing,
-          ),
-        ]
-      })
-      .concat(
-        // the branch's end follows the last head in to the through-line
-        branch.animate(
+    const animations = routes.flatMap((r, i) => {
+      const { line, label } = stemEls[i]
+      const { article, stub } = projectEls[i]
+      const arrive = at(r.when(r.atSlot))
+      const end = r.place(r.atSlot)
+      const head = (d: number, opacity = 1) => {
+        const p = r.place(d)
+        return { height: `${p.height}px`, translate: `${p.x}px ${p.y}px`, opacity }
+      }
+      return [
+        label.animate(
           [
-            { scale: '1 1', offset: 0 },
-            { scale: '1 1', offset: at(last.atBase) },
-            { scale: '0 1', offset: at(last.atJunction) },
-            { scale: '0 1', offset: 1 },
+            { opacity: 1, offset: 0 },
+            { opacity: 1, offset: at(r.when(0)) },
+            { opacity: 0, offset: at(r.when(r.atBase)) },
+            { opacity: 0, offset: 1 },
           ],
           timing,
         ),
-      )
+        // the head rides the line's top: down, left along the branch, up the through-line,
+        // and gone as its hanging stem takes over
+        line.animate(
+          [
+            { ...head(0), offset: 0 },
+            ...r.samples.filter((d) => d <= r.atSlot).map((d) => ({ ...head(d), offset: at(r.when(d)) })),
+            { height: '0px', translate: `${end.x}px ${end.y}px`, opacity: 0, offset: arrive },
+            { height: '0px', translate: `${end.x}px ${end.y}px`, opacity: 0, offset: 1 },
+          ],
+          timing,
+        ),
+        // its hanging stem appears as the head arrives and grows out left behind it
+        stub.animate(
+          [
+            { width: '0px', opacity: 0, offset: 0 },
+            { width: '0px', opacity: 0, offset: arrive },
+            ...r.samples
+              .filter((d) => d >= r.atSlot)
+              .map((d) => ({ width: `${d - r.atSlot}px`, opacity: 1, offset: at(r.when(d)) })),
+            { width: `${r.out}px`, opacity: 1, offset: 1 },
+          ],
+          timing,
+        ),
+        // and its project fades in
+        article.animate(
+          [
+            { opacity: 0, offset: 0 },
+            { opacity: 0, offset: arrive },
+            { opacity: 1, offset: at(r.when(r.atSlot) + fade) },
+            { opacity: 1, offset: 1 },
+          ],
+          timing,
+        ),
+      ]
+    })
+
+    // the branch's end follows the last head (the rightmost stem, whose base is the branch's
+    // end) in to the through-line
+    const last = routes[routes.length - 1]
+    const branchEnd = (d: number) => `${(last.across - (d - last.atBase)) / last.across} 1`
+    animations.push(
+      branch.animate(
+        [
+          { scale: '1 1', offset: 0 },
+          ...last.samples
+            .filter((d) => d >= last.atBase && d <= last.atJunction)
+            .map((d) => ({ scale: branchEnd(d), offset: at(last.when(d)) })),
+          { scale: '0 1', offset: 1 },
+        ],
+        timing,
+      ),
+    )
+    return animations
   }
 }
 
@@ -232,4 +260,22 @@ const el = (tag: string, className: string, attrs: Record<string, string> = {}, 
 const cssTime = (e: Element, name: string): number => {
   const value = getComputedStyle(e).getPropertyValue(name).trim()
   return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
+}
+
+// keyframes per head route, spread evenly in time
+const SAMPLES = 40
+
+// ease-in-out (cubic): how far along (0..1) at time t (0..1)
+const EASE = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+
+// the time (0..1) at which an increasing ease reaches progress p, by bisection
+const inverse = (ease: (t: number) => number, p: number): number => {
+  let lo = 0
+  let hi = 1
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2
+    if (ease(mid) < p) lo = mid
+    else hi = mid
+  }
+  return (lo + hi) / 2
 }
