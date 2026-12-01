@@ -1,5 +1,10 @@
 // The Contact section: a way to reach me per row, each an icon (Tabler's, drawn as lines at
 // the site's line width) and its text, linking to it.
+//
+// They come in once the through-line has drawn down to them: first the icons appear, as a
+// column centered in the section, then they slide left to their places and the text fades
+// in beside them (CSS; the column starts "undrawn"). How far the icons slide is measured
+// here, into --icons-shift: from the middle of the rows to where the icons sit.
 import phone from './assets/contact/phone.svg?raw'
 import email from './assets/contact/email.svg?raw'
 import github from './assets/contact/github.svg?raw'
@@ -18,7 +23,12 @@ export const contactWays: ContactWay[] = [
   { icon: linkedin, label: 'linkedin.com/in/zakgriffin', href: 'https://www.linkedin.com/in/zakgriffin' },
 ]
 
-export function listContactWays(container: HTMLElement, ways: ContactWay[]): void {
+export function listContactWays(
+  container: HTMLElement,
+  ways: ContactWay[],
+  whenDrawnTo: (el: Element, then: () => void) => void,
+): void {
+  container.classList.add('undrawn')
   for (const way of ways) {
     const link = document.createElement('a')
     link.className = 'contact-way'
@@ -34,4 +44,14 @@ export function listContactWays(container: HTMLElement, ways: ContactWay[]): voi
     link.append(label)
     container.append(link)
   }
+
+  const measure = () => {
+    const icon = container.querySelector('svg')
+    if (!icon) return
+    const shift = (container.offsetWidth - icon.getBoundingClientRect().width) / 2
+    container.style.setProperty('--icons-shift', `${shift}px`)
+  }
+  measure()
+  new ResizeObserver(measure).observe(container)
+  whenDrawnTo(container, () => container.classList.remove('undrawn'))
 }

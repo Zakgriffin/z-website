@@ -53,7 +53,6 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
-listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays)
 drawText(document.querySelector<HTMLElement>('#tagline')!, layout.textDraw)
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
@@ -101,6 +100,7 @@ projectStems(
   layout.stems,
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo)
+listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo)
 const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!
 track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 

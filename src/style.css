@@ -84,6 +84,8 @@
   --contact-icon-size: 2.5cqw;
   --contact-icon-gap: 1.5cqw;
   --contact-spacing: 1.5cqw;
+  /* how long the icons take to slide from the middle to their places */
+  --contact-slide: 500ms;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
@@ -377,6 +379,26 @@ body {
   width: var(--contact-icon-size);
   height: var(--contact-icon-size);
   flex: none;
+  /* appear, then (once they have) slide to their places */
+  transition:
+    opacity var(--view-fade),
+    translate var(--contact-slide) ease-in-out var(--view-fade);
+}
+
+/* the text fades in once the icons are in place */
+.contact-way span {
+  transition: opacity var(--view-fade) calc(var(--view-fade) + var(--contact-slide));
+}
+
+/* Before the through-line reaches them (contact.ts): icons hidden, in a column at the
+   middle of the rows; text hidden */
+.contact-ways.undrawn svg {
+  opacity: 0;
+  translate: var(--icons-shift) 0;
+}
+
+.contact-ways.undrawn span {
+  opacity: 0;
 }
 
 .contact-way svg * {
