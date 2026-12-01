@@ -9,10 +9,17 @@ await document.fonts.ready
 
 const read = (): DrawOptions => {
   const v = (id: string) => parseFloat($<HTMLInputElement>(id).value)
-  for (const id of ['trace', 'stagger', 'fill', 'stroke']) $(`${id}Out`).textContent = $<HTMLInputElement>(id).value
-  return { trace: v('trace'), stagger: v('stagger'), fill: v('fill'), strokeWidth: v('stroke') }
+  for (const id of ['trace', 'stagger', 'total', 'fill', 'stroke']) $(`${id}Out`).textContent = $<HTMLInputElement>(id).value
+  const whole = $<HTMLInputElement>('whole').checked
+  return {
+    trace: v('trace'),
+    stagger: v('stagger'),
+    total: whole ? v('total') : undefined,
+    fill: v('fill'),
+    strokeWidth: v('stroke'),
+  }
 }
-for (const id of ['trace', 'stagger', 'fill', 'stroke']) $(id).addEventListener('input', read)
+for (const id of ['trace', 'stagger', 'total', 'fill', 'stroke']) $(id).addEventListener('input', read)
 
 const samples = Array.from(document.querySelectorAll<HTMLElement>('.sample'))
 let running = false

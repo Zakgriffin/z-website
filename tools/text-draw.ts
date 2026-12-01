@@ -10,12 +10,16 @@
 // behind.
 //
 // Every closed contour of a letter traces at once (an "O" draws both rings together),
-// letters start one after another, `stagger` ms apart.
+// letters start one after another, `stagger` ms apart, or spread so the whole text takes
+// `total` ms.
 import type { Font } from 'opentype.js'
 
 export interface DrawOptions {
   trace: number // ms for one letter's outline to draw
   stagger: number // ms between one letter starting and the next
+  // if set: the ms the whole text takes to draw, its letters' starts spread evenly over it
+  // (whatever its length), instead of a fixed `stagger`
+  total?: number
   fill: number // ms for a letter to fade in (and its outline out) once the outline is drawn
   strokeWidth: number // px
 }
@@ -70,10 +74,17 @@ export async function drawText(el: HTMLElement, font: Font, options: DrawOptions
   const baselineBelowTop = boxes.length ? marker.getBoundingClientRect().bottom - boxes[boxes.length - 1].top : 0
   marker.remove()
 
+  // the gap between letters starting: fixed, or whatever spreads them over `total`
+  const last = Math.max(1, letters.length - 1)
+  const stagger =
+    options.total === undefined
+      ? options.stagger
+      : Math.max(0, options.total - options.trace - options.fill) / last
+
   const animations: Animation[] = []
   letters.forEach((letter, i) => {
     const box = boxes[i]
-    const start = i * options.stagger
+    const start = i * stagger
     // its outline from the font, split into closed contours, one path each so they all trace
     // at once
     const path = font.charToGlyph(letter.ch).getPath(box.left - origin.left, box.top + baselineBelowTop - origin.top, size)
