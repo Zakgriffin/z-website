@@ -97,6 +97,9 @@
   /* the space above and below a part's bracketed header, from its letters to the nearest
      content showing on each side */
   --part-header-space: 6cqw;
+  /* the paragraph about me above the face: its width, and its distance above the head */
+  --about-width: 70cqw;
+  --about-gap: 2cqw;
   /* space between the thoughts and the face */
   --head-gap: 4cqw;
   /* the thoughts beside the face (unlit ones in --dim-color): their spacing, and the line
@@ -817,10 +820,11 @@ body {
   display: inline-block;
 }
 
-/* a paragraph about me, above the face: body text, as wide as a job's text */
+/* a paragraph about me, above the face: body text. Its part spaces things by the header's
+   space; the paragraph sits closer to the face below it, --about-gap from the head */
 .about {
-  margin: 0;
-  max-width: var(--job-width);
+  margin: 0 0 calc(var(--about-gap) - var(--part-header-space));
+  max-width: var(--about-width);
   font-size: var(--text-size);
   line-height: 1.4;
 }
