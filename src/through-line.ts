@@ -16,8 +16,7 @@
 // It fades out once the scroll ends and it has caught up.
 //
 // The line draws itself in as the page is scrolled: it's drawn as far as where it crosses
-// a height in the window (--reveal-at: 0 the top, 1 the bottom; at the very bottom of the
-// page, the window's bottom, so it reaches its end), easing after that point
+// a height in the window (--reveal-at: 0 the top, 1 the bottom), easing after that point
 // (--reveal-follow) so it visibly draws rather than jumping, and never undraws. Other parts
 // of the track can wait for the drawn line to reach them (`whenDrawnTo`); the connector only
 // shows where the line is drawn up to the nav.
@@ -85,10 +84,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   }
 
   const reveal = () => {
-    // at the very bottom of the page, everything left in the window draws in, so the line
-    // can reach its end
-    const atBottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 1 / devicePixelRatio
-    const at = atBottom ? 1 : parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
+    const at = parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
     reached = Math.max(reached, lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top))
     if (lastFrame === undefined && drawn < reached) {
       lastFrame = performance.now()

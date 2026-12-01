@@ -192,6 +192,8 @@ body {
 /* the through-line is drawn over the whole page, in page coordinates */
 #page {
   position: relative;
+  /* see #contact */
+  padding-bottom: calc((1 - var(--reveal-at)) * 100svh);
 }
 
 /* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter
@@ -240,11 +242,11 @@ body {
   scroll-margin-top: var(--nav-height);
 }
 
-/* the last chapter ends the page: only as tall as its content, then the page margin, so
-   the page can't scroll on past it */
+/* The last chapter ends the track: only as tall as its content, so the through-line ends
+   at its last row. After it the page has just the room below --reveal-at (#page's bottom
+   padding), so scrolled to the very bottom, the line has drawn exactly to its end. */
 #contact {
   min-height: 0;
-  padding-bottom: var(--page-margin);
 }
 
 /* text that draws itself in (text-draw.ts): hidden until its letters start drawing (its
