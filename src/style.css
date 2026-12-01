@@ -183,7 +183,9 @@ body {
   border-bottom: var(--line-width) solid var(--line-color);
 }
 
-/* a stem: its name (reading upward) beside its line, the whole thing one button */
+/* a stem: its name (reading upward) beside its line, the whole thing one button. The
+   button is a fixed box around the stem at its tallest, circle included, so the hover area
+   doesn't move as the stem rises (no flicker at its top edge). */
 .stem {
   all: unset;
   display: flex;
@@ -191,8 +193,11 @@ body {
   gap: var(--stem-label-gap);
   cursor: pointer;
   justify-self: end;
-  /* centers the line on the column edge, as the through-line is on its edge */
-  margin-right: calc(-0.5 * var(--line-width));
+  height: calc(var(--stem-height) + var(--stem-pop) + var(--stem-circle) / 2);
+  /* room for the circle's right half... */
+  padding-right: calc(var(--stem-circle) / 2 - var(--line-width) / 2);
+  /* ...and the line still centered on the column edge, as the through-line is on its edge */
+  margin-right: calc(-1 * var(--stem-circle) / 2);
 }
 
 .stem-label {
