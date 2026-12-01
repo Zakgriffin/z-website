@@ -58,8 +58,8 @@
 }
 
 /* The page background is on the root, not body: body is a size container (below), which
-   stops its background from passing to the root, so it would paint over the worms canvas
-   sitting behind the page. */
+   stops its background from passing to the root, so it would paint over the worms sitting
+   behind the page. */
 html {
   scroll-behavior: smooth;
   background: var(--page-bg);
@@ -115,16 +115,17 @@ body {
   margin-right: calc(-1 * var(--tracking));
 }
 
-/* background worms (worms.ts): fixed behind everything, so anything with a background
-   covers them; drawn in this color at the line width */
+/* background worms (worms.ts): laid over the whole page (so they scroll with it) but
+   behind all its content, so anything with a background covers them */
 #worms {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: -1;
   pointer-events: none;
-  color: var(--worm-color);
+  fill: none;
+  stroke: var(--worm-color);
   stroke-width: var(--line-width);
 }
 

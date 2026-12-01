@@ -1,14 +1,14 @@
-// Background texture: "worms". Now and then a line appears somewhere on screen and snakes
+// Background texture: "worms". Now and then a line appears somewhere in view and snakes
 // along a path of straight runs and right-angle turns: it grows from a point, travels with
 // its tail following a fixed length behind, then shrinks into the end of its path and is
 // gone. No fading; appearing and disappearing are the path being drawn and undrawn.
 //
-// Worms live on the page, not the window: each starts somewhere in view and scrolls with
-// the page like everything else. The canvas is fixed behind the page (anything with a
-// background covers it) and each frame draws the worms shifted by the scroll, in the
-// canvas's CSS `color` at its CSS `stroke-width`. Lengths are shares of the page width and
-// times are in ms, so it looks the same at any window size. Skipped entirely for viewers
-// who ask for reduced motion.
+// Drawn in an SVG laid over the whole page, behind all of its content (anything with a
+// background covers them), so worms scroll with the page. Each worm is one path drawn
+// whole; each frame a single dash (stroke-dasharray / -dashoffset) shows just the stretch
+// between its tail and head. Color and width come from CSS. Lengths are shares of the page
+// width and times are in ms, so it looks the same at any window size. Skipped entirely for
+// viewers who ask for reduced motion.
 export interface WormOptions {
   every: number // ms between worms, on average (random, so they don't come in a rhythm)
   speed: number // page widths per second
@@ -17,94 +17,61 @@ export interface WormOptions {
   turns: [number, number] // fewest and most turns in a path
 }
 
-type Point = { x: number; y: number }
-type Worm = { path: Point[]; total: number; born: number }
+type Worm = { path: SVGPathElement; total: number; born: number }
 
-export function worms(canvas: HTMLCanvasElement, options: WormOptions): void {
+const SVG_NS = 'http://www.w3.org/2000/svg'
+
+export function worms(svg: SVGSVGElement, options: WormOptions): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const ctx = canvas.getContext('2d')!
   const live: Worm[] = []
-  let width = 0
-  let height = 0
 
-  const resize = () => {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    canvas.width = Math.round(width * devicePixelRatio)
-    canvas.height = Math.round(height * devicePixelRatio)
-  }
-  new ResizeObserver(resize).observe(canvas)
-
-  // A path from a random point: runs of random length, each turning 90° left or right.
+  // A path from a random point in view: runs of random length, each turning 90° left or
+  // right. In the svg's coordinates, which are the page's (it covers the page from its
+  // top-left corner).
   const spawn = () => {
+    const width = svg.clientWidth
     const between = ([lo, hi]: [number, number]) => lo + Math.random() * (hi - lo)
-    const turns = Math.round(between(options.turns))
-    // in page coordinates: somewhere in the part of the page in view
-    let at = { x: scrollX + Math.random() * width, y: scrollY + Math.random() * height }
+    const inView = svg.getBoundingClientRect()
+    let x = Math.random() * width
+    let y = -inView.top + Math.random() * innerHeight
     let direction = Math.floor(Math.random() * 4) // 0 right, 1 down, 2 left, 3 up
-    const path = [at]
+    let d = `M ${x} ${y}`
     let total = 0
+    const turns = Math.round(between(options.turns))
     for (let k = 0; k <= turns; k++) {
       const run = between(options.run) * width
-      const step = [
-        { x: 1, y: 0 },
-        { x: 0, y: 1 },
-        { x: -1, y: 0 },
-        { x: 0, y: -1 },
-      ][direction]
-      at = { x: at.x + step.x * run, y: at.y + step.y * run }
-      path.push(at)
+      x += [run, 0, -run, 0][direction]
+      y += [0, run, 0, -run][direction]
+      d += ` L ${x} ${y}`
       total += run
       direction = (direction + (Math.random() < 0.5 ? 1 : 3)) % 4
     }
+    const path = document.createElementNS(SVG_NS, 'path')
+    path.setAttribute('d', d)
+    path.style.strokeDasharray = `0 ${total}` // nothing showing until its first frame
+    svg.append(path)
     live.push({ path, total, born: performance.now() })
     if (live.length === 1) requestAnimationFrame(frame)
   }
 
-  // the stretch of a path between distances `from` and `to` along it
-  const stretch = (path: Point[], from: number, to: number) => {
-    let along = 0
-    let started = false
-    ctx.beginPath()
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1]
-      const b = path[i]
-      const run = Math.hypot(b.x - a.x, b.y - a.y)
-      const point = (d: number) => {
-        const t = Math.min(1, Math.max(0, (d - along) / run))
-        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
-      }
-      if (along + run > from && along < to) {
-        if (!started) {
-          const p = point(from)
-          ctx.moveTo(p.x, p.y)
-          started = true
-        }
-        const p = point(to)
-        ctx.lineTo(p.x, p.y)
-      }
-      along += run
-    }
-    ctx.stroke()
-  }
-
   const frame = (now: number) => {
-    const style = getComputedStyle(canvas)
-    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
-    ctx.clearRect(0, 0, width, height)
-    // page coordinates to the window's
-    ctx.translate(-scrollX, -scrollY)
-    ctx.strokeStyle = style.color
-    ctx.lineWidth = parseFloat(style.strokeWidth)
-    ctx.lineJoin = 'miter'
+    const width = svg.clientWidth
     const pace = (options.speed * width) / 1000 // px per ms
     const body = options.length * width
     for (let i = live.length - 1; i >= 0; i--) {
       const w = live[i]
-      const head = (now - w.born) * pace
-      const tail = head - body
-      if (tail >= w.total) live.splice(i, 1)
-      else stretch(w.path, Math.max(0, tail), Math.min(w.total, head))
+      // how far along the path the head would be, and the head and tail kept on the path
+      const travelled = (now - w.born) * pace
+      const head = Math.min(w.total, Math.max(0, travelled))
+      const tail = Math.min(w.total, Math.max(0, travelled - body))
+      if (tail >= w.total) {
+        w.path.remove()
+        live.splice(i, 1)
+        continue
+      }
+      // one dash from tail to head, then a gap longer than the whole path
+      w.path.style.strokeDasharray = `${head - tail} ${w.total + body}`
+      w.path.style.strokeDashoffset = `${-tail}`
     }
     if (live.length) requestAnimationFrame(frame)
   }

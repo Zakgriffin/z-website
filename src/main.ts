@@ -58,4 +58,4 @@ projectStems(
 )
 
 // Background worms: comment out this line to turn them off.
-worms(document.querySelector<HTMLCanvasElement>('#worms')!, layout.worms)
+worms(document.querySelector<SVGSVGElement>('#worms')!, layout.worms)
