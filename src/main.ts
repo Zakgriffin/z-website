@@ -7,6 +7,7 @@ import { software, hardware } from './skills.ts'
 import { projectStems } from './stems.ts'
 import { projects } from './projects.ts'
 import { worms } from './worms.ts'
+import { dockName } from './name-dock.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
@@ -34,6 +35,11 @@ const layout = {
 }
 
 fitWidth(document.querySelector<HTMLElement>('#name')!, layout.nameWidthOfScreen)
+dockName(
+  document.querySelector<HTMLElement>('#name')!,
+  document.querySelector<HTMLElement>('.name-dock')!,
+  document.querySelector<HTMLElement>('#top-nav')!,
+)
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
 const track = throughLine({

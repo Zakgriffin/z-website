@@ -4,6 +4,9 @@
      layout keeps its proportions at any width; text size of the nav items and tagline */
   --text-size: 1.5cqw;
   --nav-text-size: 1.2cqw;
+  /* the name once docked in the nav: its size, and how long the glide there takes */
+  --nav-name-size: calc(1.5 * var(--nav-text-size));
+  --dock-time: 400ms;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
   --name-color-left: #ff0000;
@@ -489,6 +492,35 @@ body {
   vector-effect: non-scaling-stroke;
 }
 
+/* The dock: a fixed layer above the nav holding the name's copy, which name-dock.ts moves
+   and scales from the name to the nav's top-left. Its font size is the docked size and its
+   left padding where the docked letters start. While the copy is out the name is hidden. */
+.name-dock {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  pointer-events: none;
+  visibility: hidden;
+  font-size: var(--nav-name-size);
+  padding-left: var(--page-margin);
+}
+
+.name-dock.on {
+  visibility: visible;
+}
+
+.name-copy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0 !important;
+  transform-origin: 0 0;
+}
+
+.name-text.docked-away {
+  opacity: 0;
+}
+
 /* centered as a block; as wide as the name's letters (fit-width trims the name's box) */
 #intro {
   width: fit-content;
@@ -507,7 +539,8 @@ body {
   letter-spacing: var(--tracking);
 }
 
-#name {
+/* the name (and its copy docked in the nav) */
+.name-text {
   font-family: var(--name-font), sans-serif;
   letter-spacing: var(--tracking);
   /* gradient runs exactly across the drawn letters: fit-width sets --ink-left/--ink-width */

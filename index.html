@@ -29,7 +29,7 @@
       <section id="home">
         <div id="hero">
           <div id="intro">
-            <h1 id="name">Zak Griffin</h1>
+            <h1 id="name" class="name-text">Zak Griffin</h1>
             <p id="tagline">I'm a computer engineer interested in making things that solve problems, without the bloat</p>
           </div>
           <svg id="cube" class="line" aria-hidden="true"></svg>
@@ -48,6 +48,8 @@
       </section>
       <section id="contact" class="chapter" aria-label="Contact"></section>
     </main>
+    <!-- the name, docked in the nav once it scrolls under it (name-dock.ts) -->
+    <div class="name-dock" aria-hidden="true"></div>
     <svg id="nav-connector" class="line" aria-hidden="true"><path /></svg>
     <script type="module" src="/src/main.ts"></script>
   </body>
