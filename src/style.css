@@ -283,7 +283,7 @@ body {
   transition: opacity var(--view-fade);
   box-sizing: border-box;
   min-height: calc(100svh - var(--nav-height));
-  padding: var(--project-top) 0 0 var(--view-gap);
+  padding-left: var(--view-gap);
   scroll-margin-top: var(--nav-height);
 }
 
@@ -359,7 +359,15 @@ body {
   background: var(--line-color);
 }
 
+/* The title sticks just under the nav while its project scrolls past (the next project's
+   title then pushes it off), with the page's background so the project slides under it.
+   Its padding is the space above and below it. */
 .project-title {
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 1;
+  background: var(--page-bg);
+  padding: var(--project-top) 0 var(--text-size);
   margin: 0;
   font-weight: 400;
   font-size: var(--project-title-size);
@@ -368,7 +376,7 @@ body {
 }
 
 .project-description {
-  margin: var(--text-size) 0;
+  margin: 0 0 var(--text-size);
   font-size: var(--text-size);
   line-height: 1.4;
 }
