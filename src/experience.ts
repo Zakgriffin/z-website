@@ -1,6 +1,6 @@
 // The Experience part of the Work chapter: jobs and roles from the resume, in its order.
-// Each hangs off the through-line on a horizontal tick; tick lengths and the rest of the
-// look are in CSS (.job).
+// Each hangs off the through-line on a horizontal tick with its dates sitting on it; tick
+// lengths and the rest of the look are in CSS (.job).
 export interface Job {
   org: string
   role: string
@@ -50,15 +50,19 @@ export function listJobs(container: HTMLElement, list: Job[]): void {
   for (const job of list) {
     const el = document.createElement('article')
     el.className = 'job'
+    // the tick off the through-line, with the dates sitting on it
+    const tick = document.createElement('div')
+    tick.className = 'job-tick'
+    tick.textContent = job.when
     const org = document.createElement('h4')
     org.textContent = job.org
     const meta = document.createElement('p')
     meta.className = 'job-meta'
-    meta.textContent = `${job.role} · ${job.when}`
+    meta.textContent = job.role
     const description = document.createElement('p')
     description.className = 'job-description'
     description.textContent = job.description
-    el.append(org, meta, description)
+    el.append(tick, org, meta, description)
     container.append(el)
   }
 }

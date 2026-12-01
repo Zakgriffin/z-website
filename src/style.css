@@ -68,6 +68,11 @@
   --job-spacing: 5cqw;
   --job-width: 50cqw;
   --job-title-size: calc(1.5 * var(--text-size));
+  /* the dates on a job's tick: their size, the room either side of them on the line, and
+     how far above the line they sit */
+  --job-date-size: var(--nav-text-size);
+  --job-date-pad: 0.5em;
+  --job-date-lift: 0.2em;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
@@ -297,12 +302,17 @@ body {
   margin-top: var(--job-spacing);
 }
 
-/* a job: its text starts past its tick; the tick runs from the through-line (the
-   chapter's left edge) to just short of the org name, level with its middle */
+/* a job: its tick in the first column, its text in the second. The tick runs from the
+   through-line (the chapter's left edge) to just short of the org name, level with its
+   middle, with the dates sitting on it; it's as long as --tick, or longer if the dates
+   need it */
 .job {
   --tick: var(--tick-short);
-  padding-left: calc(var(--tick) + var(--job-gap));
-  max-width: var(--job-width);
+  display: grid;
+  grid-template-columns: auto minmax(0, var(--job-width));
+  /* the tick's column only as wide as it needs, not stretched over the spare width */
+  justify-content: start;
+  column-gap: var(--job-gap);
 }
 
 .job:nth-child(4n + 2) {
@@ -313,24 +323,34 @@ body {
   --tick: var(--tick-medium);
 }
 
+.job > * {
+  grid-column: 2;
+}
+
+.job-tick {
+  grid-column: 1;
+  grid-row: 1;
+  /* centered on the org name, then raised half its own height: its bottom edge (the
+     line) on the name's middle */
+  align-self: center;
+  translate: 0 calc(-50% + var(--line-width) / 2);
+  min-width: var(--tick);
+  box-sizing: border-box;
+  padding: 0 var(--job-date-pad) var(--job-date-lift);
+  border-bottom: var(--line-width) solid var(--line-color);
+  text-align: right;
+  white-space: nowrap;
+  font-size: var(--job-date-size);
+  letter-spacing: var(--tracking);
+  color: var(--thought-color);
+}
+
 .job h4 {
-  position: relative;
   margin: 0;
   font-size: var(--job-title-size);
   font-weight: normal;
   letter-spacing: var(--tracking);
   text-transform: uppercase;
-}
-
-.job h4::before {
-  content: '';
-  position: absolute;
-  right: calc(100% + var(--job-gap));
-  top: 50%;
-  width: var(--tick);
-  height: var(--line-width);
-  translate: 0 -50%;
-  background: var(--line-color);
 }
 
 .job-meta {
