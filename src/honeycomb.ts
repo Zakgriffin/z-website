@@ -11,9 +11,11 @@
 // swaps sides. Positions are pulled in to match, so neighbors keep the same share of gap
 // between them wherever they are: distance out is the sum of the sizes along the way.
 //
-// On its own the honeycomb drifts along one of the grid's directions (`driftAngle`, degrees
-// clockwise from rightward, at `driftSpeed` cells a second); dragging holds it, and it
-// carries on from wherever it is let go. It only animates while on screen.
+// The honeycomb glides with momentum. It starts moving along one of the grid's directions
+// (`driftAngle`, degrees clockwise from rightward, at `driftSpeed` cells a second);
+// dragging holds it, and letting go flings it on at the pointer's speed and direction over
+// its last moment of movement (FLING_WINDOW), which it then keeps. Let go of a still
+// pointer and it stays put. It only animates while on screen.
 //
 // Hovering swells the hexagons near the pointer a little (`hoverBoost` at the pointer,
 // fading to nothing `hoverReach` cells away), easing in and out over about `hoverTime`.
@@ -21,6 +23,8 @@
 // Items fill the hexagons ring by ring from the center: each shows its logo, or its
 // label as text, sized to fit inside the hexagon. Hexagons past the last item stay plain.
 const SVG_NS = 'http://www.w3.org/2000/svg'
+// how far back (ms) the pointer's movement counts toward a fling's speed and direction
+const FLING_WINDOW = 80
 const SQRT3 = Math.sqrt(3)
 
 type Vec = { x: number; y: number }
@@ -33,8 +37,8 @@ export interface HoneycombOptions {
   hoverBoost: number // extra size right under the pointer (0.1 = 10% larger)
   hoverReach: number // how many cells away the swell fades to nothing
   hoverTime: number // ms for the swell to (mostly) follow the pointer in, out and around
-  driftAngle: number // degrees clockwise from rightward (60: down and to the right)
-  driftSpeed: number // cells per second
+  driftAngle: number // starting direction, degrees clockwise from rightward (60: down-right)
+  driftSpeed: number // starting speed, cells per second
 }
 
 export interface HoneycombItem {
@@ -174,17 +178,19 @@ export function drawHoneycomb(
   }
   render()
 
+  // momentum, in drawn units per ms
   const driftRadians = (driftAngle * Math.PI) / 180
-  const drift = scale({ x: Math.cos(driftRadians), y: Math.sin(driftRadians) }, (driftSpeed * SQRT3) / 1000)
-  let dragging: Vec | undefined // last pointer position while dragging, in screen pixels
+  let velocity = scale({ x: Math.cos(driftRadians), y: Math.sin(driftRadians) }, (driftSpeed * SQRT3) / 1000)
+  // while dragging: the pointer's recent positions (screen pixels) and when, for the fling
+  let dragging: { x: number; y: number; t: number }[] | undefined
 
-  // One loop moves everything: the drift, and the swell easing after the pointer.
+  // One loop moves everything: the glide, and the swell easing after the pointer.
   let lastFrame: number | undefined
   const tick = (now: number) => {
     if (lastFrame === undefined) return
     const dt = now - lastFrame
     lastFrame = now
-    if (!dragging) offset = wrap(sum(offset, scale(drift, dt)))
+    if (!dragging) offset = wrap(sum(offset, scale(velocity, dt)))
 
     const follow = 1 - Math.exp(-dt / hoverTime)
     swell.strength += ((pointer ? 1 : 0) - swell.strength) * follow
@@ -215,19 +221,27 @@ export function drawHoneycomb(
     pointer = undefined
   })
 
-  // Drag: pointer movement in screen pixels, converted to unit space by the drawn scale.
+  // Drag: pointer movement in screen pixels, converted to drawn units by the drawn scale.
+  const perPixel = () => width / svg.getBoundingClientRect().width
   svg.addEventListener('pointerdown', (e) => {
-    dragging = { x: e.clientX, y: e.clientY }
+    dragging = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]
     svg.setPointerCapture(e.pointerId)
   })
   svg.addEventListener('pointermove', (e) => {
     if (!dragging) return
-    const perPixel = width / svg.getBoundingClientRect().width
-    const now = { x: e.clientX, y: e.clientY }
-    offset = wrap(sum(offset, scale(minus(now, dragging), perPixel)))
-    dragging = now
+    const now = { x: e.clientX, y: e.clientY, t: e.timeStamp }
+    offset = wrap(sum(offset, scale(minus(now, dragging[dragging.length - 1]), perPixel())))
+    dragging = [...dragging.filter((p) => now.t - p.t <= FLING_WINDOW), now]
   })
-  const release = () => {
+  const release = (e: PointerEvent) => {
+    if (!dragging) return
+    const recent = dragging.filter((p) => e.timeStamp - p.t <= FLING_WINDOW)
+    const first = recent[0]
+    const last = recent[recent.length - 1]
+    velocity =
+      recent.length > 1 && last.t > first.t
+        ? scale(minus(last, first), perPixel() / (last.t - first.t))
+        : { x: 0, y: 0 }
     dragging = undefined
   }
   svg.addEventListener('pointerup', release)
