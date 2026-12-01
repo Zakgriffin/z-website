@@ -9,12 +9,12 @@ import { projects } from './projects.ts'
 import { worms } from './worms.ts'
 import { dockName } from './name-dock.ts'
 import { thoughtLine } from './thoughts.ts'
-import faceModel from './assets/face.glb?url'
+import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
   nameWidthOfScreen: 0.4,
   stems: { retractSpeed: 1, stagger: 150 },
-  face: { turns: 1, fov: 30, fill: 0.85 },
+  face: { turns: 1, fov: 30, fill: 0.85, bounds: false },
   thoughts: { every: 2500, anchorHeight: 0.45 },
   worms: {
     every: 624,

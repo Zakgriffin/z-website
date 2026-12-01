@@ -10,12 +10,15 @@
 // entering at the bottom to leaving at the top; it faces forward halfway through.
 import {
   Box3,
+  DoubleSide,
   ColorManagement,
   LinearSRGBColorSpace,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   PerspectiveCamera,
+  PlaneGeometry,
   Scene,
   Vector3,
   WebGLRenderer,
@@ -28,6 +31,7 @@ export interface FaceOptions {
   turns: number // full turns while the face crosses the window
   fov: number // camera's vertical field of view, degrees
   fill: number // share of the view the model's height takes up
+  bounds: boolean // debug: red planes at the model's top and bottom (turning with it)
 }
 
 export function showFace(canvas: HTMLCanvasElement, url: string, options: FaceOptions): void {
@@ -75,6 +79,16 @@ export function showFace(canvas: HTMLCanvasElement, url: string, options: FaceOp
     model.children.forEach((child) => child.position.sub(center))
     const half = ((options.fov / 2) * Math.PI) / 180
     camera.position.set(0, 0, size.y / 2 / options.fill / Math.tan(half) + size.z / 2)
+    if (options.bounds) {
+      // translucent red planes the size of the model's footprint, at its top and bottom
+      const red = new MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.35, side: DoubleSide })
+      for (const y of [size.y / 2, -size.y / 2]) {
+        const plane = new Mesh(new PlaneGeometry(size.x, size.z), red)
+        plane.rotation.x = -Math.PI / 2
+        plane.position.y = y
+        model.add(plane)
+      }
+    }
     scene.add(model)
     resize()
   })

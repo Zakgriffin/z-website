@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Face editor</title>
+    <style>
+      body { margin: 0; background: #080808; color: #ddd; font: 14px sans-serif; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #panel { position: fixed; top: 12px; left: 12px; background: #000c; padding: 12px; border: 1px solid #444; width: 320px; line-height: 1.6; }
+      #panel button { margin: 2px 4px 2px 0; }
+      #panel input[type=range] { width: 100%; }
+      .hint { color: #999; font-size: 12px; }
+      #rect { position: fixed; display: none; border: 1px dashed #ff4040; background: #ff404022; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="rect"></div>
+    <div id="panel">
+      <b>Face editor</b> <span class="hint">(works on a copy; the site's model is untouched)</span><br />
+      <span id="stats"></span><br />
+      Mark pieces smaller than <b id="sizeOut"></b> triangles
+      <input id="size" type="range" min="0" max="4" step="0.01" value="0" />
+      Brush radius <b id="brushOut"></b>
+      <input id="brush" type="range" min="0.002" max="0.05" step="0.001" value="0.01" />
+      <button id="del">Delete marked (Del)</button>
+      <button id="clear">Clear marks</button>
+      <button id="undo">Undo (Ctrl+Z)</button><br />
+      <button id="export">Export face-edited.glb</button>
+      <div class="hint">
+        Drag: orbit · Right drag: pan · Wheel: zoom<br />
+        Click: mark/unmark a whole piece<br />
+        Shift+drag: brush-mark triangles · Alt+drag: brush-unmark<br />
+        Ctrl+drag: rectangle-mark (goes through the model) · Ctrl+Alt+drag: rectangle-unmark<br />
+        Red = marked for deletion
+      </div>
+    </div>
+    <script type="module" src="./face-editor.ts"></script>
+  </body>
+</html>
