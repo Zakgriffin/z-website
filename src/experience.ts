@@ -12,13 +12,14 @@ export interface Job {
   when: string
   description: string
   logo?: string // URL of the organization's logo, shown right of its name (sources in assets/experience/SOURCES.md)
-  whiten?: boolean // draw the logo as a white silhouette, for marks too dark for the page
+  color?: string // the flat color the logo is drawn in: the brand's (sources in SOURCES.md)
 }
 
 export const jobs: Job[] = [
   {
     org: 'Eoptic Inc.',
     logo: eoptic,
+    color: '#0491f5',
     role: 'Computer Engineering Coop',
     when: 'Summer 2025',
     description:
@@ -27,7 +28,7 @@ export const jobs: Job[] = [
   {
     org: 'Safran Federal Systems',
     logo: safran,
-    whiten: true,
+    color: '#0056a5',
     role: 'Electrical/Software Engineering Coop',
     when: 'Spring/Summer 2024',
     description:
@@ -36,6 +37,7 @@ export const jobs: Job[] = [
   {
     org: 'LightRiver Software',
     logo: lightriver,
+    color: '#c5f270',
     role: 'Associate Software Developer',
     when: 'Summer 2023',
     description:
@@ -44,6 +46,7 @@ export const jobs: Job[] = [
   {
     org: 'RIT Research Student',
     logo: rit,
+    color: '#f76902',
     role: 'Under Dr. Amlan Ganguly',
     when: 'Spring/Summer 2022',
     description:
@@ -52,6 +55,7 @@ export const jobs: Job[] = [
   {
     org: 'Teaching Assistant',
     logo: rit,
+    color: '#f76902',
     role: 'Under Dr. Roy Melton',
     when: 'Spring 2026',
     description:
@@ -70,10 +74,16 @@ export function listJobs(container: HTMLElement, list: Job[]): void {
     const org = document.createElement('h4')
     org.textContent = job.org
     if (job.logo) {
-      const logo = document.createElement('img')
-      logo.className = job.whiten ? 'job-logo whiten' : 'job-logo'
-      logo.src = job.logo
-      logo.alt = ''
+      // The logo in one flat color: a box of that color, cut to the logo's shape (CSS mask).
+      // An invisible copy of the logo inside gives the box the logo's size and proportions.
+      const logo = document.createElement('span')
+      logo.className = 'job-logo'
+      logo.style.setProperty('--logo', `url("${job.logo}")`)
+      if (job.color) logo.style.setProperty('--logo-color', job.color)
+      const sizer = document.createElement('img')
+      sizer.src = job.logo
+      sizer.alt = ''
+      logo.append(sizer)
       org.append(logo)
     }
     const meta = document.createElement('p')

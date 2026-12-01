@@ -1,8 +1,15 @@
 # Experience logo sources
 
 Downloaded 2026-12-01. Each logo is its owner's trademark. `eoptic.svg` and `lightriver.svg`
-are the white (light-on-dark) versions from the companies' own sites; `safran.svg` is dark
-and is drawn as a white silhouette on the page.
+are the white (light-on-dark) versions from the companies' own sites. On the page every logo
+is drawn in one flat color (experience.ts), the brand's:
+
+| Logo | Color | Where the color comes from |
+|---|---|---|
+| Eoptic | `#0491f5` | eoptic.com's stylesheet, `--eoptic-blue-alternate-2` (its other blues, `#070029` and `#06216e`, are too dark for the page) |
+| Safran | `#0056a5` | the most used blue in `safran.svg`'s own gradients |
+| LightRiver | `#c5f270` | lightriver.com's homepage accent (48 uses in the Internet Archive's 2026-01-08 capture) |
+| RIT | `#f76902` | `rit.svg`'s own fill (RIT orange) |
 
 | File | Source |
 |---|---|

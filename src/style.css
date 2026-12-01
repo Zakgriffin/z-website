@@ -364,13 +364,17 @@ body {
   text-transform: uppercase;
 }
 
-/* an organization's logo after its name, as tall as the name's capitals */
+/* an organization's logo after its name, in one flat color (its brand's, set per job, or
+   the line color): a box of that color masked to the logo. The hidden image inside sizes it */
 .job-logo {
-  height: var(--job-logo-height);
+  background: var(--logo-color, var(--line-color));
+  mask: var(--logo) center / contain no-repeat;
 }
 
-.job-logo.whiten {
-  filter: brightness(0) invert(1);
+.job-logo img {
+  display: block;
+  height: var(--job-logo-height);
+  visibility: hidden;
 }
 
 .job-meta {
