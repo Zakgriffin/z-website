@@ -112,8 +112,9 @@
   --page-bg: #080808;
   --worm-color: #161616;
   --nav-height: 5cqw;
-  /* the through-line's centered run between chapters */
-  --chapter-gap: 20cqw;
+  /* how far the through-line runs on down the middle below the home screen before it
+     turns left at the first chapter */
+  --center-run: 20cqw;
 }
 
 /* The page background is on the root, not body: body is a size container (below), which
@@ -247,9 +248,15 @@ body {
 /* at least one screen below the nav each, so jumping to one fills the view. The line
    runs down a chapter's left edge, which sits on the page margin */
 .chapter {
-  margin: var(--chapter-gap) var(--page-margin) 0;
+  margin: 0 var(--page-margin);
   min-height: calc(100svh - var(--nav-height));
   scroll-margin-top: var(--nav-height);
+}
+
+/* the first chapter starts below the line's centered run; the others follow straight on,
+   each opening with its own space (a part header's, or Contact's own) */
+#home + .chapter {
+  margin-top: var(--center-run);
 }
 
 /* The last chapter ends the track: only as tall as its content, so the through-line ends
@@ -258,6 +265,8 @@ body {
 #contact {
   min-height: 0;
   position: relative;
+  /* no header, so it opens with a header's space itself */
+  padding-top: var(--part-header-space);
 }
 
 /* The through-line's end (the chapter's bottom-left corner) is capped by an open square,
@@ -799,15 +808,15 @@ body {
   letter-spacing: var(--tracking);
 }
 
-/* the face with its thoughts to its left; the thought line is drawn over both. Raised by
-   the empty part of the face's square above the head, so the space above is measured from
-   the head itself */
+/* the face with its thoughts to its left; the thought line is drawn over both. The empty
+   parts of the face's square above and below the head are taken out of the layout, so the
+   space around it is measured from the head itself */
 .head {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--head-gap);
-  margin-top: calc(-1 * var(--face-size) * (1 - var(--face-fill)) / 2);
+  margin-block: calc(-1 * var(--face-size) * (1 - var(--face-fill)) / 2);
 }
 
 .thoughts {
