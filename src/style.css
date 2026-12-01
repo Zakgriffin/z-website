@@ -13,6 +13,8 @@
   --name-color-right: #ff9900;
   --tracking: 0.1em;
   --line-color: #ffffff;
+  /* secondary text: unlit thoughts, a job's role and dates */
+  --dim-color: #9a9a9a;
   /* line widths scale with the page but are rounded up to whole pixels, so a line never
      straddles a pixel by a fraction */
   --line-width: round(up, 0.1cqw, 1px);
@@ -81,10 +83,10 @@
      between thoughts and face */
   --part-gap: 5cqw;
   --head-gap: 4cqw;
-  /* the thoughts beside the face: their spacing, unlit color, and the line out to the lit
-     one (how far short of its text it stops, the jog past that, its glide time) */
+  /* the thoughts beside the face (unlit ones in --dim-color): their spacing, and the line
+     out to the lit one (how far short of its text it stops, the jog past that, its glide
+     time) */
   --thought-spacing: 2cqw;
-  --thought-color: #717171;
   --thought-gap: 0.75cqw;
   --thought-tick: 1.5cqw;
   --thought-glide: 300ms;
@@ -345,7 +347,7 @@ body {
   white-space: nowrap;
   font-size: var(--job-date-size);
   letter-spacing: var(--tracking);
-  color: var(--thought-color);
+  color: var(--dim-color);
 }
 
 .job h4 {
@@ -359,7 +361,7 @@ body {
 .job-meta {
   margin: 0.3em 0 0;
   font-size: var(--text-size);
-  color: var(--thought-color);
+  color: var(--dim-color);
 }
 
 .job-description {
@@ -620,7 +622,7 @@ body {
   align-items: flex-end;
   gap: var(--thought-spacing);
   font-size: var(--text-size);
-  color: var(--thought-color);
+  color: var(--dim-color);
   transition: color var(--thought-glide);
 }
 
