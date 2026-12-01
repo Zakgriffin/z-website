@@ -165,8 +165,7 @@ body {
   pointer-events: none;
 }
 
-/* The branch runs along the chapter's bottom, as the stems' bottom border, from the
-   through-line (the chapter's left edge) to the right page margin (its right edge). The
+/* The branch runs along the chapter's bottom, under the stems, from the through-line (the chapter's left edge) to the right page margin (its right edge). The
    stems share that span equally: one column each, a stem's line on its column's right
    edge, so they're evenly spaced from the through-line on and the last meets the margin. */
 #projects {
@@ -180,7 +179,26 @@ body {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   align-items: end;
-  border-bottom: var(--line-width) solid var(--line-color);
+  /* stems stand on the branch's centerline */
+  padding-bottom: calc(var(--line-width) / 2);
+}
+
+/* shrinks toward the through-line (its left end) when the stems retract */
+.branch {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--line-width);
+  background: var(--line-color);
+  transform-origin: left;
+}
+
+/* while retracting the stems don't respond to hover; once in, nothing is left showing */
+.stems.retracting .stem {
+  pointer-events: none;
+}
+
+.stems.retracted {
+  visibility: hidden;
 }
 
 /* a stem: its name (reading upward) beside its line, the whole thing one button. The

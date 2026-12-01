@@ -4,9 +4,11 @@ import { drawCube } from './cube.ts'
 import { throughLine } from './through-line.ts'
 import { drawHoneycomb } from './honeycomb.ts'
 import { software, hardware } from './skills.ts'
+import { stems } from './stems.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
+  stems: { retractSpeed: 1 },
   honeycomb: {
     rings: 4,
     falloff: 2,
@@ -34,3 +36,4 @@ throughLine({
   nav: document.querySelector<HTMLElement>('#top-nav')!,
   chapters: Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
 })
+stems(document.querySelector<HTMLElement>('#projects .stems')!, layout.stems)
