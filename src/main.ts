@@ -12,8 +12,8 @@ const layout = {
   nameWidthOfScreen: 0.4,
   stems: { retractSpeed: 1, stagger: 150 },
   worms: {
-    every: 416,
-    speed: 0.15,
+    every: 624,
+    speed: 0.1,
     length: 0.06,
     run: [0.02, 0.08] as [number, number],
     turns: [3, 8] as [number, number],
