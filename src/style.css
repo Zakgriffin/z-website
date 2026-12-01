@@ -70,7 +70,6 @@
   --job-spacing: 5cqw;
   --job-width: 50cqw;
   --job-title-size: calc(1.5 * var(--text-size));
-  --job-description-size: calc(0.9 * var(--text-size));
   /* a job's logo, at the right margin on its name's line: its height (em of the name's size) */
   --job-logo-height: 0.8em;
   /* the dates on a job's tick: their size, and the gap between their letters and the
@@ -386,7 +385,7 @@ body {
 
 .job-description {
   margin: 0.6em 0 0;
-  font-size: var(--job-description-size);
+  font-size: var(--text-size);
   line-height: 1.4;
 }
 
