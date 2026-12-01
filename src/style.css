@@ -19,6 +19,8 @@
   --pulse-length: 3cqw;
   /* how closely it trails the scroll (time to close most of the gap) */
   --pulse-follow: 80ms;
+  /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
+  --pulse-ride: 0.5;
   --pulse-fade: 200ms;
   --cube-size: 12cqw;
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
@@ -121,6 +123,7 @@ body {
 
 #through-line .pulse {
   stroke: var(--pulse-color);
+  stroke-dasharray: var(--pulse-length) var(--line-length);
   opacity: 0;
   transition: opacity var(--pulse-fade);
 }

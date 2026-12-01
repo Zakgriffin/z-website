@@ -8,9 +8,10 @@
 // When the active item changes, the turn glides to the new one over --line-glide.
 //
 // Clicking a nav item sends a pulse (a short red stretch of the line) down the line while
-// the page scrolls there. It rides where the line meets the nav's bottom edge, just below
-// it, and follows with a short lag (--pulse-follow) so it slides along the jogs instead of
-// jumping across them. It fades out once the scroll ends and it has caught up.
+// the page scrolls there. It rides where the line crosses a height in the view below the
+// nav (--pulse-ride: 0 the nav's bottom edge, 1 the bottom of the window), and follows with
+// a short lag (--pulse-follow) so it slides along the jogs instead of jumping across them.
+// It fades out once the scroll ends and it has caught up.
 type Point = { x: number; y: number }
 
 export interface ThroughLineParts {
@@ -104,20 +105,25 @@ export function throughLine(parts: ThroughLineParts): void {
     )
   }
 
-  // Distance along the line to where it meets the nav's bottom edge.
-  const navCrossing = () => lengthAtY(points, nav.getBoundingClientRect().bottom - page.getBoundingClientRect().top)
+  // Distance along the line to where it crosses the pulse's riding height.
+  const rideCrossing = () => {
+    const navBottom = nav.getBoundingClientRect().bottom
+    const ride = parseFloat(getComputedStyle(pulse).getPropertyValue('--pulse-ride'))
+    const y = navBottom + (innerHeight - navBottom) * ride
+    return lengthAtY(points, y - page.getBoundingClientRect().top)
+  }
 
   let pulseAt = 0 // distance along the line of the pulse's top end
   let pulsing: { scrolling: boolean; lastFrame: number } | undefined
 
   const pulseFrame = (now: number) => {
     if (!pulsing) return
-    const target = navCrossing()
+    const target = rideCrossing()
     const follow = cssTime(pulse, '--pulse-follow')
     pulseAt += (target - pulseAt) * (1 - Math.exp(-(now - pulsing.lastFrame) / follow))
     pulsing.lastFrame = now
-    const length = parseFloat(getComputedStyle(pulse).getPropertyValue('--pulse-length'))
-    pulse.style.strokeDasharray = `${length} ${totalLength(points)}`
+    // the dash (CSS: --pulse-length long, then a gap of the whole line) starts at pulseAt
+    pulse.style.setProperty('--line-length', `${totalLength(points)}px`)
     pulse.style.strokeDashoffset = `${-pulseAt}`
     // caught up to within a device pixel after the scroll has stopped
     if (!pulsing.scrolling && Math.abs(target - pulseAt) < 1 / devicePixelRatio) {
@@ -132,7 +138,7 @@ export function throughLine(parts: ThroughLineParts): void {
     link.addEventListener('click', () => {
       const section = document.getElementById(link.hash.slice(1))
       if (!section || !willScroll(section)) return
-      if (!pulsing) pulseAt = navCrossing()
+      if (!pulsing) pulseAt = rideCrossing()
       pulsing = { scrolling: true, lastFrame: performance.now() }
       pulse.classList.add('on')
       requestAnimationFrame(pulseFrame)
