@@ -95,7 +95,7 @@
   --part-header-size: calc(2.5 * var(--text-size));
   /* the space above and below a part's bracketed header, from its letters to the nearest
      content showing on each side */
-  --part-header-space: 3cqw;
+  --part-header-space: 6cqw;
   /* space between the thoughts and the face */
   --head-gap: 4cqw;
   /* the thoughts beside the face (unlit ones in --dim-color): their spacing, and the line
