@@ -247,6 +247,27 @@ body {
    padding), so scrolled to the very bottom, the line has drawn exactly to its end. */
 #contact {
   min-height: 0;
+  position: relative;
+}
+
+/* The through-line's end (the chapter's bottom-left corner) is capped by an open square,
+   centered on it as a stem's circle is on its stem, the same size. It shows once the line
+   has drawn to it (main.ts). */
+.line-end {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--stem-circle);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: var(--line-width) solid var(--line-color);
+  translate: -50% 50%;
+  opacity: 0;
+  transition: opacity var(--view-fade);
+}
+
+.line-end.drawn {
+  opacity: 1;
 }
 
 /* text that draws itself in (text-draw.ts): hidden until its letters start drawing (its
