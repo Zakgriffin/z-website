@@ -110,8 +110,10 @@ body {
   content: '';
 }
 
+/* nav items take the name's gradient, in order: the first its left color, the last its
+   right, the rest between (main.ts sets each one's --along, 0 to 1) */
 #top-nav a {
-  color: inherit;
+  color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
   text-decoration: none;
   letter-spacing: var(--tracking);
   /* letter-spacing also adds space after the last letter; take it back so each link's box

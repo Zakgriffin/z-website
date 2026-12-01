@@ -60,3 +60,7 @@ projectStems(
 
 // Background worms: comment out this line to turn them off.
 worms(document.querySelector<SVGSVGElement>('#worms')!, layout.worms)
+
+// nav items along the name's gradient, first to last
+const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
+navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
