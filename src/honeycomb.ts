@@ -1,5 +1,4 @@
-// A honeycomb of filled hexagons (corner at the top, like the cube), each its own hue,
-// shrinking away from the center like the Apple Watch app grid. Drag to slide them around;
+// A honeycomb of hexagons (corner at the top, like the cube), shrinking away from the center like the Apple Watch app grid. Drag to slide them around;
 // a hexagon leaving one side shrinks away and grows back in on the opposite side.
 //
 // Wrapping: a hexagon-shaped patch of a hex grid tiles the plane with copies of itself.
@@ -12,10 +11,7 @@
 // swaps sides. Positions are pulled in to match, so neighbors keep the same share of gap
 // between them wherever they are: distance out is the sum of the sizes along the way.
 //
-// Hues go round the color wheel in order, ring by ring from the center; CSS sets lightness
-// and chroma (each hexagon gets --hue).
-//
-// Items fill the hexagons in the same order (center first): each shows its icon, or its
+// Items fill the hexagons ring by ring from the center: each shows its icon, or its
 // label as text, sized to fit inside the hexagon. Hexagons past the last item stay plain.
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SQRT3 = Math.sqrt(3)
@@ -87,7 +83,6 @@ export function drawHoneycomb(
 
   const groups = cells.map((_, i) => {
     const group = document.createElementNS(SVG_NS, 'g')
-    group.style.setProperty('--hue', `${(360 * i) / cells.length}`)
     const hexagon = document.createElementNS(SVG_NS, 'polygon')
     hexagon.setAttribute('points', unitHexagon)
     group.append(hexagon)

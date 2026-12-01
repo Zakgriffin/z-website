@@ -24,11 +24,9 @@
   /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
   --pulse-ride: 0.5;
   --pulse-fade: 200ms;
-  /* the Me section's honeycomb: its width, and the look of every hexagon's color (each
-     hexagon brings its own hue) */
+  /* the Me section's honeycomb: its width, and how see-through each hexagon's fill is */
   --honeycomb-size: 30cqw;
-  --hex-lightness: 70%;
-  --hex-chroma: 0.15;
+  --hex-fill-opacity: 0.1;
   --cube-size: 12cqw;
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
      letters themselves (baseline to the top of the capitals), not the text boxes */
@@ -178,14 +176,19 @@ body {
   cursor: grabbing;
 }
 
+/* hexagons: outlined like the through-line (the stroke stays line-width however much a
+   hexagon is scaled), with a faint fill; icons and labels in the line's color */
 #honeycomb polygon {
-  fill: oklch(var(--hex-lightness) var(--hex-chroma) var(--hue));
+  fill: var(--line-color);
+  fill-opacity: var(--hex-fill-opacity);
+  stroke: var(--line-color);
+  stroke-width: var(--line-width);
+  vector-effect: non-scaling-stroke;
 }
 
-/* icons and labels in the page's dark over each hexagon's color */
 #honeycomb path,
 #honeycomb text {
-  fill: var(--page-bg);
+  fill: var(--line-color);
 }
 
 #honeycomb text {
