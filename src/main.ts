@@ -3,15 +3,16 @@ import { fitWidth } from './fit-width.ts'
 import { drawCube } from './cube.ts'
 import { throughLine } from './through-line.ts'
 import { drawHoneycomb } from './honeycomb.ts'
+import { software, hardware } from './skills.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
-  honeycomb: { rings: 4, falloff: 2, gap: 0.12 },
+  honeycomb: { rings: 4, falloff: 2, gap: 0.12, contentFit: 0.8 },
 }
 
 fitWidth(document.querySelector<HTMLElement>('#name')!, layout.nameWidthOfScreen)
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
-drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, layout.honeycomb)
+drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
 throughLine({
   page: document.querySelector<HTMLElement>('#page')!,
   line: document.querySelector<SVGPathElement>('#through-line .main')!,

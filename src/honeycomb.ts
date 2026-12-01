@@ -14,6 +14,9 @@
 //
 // Hues go round the color wheel in order, ring by ring from the center; CSS sets lightness
 // and chroma (each hexagon gets --hue).
+//
+// Items fill the hexagons in the same order (center first): each shows its icon, or its
+// label as text, sized to fit inside the hexagon. Hexagons past the last item stay plain.
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SQRT3 = Math.sqrt(3)
 
@@ -23,13 +26,26 @@ export interface HoneycombOptions {
   rings: number // rings of hexagons around the center one
   falloff: number // how sharply size drops toward the edge (2: gently from the middle)
   gap: number // share of each hexagon's size left as space around it
+  contentFit: number // share of the hexagon's inner circle an icon or label fills
 }
+
+export interface HoneycombItem {
+  name: string
+  icon?: { path: string } // a 24 x 24 path (Simple Icons' format)
+  label?: string // shown when there's no icon; defaults to the name
+}
+
+const ICON_BOX = 24
 
 // Unit space: a full-size hexagon has corners 1 from its center, so neighbors' centers
 // are sqrt 3 apart. Axial grid coordinates (q, r) to that space:
 const axial = (q: number, r: number): Vec => ({ x: SQRT3 * (q + r / 2), y: 1.5 * r })
 
-export function drawHoneycomb(svg: SVGSVGElement, { rings, falloff, gap }: HoneycombOptions): void {
+export function drawHoneycomb(
+  svg: SVGSVGElement,
+  items: HoneycombItem[],
+  { rings, falloff, gap, contentFit }: HoneycombOptions,
+): void {
   const cells: (Vec & { ring: number; angle: number })[] = []
   for (let q = -rings; q <= rings; q++) {
     for (let r = -rings; r <= rings; r++) {
@@ -54,22 +70,59 @@ export function drawHoneycomb(svg: SVGSVGElement, { rings, falloff, gap }: Honey
   const size = (t: number) => Math.max(0, 1 - t ** falloff)
   const placed = (t: number) => Math.min(t, 1) - Math.min(t, 1) ** (falloff + 1) / (falloff + 1)
 
-  const cornersAt = (p: Vec): number[][] => {
+  // where a hexagon at grid position p is drawn: its center, and its scale (corner radius)
+  const placement = (p: Vec): { center: Vec; radius: number } => {
     const t = out(p)
-    const k = t === 0 ? 0 : placed(t) / t
-    const radius = size(t) * (1 - gap)
-    return Array.from({ length: 6 }, (_, c) => {
-      const a = -Math.PI / 2 + (c * Math.PI) / 3
-      return [p.x * k + radius * Math.cos(a), p.y * k + radius * Math.sin(a)]
-    })
+    return { center: scale(p, t === 0 ? 0 : placed(t) / t), radius: size(t) * (1 - gap) }
   }
 
-  const polygons = cells.map((_, i) => {
-    const polygon = document.createElementNS(SVG_NS, 'polygon')
-    polygon.style.setProperty('--hue', `${(360 * i) / cells.length}`)
-    return polygon
+  // Each cell is drawn at unit size (corners 1 from its center) and moved and scaled as a
+  // whole, its content with it. Content sits in a square inside the hexagon's inner circle.
+  const unitHexagon = Array.from({ length: 6 }, (_, c) => {
+    const a = -Math.PI / 2 + (c * Math.PI) / 3
+    return `${Math.cos(a)},${Math.sin(a)}`
+  }).join(' ')
+  const contentSide = contentFit * Math.SQRT2 * (SQRT3 / 2)
+  const labels: SVGTextElement[] = []
+
+  const groups = cells.map((_, i) => {
+    const group = document.createElementNS(SVG_NS, 'g')
+    group.style.setProperty('--hue', `${(360 * i) / cells.length}`)
+    const hexagon = document.createElementNS(SVG_NS, 'polygon')
+    hexagon.setAttribute('points', unitHexagon)
+    group.append(hexagon)
+
+    const item = items[i]
+    if (item) {
+      const title = document.createElementNS(SVG_NS, 'title')
+      title.textContent = item.name
+      group.append(title)
+      if (item.icon) {
+        const icon = document.createElementNS(SVG_NS, 'path')
+        icon.setAttribute('d', item.icon.path)
+        const k = contentSide / ICON_BOX
+        icon.setAttribute('transform', `scale(${k}) translate(${-ICON_BOX / 2} ${-ICON_BOX / 2})`)
+        group.append(icon)
+      } else {
+        const text = document.createElementNS(SVG_NS, 'text')
+        text.textContent = item.label ?? item.name
+        labels.push(text)
+        group.append(text)
+      }
+    }
+    return group
   })
-  svg.replaceChildren(...polygons)
+  svg.replaceChildren(...groups)
+
+  // A label is as large as fits the content square: its width measured at size 1 (once the
+  // font is in), capped so a short one is no taller than the square.
+  document.fonts.ready.then(() => {
+    for (const text of labels) {
+      text.style.fontSize = '1px'
+      const width = text.getComputedTextLength() || 1
+      text.style.fontSize = `${Math.min(contentSide / width, contentSide / 2)}px`
+    }
+  })
 
   // the frame is where the wrap edge is drawn (everything stays inside it), and stays put
   // while dragging; the edge's corners lie a third of the way to each pair of copies
@@ -84,8 +137,8 @@ export function drawHoneycomb(svg: SVGSVGElement, { rings, falloff, gap }: Honey
   let offset: Vec = { x: 0, y: 0 }
   const render = () => {
     cells.forEach((cell, i) => {
-      const p = wrap({ x: cell.x + offset.x, y: cell.y + offset.y })
-      polygons[i].setAttribute('points', cornersAt(p).map((c) => c.join(',')).join(' '))
+      const { center, radius } = placement(wrap({ x: cell.x + offset.x, y: cell.y + offset.y }))
+      groups[i].setAttribute('transform', `translate(${center.x} ${center.y}) scale(${radius})`)
     })
   }
   render()

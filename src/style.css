@@ -182,6 +182,17 @@ body {
   fill: oklch(var(--hex-lightness) var(--hex-chroma) var(--hue));
 }
 
+/* icons and labels in the page's dark over each hexagon's color */
+#honeycomb path,
+#honeycomb text {
+  fill: var(--page-bg);
+}
+
+#honeycomb text {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 #hero {
   display: flex;
   flex-direction: column;
