@@ -33,14 +33,14 @@
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
-  /* once opened: the hanging stems' length, where the stack starts below the section's
-     top and the space between them, and the project shown to the right */
-  --hang-length: 3cqw;
-  --hang-top: 4cqw;
-  --hang-gap: 3cqw;
+  /* once opened: where a project starts below its top edge, its gap from the through-line,
+     its width, its title size, and how long it takes to fade in */
+  --project-top: 4cqw;
   --view-gap: 4cqw;
   --view-width: 50cqw;
+  --project-title-size: calc(2 * var(--text-size));
   --view-fade: 300ms;
+  --project-title-line: 1.2;
   /* the Me section's honeycomb width */
   --honeycomb-size: 40cqw;
   --cube-size: 12cqw;
@@ -120,11 +120,11 @@ body {
   place-items: center;
 }
 
-/* one screen below the nav each (for now), so jumping to one fills the view. The line
+/* at least one screen below the nav each, so jumping to one fills the view. The line
    runs down a chapter's left edge, which sits on the page margin */
 .chapter {
   margin: var(--chapter-gap) var(--page-margin) 0;
-  height: calc(100svh - var(--nav-height));
+  min-height: calc(100svh - var(--nav-height));
   scroll-margin-top: var(--nav-height);
 }
 
@@ -181,8 +181,10 @@ body {
 }
 
 .stems {
+  /* the section's first screen, branch along its bottom; stays put if the section grows */
   position: absolute;
-  inset: auto 0 0 0;
+  inset: 0 0 auto 0;
+  height: calc(100svh - var(--nav-height));
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -205,6 +207,15 @@ body {
 #projects.open .stem,
 #projects:not(.open) .hang-stem {
   pointer-events: none;
+}
+
+/* the projects take up room only once opened */
+.project-list {
+  display: none;
+}
+
+#projects.expanded .project-list {
+  display: block;
 }
 
 /* a stem: its name (reading upward) beside its line, the whole thing one button. The
@@ -261,23 +272,30 @@ body {
   translate: -50% -50%;
 }
 
-/* The stack hangs off the through-line's left side (the section's left edge), one per
-   project, from near the section's top. A hanging stem's line grows out left from the
-   through-line (stems.ts animates its width; at rest it's hidden) with the circle on its
-   end; the selected one's circle is filled. Each button is the full stub, a circle high. */
-.hang {
-  position: absolute;
-  right: 100%;
-  top: var(--hang-top);
-  display: flex;
-  flex-direction: column;
-  gap: var(--hang-gap);
+/* A project: one screen tall, its content right of the through-line, and its stem hanging
+   off the through-line's left side level with its title. The hanging stem's line grows out
+   left from the through-line (stems.ts animates its width; at rest it's hidden) to halfway
+   to the window's edge, where its circle sits; filled for the project being viewed. */
+.project {
+  position: relative;
+  box-sizing: border-box;
+  min-height: calc(100svh - var(--nav-height));
+  padding: var(--project-top) 0 0 var(--view-gap);
+  scroll-margin-top: var(--nav-height);
+}
+
+.project > :not(.hang-stem) {
+  width: var(--view-width);
 }
 
 .hang-stem {
   all: unset;
-  position: relative;
-  width: var(--hang-length);
+  position: absolute;
+  right: 100%;
+  /* centered on the title's line */
+  top: calc(var(--project-top) + var(--project-title-size) * var(--project-title-line) / 2);
+  translate: 0 -50%;
+  width: calc(var(--page-margin) / 2);
   height: var(--stem-circle);
   cursor: pointer;
 }
@@ -310,28 +328,11 @@ body {
   background: var(--line-color);
 }
 
-/* the selected project, right of the through-line; fades in once the stack is in place */
-.project-view {
-  position: absolute;
-  left: var(--view-gap);
-  top: var(--hang-top);
-  width: var(--view-width);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--view-fade),
-    visibility var(--view-fade);
-}
-
-#projects.open .project-view {
-  opacity: 1;
-  visibility: visible;
-}
-
 .project-title {
   margin: 0;
   font-weight: 400;
-  font-size: calc(2 * var(--text-size));
+  font-size: var(--project-title-size);
+  line-height: var(--project-title-line);
   letter-spacing: var(--tracking);
 }
 

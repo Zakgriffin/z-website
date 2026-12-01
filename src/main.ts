@@ -9,7 +9,7 @@ import { projects } from './projects.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
-  stems: { retractSpeed: 1 },
+  stems: { retractSpeed: 1, stagger: 150 },
   honeycomb: {
     rings: 4,
     falloff: 2,
@@ -42,8 +42,8 @@ projectStems(
   {
     chapter: document.querySelector<HTMLElement>('#projects')!,
     stems: document.querySelector<HTMLElement>('#projects .stems')!,
-    hang: document.querySelector<HTMLElement>('#projects .hang')!,
-    view: document.querySelector<HTMLElement>('#projects .project-view')!,
+    list: document.querySelector<HTMLElement>('#projects .project-list')!,
+    nav: document.querySelector<HTMLElement>('#top-nav')!,
     collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#projects"]')),
   },
   layout.stems,
