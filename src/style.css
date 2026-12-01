@@ -24,6 +24,11 @@
   /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
   --pulse-ride: 0.5;
   --pulse-fade: 200ms;
+  /* the Me section's honeycomb: its width, and the look of every hexagon's color (each
+     hexagon brings its own hue) */
+  --honeycomb-size: 30cqw;
+  --hex-lightness: 70%;
+  --hex-chroma: 0.15;
   --cube-size: 12cqw;
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
      letters themselves (baseline to the top of the capitals), not the text boxes */
@@ -152,6 +157,20 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+#me {
+  display: grid;
+  place-items: center;
+}
+
+#honeycomb {
+  width: var(--honeycomb-size);
+  height: auto;
+}
+
+#honeycomb polygon {
+  fill: oklch(var(--hex-lightness) var(--hex-chroma) var(--hue));
 }
 
 #hero {
