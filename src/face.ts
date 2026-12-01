@@ -99,10 +99,13 @@ export function showFace(
     const half = ((options.fov / 2) * Math.PI) / 180
     camera.position.set(0, 0, size.y / 2 / options.fill / Math.tan(half) + size.z / 2)
     // The forehead point: straight in from the front of the face (the model's -z side, which
-    // turns to the camera), at its height on the turning axis, to where it meets the surface.
+    // turns to the camera), at its height and in line with the nose, to where it meets the
+    // surface. The nose is the head's frontmost point (in the model's top half, so not the
+    // shirt).
     model.updateMatrixWorld(true)
+    const nose = frontmost(model)
     const height = -size.y / 2 + options.forehead * size.y
-    const ray = new Raycaster(new Vector3(0, height, -size.z), new Vector3(0, 0, 1))
+    const ray = new Raycaster(new Vector3(nose.x, height, -size.z), new Vector3(0, 0, 1))
     const hit = ray.intersectObject(model)[0]
     forehead = model.worldToLocal(hit ? hit.point : new Vector3(0, height, 0))
     if (options.bounds) {
@@ -125,4 +128,19 @@ export function showFace(
     draw()
   }).observe(canvas)
   addEventListener('scroll', draw, { passive: true })
+}
+
+// The model's frontmost vertex (least z) above its middle, in scene coordinates.
+const frontmost = (model: Object3D): Vector3 => {
+  const best = new Vector3(0, 0, Infinity)
+  const v = new Vector3()
+  model.traverse((child) => {
+    if (!(child instanceof Mesh)) return
+    const pos = child.geometry.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld)
+      if (v.y > 0 && v.z < best.z) best.copy(v)
+    }
+  })
+  return best
 }
