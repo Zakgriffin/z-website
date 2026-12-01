@@ -203,6 +203,8 @@ body {
 .stem-label {
   writing-mode: vertical-rl;
   rotate: 180deg;
+  /* a character's width clear of the branch (1ch is in the label's own font) */
+  margin-bottom: 1ch;
   white-space: nowrap;
   font-size: var(--text-size);
   letter-spacing: var(--tracking);
