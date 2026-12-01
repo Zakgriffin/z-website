@@ -19,6 +19,7 @@ import {
   MeshLambertMaterial,
   PerspectiveCamera,
   PlaneGeometry,
+  Raycaster,
   Scene,
   Vector3,
   WebGLRenderer,
@@ -32,9 +33,20 @@ export interface FaceOptions {
   fov: number // camera's vertical field of view, degrees
   fill: number // share of the view the model's height takes up
   bounds: boolean // debug: red planes at the model's top and bottom (turning with it)
+  forehead: number // height of the forehead point: share of the model's height from its bottom
 }
 
-export function showFace(canvas: HTMLCanvasElement, url: string, options: FaceOptions): void {
+// Where the forehead point lands on the canvas: shares of its width and height from its
+// top-left corner.
+export type CanvasPoint = { x: number; y: number }
+
+// `onForehead` is told where the forehead point is each time the face is drawn.
+export function showFace(
+  canvas: HTMLCanvasElement,
+  url: string,
+  options: FaceOptions,
+  onForehead: (point: CanvasPoint) => void,
+): void {
   // Lit the way the old site's three.js (r147) lit it, which is much whiter: no color
   // management (colors and output used as given), and the light pi times stronger, as
   // three's old "legacy" lighting scaled it (three r155 dropped that scaling).
@@ -47,6 +59,7 @@ export function showFace(canvas: HTMLCanvasElement, url: string, options: FaceOp
   const material = new MeshLambertMaterial({ color: 0xffffff })
 
   let model: Object3D | undefined
+  let forehead: Vector3 | undefined // on the model's surface, in the model's own coordinates
   let visible = false
 
   const draw = () => {
@@ -56,6 +69,12 @@ export function showFace(canvas: HTMLCanvasElement, url: string, options: FaceOp
     const through = (innerHeight - r.top) / (innerHeight + r.height)
     model.rotation.y = Math.PI + (through - 0.5) * options.turns * 2 * Math.PI
     renderer.render(scene, camera)
+    if (forehead) {
+      // where the turned model puts the point, through the camera onto the canvas
+      model.updateMatrixWorld()
+      const p = model.localToWorld(forehead.clone()).project(camera)
+      onForehead({ x: (p.x + 1) / 2, y: (1 - p.y) / 2 })
+    }
   }
 
   const resize = () => {
@@ -79,6 +98,13 @@ export function showFace(canvas: HTMLCanvasElement, url: string, options: FaceOp
     model.children.forEach((child) => child.position.sub(center))
     const half = ((options.fov / 2) * Math.PI) / 180
     camera.position.set(0, 0, size.y / 2 / options.fill / Math.tan(half) + size.z / 2)
+    // The forehead point: straight in from the front of the face (the model's -z side, which
+    // turns to the camera), at its height on the turning axis, to where it meets the surface.
+    model.updateMatrixWorld(true)
+    const height = -size.y / 2 + options.forehead * size.y
+    const ray = new Raycaster(new Vector3(0, height, -size.z), new Vector3(0, 0, 1))
+    const hit = ray.intersectObject(model)[0]
+    forehead = model.worldToLocal(hit ? hit.point : new Vector3(0, height, 0))
     if (options.bounds) {
       // translucent red planes the size of the model's footprint, at its top and bottom
       const red = new MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.35, side: DoubleSide })

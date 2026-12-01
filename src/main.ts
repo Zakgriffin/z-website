@@ -14,8 +14,8 @@ import faceModel from './assets/face-clean.glb?url'
 const layout = {
   nameWidthOfScreen: 0.4,
   stems: { retractSpeed: 1, stagger: 150 },
-  face: { turns: 1, fov: 30, fill: 0.85, bounds: false },
-  thoughts: { every: 2500, anchorHeight: 0.45 },
+  face: { turns: 1, fov: 30, fill: 0.85, bounds: false, forehead: 0.7 },
+  thoughts: { every: 2500 },
   worms: {
     every: 624,
     speed: 0.1,
@@ -46,6 +46,13 @@ dockName(
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
+// The thought line, which starts at the face's forehead once the face is drawn.
+const thoughts = thoughtLine(
+  Array.from(document.querySelectorAll<HTMLElement>('.thoughts li')),
+  document.querySelector<HTMLElement>('#face')!,
+  document.querySelector<SVGSVGElement>('#thought-line')!,
+  layout.thoughts,
+)
 // The face (and three.js, which draws it) loads only once the Me section is nearly in view.
 const me = document.querySelector<HTMLElement>('#me')!
 const meNear = new IntersectionObserver(
@@ -53,17 +60,11 @@ const meNear = new IntersectionObserver(
     if (!entry.isIntersecting) return
     meNear.disconnect()
     const { showFace } = await import('./face.ts')
-    showFace(document.querySelector<HTMLCanvasElement>('#face')!, faceModel, layout.face)
+    showFace(document.querySelector<HTMLCanvasElement>('#face')!, faceModel, layout.face, thoughts.pointAt)
   },
   { rootMargin: '100% 0px' },
 )
 meNear.observe(me)
-thoughtLine(
-  Array.from(document.querySelectorAll<HTMLElement>('.thoughts li')),
-  document.querySelector<HTMLElement>('#face')!,
-  document.querySelector<SVGSVGElement>('#thought-line')!,
-  layout.thoughts,
-)
 const track = throughLine({
   page: document.querySelector<HTMLElement>('#page')!,
   line: document.querySelector<SVGPathElement>('#through-line .main')!,

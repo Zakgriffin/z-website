@@ -2,23 +2,26 @@
 // line color, the rest dim), with a line running from inside the head out to it. Every
 // `every` ms the next one is thought and the line glides over to it.
 //
-// The line starts on the face's turning axis (the canvas's middle, `anchorHeight` of the
-// way down it), so it stays inside the head however far the head has turned. It runs left
+// The line starts at a point on the forehead, which face.ts finds on the model and projects
+// onto its canvas each time it draws (`pointAt`); until then there's no line. It runs left
 // to a jog `--thought-tick` past the thoughts' right edge, along to the thought's height,
 // and back in to `--thought-gap` short of it. Glide time is --thought-glide (CSS). It only
 // cycles while in view. The two lengths are registered (@property) so they read back in px.
 export interface ThoughtOptions {
   every: number // ms each thought is held
-  anchorHeight: number // where the line meets the head: share of the face's height from its top
 }
+
+// Where on the face the line starts: shares of its width and height from its top-left.
+export type FacePoint = { x: number; y: number }
 
 export function thoughtLine(
   thoughts: HTMLElement[],
   face: HTMLElement,
   svg: SVGSVGElement,
   options: ThoughtOptions,
-): void {
+): { pointAt: (point: FacePoint) => void } {
   const path = svg.querySelector('path')!
+  let point: FacePoint | undefined
   let active = 0
   let y: number | undefined // the line's height at the thought end, as last drawn
   let glide: { from: number; start: number } | undefined
@@ -29,7 +32,8 @@ export function thoughtLine(
     const box = svg.getBoundingClientRect()
     const s = getComputedStyle(svg)
     const f = face.getBoundingClientRect()
-    const anchor = { x: f.left + f.width / 2 - box.left, y: f.top + f.height * options.anchorHeight - box.top }
+    if (!point) return
+    const anchor = { x: f.left + f.width * point.x - box.left, y: f.top + f.height * point.y - box.top }
     const right = Math.max(...thoughts.map((t) => t.getBoundingClientRect().right)) - box.left
     const end = right + parseFloat(s.getPropertyValue('--thought-gap'))
     const jog = end + parseFloat(s.getPropertyValue('--thought-tick'))
@@ -63,6 +67,12 @@ export function thoughtLine(
     if (entry.isIntersecting) timer = setInterval(() => think((active + 1) % thoughts.length), options.every)
   }).observe(svg)
   new ResizeObserver(redraw).observe(document.documentElement)
+  return {
+    pointAt: (p) => {
+      point = p
+      redraw()
+    },
+  }
 }
 
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
