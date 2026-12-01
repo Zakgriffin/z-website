@@ -33,8 +33,11 @@
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
-  /* once opened: where a project starts below its top edge, its gap from the through-line,
-     its width, its title size, and how long it takes to fade in */
+  /* once opened: the hanging stack's distance below the nav and the space between its
+     stems; where a project starts below its top edge, its gap from the through-line, its
+     width, its title size, and how long it takes to fade in */
+  --hang-top: 4cqw;
+  --hang-gap: 3cqw;
   --project-top: 4cqw;
   --view-gap: 4cqw;
   --view-width: 50cqw;
@@ -272,29 +275,42 @@ body {
   translate: -50% -50%;
 }
 
-/* A project: one screen tall, its content right of the through-line, and its stem hanging
-   off the through-line's left side level with its title. The hanging stem's line grows out
-   left from the through-line (stems.ts animates its width; at rest it's hidden) to halfway
-   to the window's edge, where its circle sits; filled for the project being viewed. */
+/* A project: one screen tall, its content right of the through-line. */
 .project {
-  position: relative;
   box-sizing: border-box;
   min-height: calc(100svh - var(--nav-height));
   padding: var(--project-top) 0 0 var(--view-gap);
   scroll-margin-top: var(--nav-height);
 }
 
-.project > :not(.hang-stem) {
+.project > * {
   width: var(--view-width);
+}
+
+/* The hanging stack: a zero-height holder at the top of the project list that sticks below
+   the nav while the list is in view (so the stack stays put as the projects scroll past,
+   then leaves with the last), and the stack hanging off the through-line's left side. A
+   hanging stem's line grows out left from the through-line (stems.ts animates its width; at
+   rest it's hidden) to halfway to the window's edge, where its circle sits; filled for the
+   project being viewed. */
+.hang {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--hang-top));
+  height: 0;
+}
+
+.hang-stack {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hang-gap);
 }
 
 .hang-stem {
   all: unset;
-  position: absolute;
-  right: 100%;
-  /* centered on the title's line */
-  top: calc(var(--project-top) + var(--project-title-size) * var(--project-title-line) / 2);
-  translate: 0 -50%;
+  position: relative;
   width: calc(var(--page-margin) / 2);
   height: var(--stem-circle);
   cursor: pointer;

@@ -1,16 +1,16 @@
 // Projects: stems off a branch of the through-line, one per project. Clicking a stem opens
-// the projects: every project appears down the section, one after another, each with a
-// stem hanging off the through-line's left side beside its title. The page then scrolls to
-// the one that was clicked. The hanging stem of the project being viewed has a filled
-// circle; clicking a hanging stem scrolls to its project. Collapsing (clicking Projects in
-// the nav) plays the opening backward.
+// the projects: every project appears down the section, one after another, and the stems
+// hang off the through-line's left side as a stack that stays in view while scrolling
+// through them (it scrolls away after the last). The page then scrolls to the one that
+// was clicked. The hanging stem of the project being viewed has a filled circle; clicking
+// a hanging stem scrolls to its project. Collapsing (clicking Projects in the nav) scrolls
+// back to the section's top and plays the opening backward.
 //
 // Opening: each stem's head (its circle) makes its own way, one stem after another from
 // left to right (`stagger` apart), at the same speed: down its stem, left along the branch
-// to the through-line, along the through-line to its project, then out left as its hanging
-// stem grows behind it; the project fades in as its head arrives. The branch's right end
-// follows the last head, so the branch shrinks into the through-line behind it. The page
-// scrolls to the clicked project as soon as that project's head arrives.
+// to the through-line, up the through-line to its place in the stack, then out left as its
+// hanging stem grows behind it; its project fades in as it arrives. The branch's right end
+// follows the last head, so the branch shrinks into the through-line behind it.
 //
 // The whole opening is one timeline: every piece animates over the same total time,
 // holding still outside its own moves, so reversing them all together plays it exactly
@@ -25,7 +25,7 @@ export interface StemOptions {
 export interface ProjectsParts {
   chapter: HTMLElement // the Projects section; its left edge is the through-line
   stems: HTMLElement // holds the branch and gets a stem per project
-  list: HTMLElement // gets a project (with its hanging stem) per project
+  list: HTMLElement // gets the hanging stack and a project per project
   nav: HTMLElement // the fixed nav; a project is "being viewed" once it reaches its bottom
   collapseLinks: HTMLElement[] // clicking one collapses back to the stems
 }
@@ -44,14 +44,20 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     return { label, line }
   })
 
+  // the stack rides a sticky, zero-height holder at the top of the list
+  const stack = el('div', 'hang-stack')
+  const holder = el('div', 'hang')
+  holder.append(stack)
+  list.append(holder)
+
   const projectEls = projects.map((project, i) => {
     const article = el('article', 'project')
     const hang = el('button', 'hang-stem', { type: 'button', title: project.name, 'aria-label': project.name })
     const stub = el('span', 'hang-line')
     hang.append(stub)
     hang.addEventListener('click', () => article.scrollIntoView())
+    stack.append(hang)
     article.append(
-      hang,
       el('h2', 'project-title', {}, project.name),
       el('p', 'project-description', {}, project.description),
       el('div', 'project-image', { role: 'img', 'aria-label': 'Image placeholder' }),
@@ -76,14 +82,16 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   const open = async (clicked: number) => {
     if (state !== 'stems') return
     state = 'moving'
+    // the reel is laid out (and later reversed) with the section's top at the nav
+    chapter.scrollIntoView()
+    await scrolledTo(chapter, nav)
     // lay the projects out (hidden by the timeline until their heads arrive) to measure them
     chapter.classList.add('expanded', 'moving')
-    const { started, arrivals } = reel()
-    animations = started
-    setTimeout(() => projectEls[clicked].article.scrollIntoView(), arrivals[clicked])
+    animations = reel()
     await Promise.all(animations.map((a) => a.finished))
     state = 'open'
     chapter.classList.replace('moving', 'open')
+    projectEls[clicked].article.scrollIntoView()
     markViewed()
   }
 
@@ -91,6 +99,9 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     if (state !== 'open') return
     state = 'moving'
     chapter.classList.replace('open', 'moving')
+    // the reel was laid out with the section's top at the nav: get back there first (the
+    // collapsing link scrolls there)
+    await scrolledTo(chapter, nav)
     for (const a of animations) a.reverse()
     await Promise.all(animations.map((a) => a.finished))
     for (const a of animations) a.cancel()
@@ -100,9 +111,8 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   }
   for (const link of collapseLinks) link.addEventListener('click', collapse)
 
-  // Builds and starts the opening's animations, all over the same total time; also gives
-  // when each project's head arrives (ms from now).
-  const reel = (): { started: Animation[]; arrivals: number[] } => {
+  // Builds and starts the opening's animations, all over the same total time.
+  const reel = (): Animation[] => {
     const speed = (options.retractSpeed * document.documentElement.clientWidth) / 1000 // px per ms
     const fade = cssTime(chapter, '--view-fade')
     const throughX = chapter.getBoundingClientRect().left
@@ -128,7 +138,7 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     const at = (t: number) => t / total
     const timing = { duration: total, easing: 'linear', fill: 'both' } as const
 
-    const started = paths
+    return paths
       .flatMap((p, i) => {
         const { line, label } = stemEls[i]
         const { article, stub } = projectEls[i]
@@ -192,8 +202,22 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
           timing,
         ),
       )
-    return { started, arrivals: paths.map((p) => p.atSlot) }
   }
+}
+
+// Resolves once `section`'s top sits at the nav's bottom: now, or when scrolling there ends.
+const scrolledTo = (section: HTMLElement, nav: HTMLElement): Promise<void> => {
+  const there = () =>
+    Math.abs(section.getBoundingClientRect().top - nav.getBoundingClientRect().bottom) < 1 / devicePixelRatio
+  if (there()) return Promise.resolve()
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!there()) return
+      removeEventListener('scrollend', check)
+      resolve()
+    }
+    addEventListener('scrollend', check)
+  })
 }
 
 const el = (tag: string, className: string, attrs: Record<string, string> = {}, text?: string): HTMLElement => {
