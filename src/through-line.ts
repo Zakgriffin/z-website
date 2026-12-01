@@ -1,6 +1,7 @@
-// The through-line: one path from the cube's bottom corner down the page. At each chapter
-// it jogs left to the chapter's left edge, runs down it, then jogs back to center for the
-// run to the next chapter. It ends at the bottom of the last chapter.
+// The through-line: one path from the cube's bottom corner down the page. It runs down the
+// center to the first chapter, jogs left to the chapter's left edge, and from there runs
+// down the chapters' left edges (stepping across at a chapter's top if one sits elsewhere).
+// It ends at the bottom of the last chapter.
 //
 // The nav bar covers the line as it scrolls up. Where the line meets the nav's bottom
 // edge, the connector turns along that edge to the active nav item and rises to just
@@ -41,13 +42,13 @@ export function throughLine(parts: ThroughLineParts): void {
     const start = local(c.left + c.width / 2, c.bottom)
 
     points = [start]
-    chapters.forEach((chapter, i) => {
+    for (const chapter of chapters) {
       const r = chapter.getBoundingClientRect()
       const top = local(r.left, r.top)
-      const bottom = local(r.left, r.bottom)
-      points.push({ x: start.x, y: top.y }, top, bottom)
-      if (i < chapters.length - 1) points.push({ x: start.x, y: bottom.y })
-    })
+      const here = points[points.length - 1]
+      // down to the chapter's top, then across to its left edge (pathData drops repeats)
+      points.push({ x: here.x, y: top.y }, top, local(r.left, r.bottom))
+    }
     line.setAttribute('d', pathData(points))
     for (const path of pulse.querySelectorAll('path')) path.setAttribute('d', pathData(points))
     connect()
