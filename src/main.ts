@@ -12,6 +12,7 @@ import { thoughtLine } from './thoughts.ts'
 import { chapterLabels } from './chapter-labels.ts'
 import { jobs, listJobs } from './experience.ts'
 import { drawText } from './text-draw.ts'
+import { drawBracketed } from './bracket-header.ts'
 import { contactWays, listContactWays } from './contact.ts'
 import faceModel from './assets/face-clean.glb?url'
 
@@ -22,6 +23,8 @@ const layout = {
   thoughts: { every: 2500 },
   // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
   textDraw: { total: 2000, trace: 700, fill: 300, strokeWidth: 1 },
+  // ms a bracketed header's brackets take to slide apart before its word draws in
+  bracketSlide: 500,
   worms: {
     every: 624,
     speed: 0.1,
@@ -105,9 +108,10 @@ projectStems(
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo)
-// the parts' bracketed headers draw themselves in as the through-line reaches them
+// the parts' bracketed headers draw themselves in as the through-line reaches them: the
+// brackets, then they slide apart, then the word
 for (const header of document.querySelectorAll<HTMLElement>('.part-header'))
-  track.whenDrawnTo(header, () => drawText(header, layout.textDraw))
+  track.whenDrawnTo(header, () => drawBracketed(header, { draw: layout.textDraw, slide: layout.bracketSlide }))
 const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!
 track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 

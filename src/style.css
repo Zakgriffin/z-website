@@ -808,6 +808,11 @@ body {
   letter-spacing: var(--tracking);
 }
 
+/* a header's brackets slide (bracket-header.ts), which needs them to be boxes of their own */
+.part-header .bracket {
+  display: inline-block;
+}
+
 /* the face with its thoughts to its left; the thought line is drawn over both. The empty
    parts of the face's square above and below the head are taken out of the layout, so the
    space around it is measured from the head itself */
