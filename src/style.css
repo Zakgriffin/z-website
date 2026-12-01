@@ -51,9 +51,7 @@
   --project-title-size: calc(2 * var(--text-size));
   --view-fade: 300ms;
   --project-title-line: 1.2;
-  /* each chapter's name, vertical in the left gutter: its distance below the nav while it
-     rides along, and its color */
-  --chapter-label-top: 4cqw;
+  /* each chapter's name, vertical in the left gutter: its size and color */
   --chapter-label-size: calc(2 * var(--nav-text-size));
   --chapter-label-color: var(--line-color);
   /* the Me section's honeycomb width */
@@ -166,21 +164,26 @@ body {
   position: relative;
 }
 
-/* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter);
-   the name is centered across the gutter and rides just under the nav */
+/* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter).
+   The holder, the window's height below the nav, sticks under the nav, so the name in its
+   middle stays centered in the window while the chapter passes */
 .chapter-label {
   position: absolute;
   left: 0;
   width: var(--page-margin);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
   pointer-events: none;
 }
 
-.chapter-label span {
+.chapter-label div {
   position: sticky;
-  top: calc(var(--nav-height) + var(--chapter-label-top));
+  top: var(--nav-height);
+  height: calc(100svh - var(--nav-height));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.chapter-label span {
   writing-mode: vertical-rl;
   /* turned to read bottom to top */
   transform: rotate(180deg);
