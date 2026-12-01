@@ -84,8 +84,10 @@
   --contact-icon-size: 2.5cqw;
   --contact-icon-gap: 1.5cqw;
   --contact-spacing: 1.5cqw;
-  /* how long the icons take to slide from the middle to their places */
+  /* how long the icons take to slide from the middle to their places, and how long after
+     one row each next row starts coming in */
   --contact-slide: 500ms;
+  --contact-stagger: 150ms;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
@@ -381,13 +383,18 @@ body {
   flex: none;
   /* appear, then (once they have) slide to their places */
   transition:
-    opacity var(--view-fade),
-    translate var(--contact-slide) ease-in-out var(--view-fade);
+    opacity var(--view-fade) var(--row-delay),
+    translate var(--contact-slide) ease-in-out calc(var(--row-delay) + var(--view-fade));
 }
 
-/* the text fades in once the icons are in place */
+/* the text fades in once its icon is in place */
 .contact-way span {
-  transition: opacity var(--view-fade) calc(var(--view-fade) + var(--contact-slide));
+  transition: opacity var(--view-fade) calc(var(--row-delay) + var(--view-fade) + var(--contact-slide));
+}
+
+/* each row starts coming in --contact-stagger after the one above (contact.ts sets --row) */
+.contact-way {
+  --row-delay: calc(var(--row) * var(--contact-stagger));
 }
 
 /* Before the through-line reaches them (contact.ts): icons hidden, in a column at the

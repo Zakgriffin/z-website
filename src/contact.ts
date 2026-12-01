@@ -3,7 +3,8 @@
 //
 // They come in once the through-line has drawn down to them: first the icons appear, as a
 // column centered in the section, then they slide left to their places and the text fades
-// in beside them (CSS; the column starts "undrawn"). How far the icons slide is measured
+// in beside them (CSS; the column starts "undrawn"). Each row does this a little after the
+// one above it (--contact-stagger). How far the icons slide is measured
 // here, into --icons-shift: from the middle of the rows to where the icons sit.
 import phone from './assets/contact/phone.svg?raw'
 import email from './assets/contact/email.svg?raw'
@@ -32,6 +33,8 @@ export function listContactWays(
   for (const way of ways) {
     const link = document.createElement('a')
     link.className = 'contact-way'
+    // its place in the list, so each row comes in a little after the one above (CSS)
+    link.style.setProperty('--row', String(container.children.length))
     link.href = way.href
     if (way.href.startsWith('http')) {
       link.target = '_blank'
