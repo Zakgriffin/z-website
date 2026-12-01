@@ -83,7 +83,7 @@
   /* Contact: an icon's size, the space between it and its text, and between rows */
   --contact-icon-size: 2.5cqw;
   --contact-icon-gap: 1.5cqw;
-  --contact-spacing: 2.5cqw;
+  --contact-spacing: 1.5cqw;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
