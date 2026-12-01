@@ -11,7 +11,7 @@
   --line-color: #ffffff;
   --line-width: 0.1cqw;
   /* how long the nav connector takes to move to a newly active item */
-  --line-glide: 400ms;
+  --line-glide: 200ms;
   /* share of the way the tick under the active nav item rises toward its text */
   --tick-reach: 0.5;
   --cube-size: 12cqw;
