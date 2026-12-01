@@ -492,33 +492,25 @@ body {
   vector-effect: non-scaling-stroke;
 }
 
-/* The dock: a fixed layer above the nav holding the name's copy, which name-dock.ts moves
-   and scales from the name to the nav's top-left. Its font size is the docked size and its
-   left padding where the docked letters start. While the copy is out the name is hidden. */
+/* The dock: an empty marker for where the name docks in the nav (name-dock.ts reads it):
+   its font size is the docked size and its left padding where the docked letters start.
+   While out of its place the name is pinned to the window above the nav and moved and
+   scaled from its top-left corner; a placeholder holds its place. */
 .name-dock {
   position: fixed;
-  inset: 0 0 auto 0;
-  z-index: 2;
-  pointer-events: none;
   visibility: hidden;
+  pointer-events: none;
   font-size: var(--nav-name-size);
   padding-left: var(--page-margin);
 }
 
-.name-dock.on {
-  visibility: visible;
-}
-
-.name-copy {
-  position: absolute;
+.name-text.docking {
+  position: fixed;
   left: 0;
   top: 0;
+  z-index: 2;
   margin: 0 !important;
   transform-origin: 0 0;
-}
-
-.name-text.docked-away {
-  opacity: 0;
 }
 
 /* centered as a block; as wide as the name's letters (fit-width trims the name's box) */

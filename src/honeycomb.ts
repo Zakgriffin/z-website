@@ -191,7 +191,8 @@ export function drawHoneycomb(
   let lastFrame: number | undefined
   const tick = (now: number) => {
     if (lastFrame === undefined) return
-    const dt = now - lastFrame
+    // (a frame's timestamp can be a touch earlier than when the loop was started)
+    const dt = Math.max(0, now - lastFrame)
     lastFrame = now
     if (!dragging) {
       const speed = Math.hypot(velocity.x, velocity.y)

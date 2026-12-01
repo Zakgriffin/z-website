@@ -94,7 +94,8 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
 
   const draw = (now: number) => {
     const follow = cssTime(line, '--reveal-follow')
-    drawn += (reached - drawn) * (1 - Math.exp(-(now - lastFrame!) / follow))
+    // (a frame's timestamp can be a touch earlier than when the loop was started)
+    drawn += (reached - drawn) * (1 - Math.exp(-Math.max(0, now - lastFrame!) / follow))
     if (reached - drawn < 1 / devicePixelRatio) drawn = reached
     lastFrame = now
     line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
@@ -173,7 +174,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     if (!pulsing) return
     const target = rideCrossing()
     const follow = cssTime(pulse, '--pulse-follow')
-    pulseAt += (target - pulseAt) * (1 - Math.exp(-(now - pulsing.lastFrame) / follow))
+    pulseAt += (target - pulseAt) * (1 - Math.exp(-Math.max(0, now - pulsing.lastFrame) / follow))
     pulsing.lastFrame = now
     // CSS draws each pulse path as one dash, --pulse-length long, starting at --pulse-at
     pulse.style.setProperty('--line-length', `${totalLength(points)}px`)
