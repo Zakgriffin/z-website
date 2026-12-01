@@ -54,6 +54,7 @@
   /* each chapter's name, vertical in the left gutter: its distance below the nav while it
      rides along, and its color */
   --chapter-label-top: 4cqw;
+  --chapter-label-size: calc(2 * var(--nav-text-size));
   --chapter-label-color: var(--line-color);
   /* the Me section's honeycomb width */
   --honeycomb-size: 40cqw;
@@ -181,7 +182,9 @@ body {
   position: sticky;
   top: calc(var(--nav-height) + var(--chapter-label-top));
   writing-mode: vertical-rl;
-  font-size: var(--nav-text-size);
+  /* turned to read bottom to top */
+  transform: rotate(180deg);
+  font-size: var(--chapter-label-size);
   letter-spacing: var(--tracking);
   color: var(--chapter-label-color);
 }
