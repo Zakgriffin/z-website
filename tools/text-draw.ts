@@ -8,8 +8,8 @@
 // is removed and the text shown again, so nothing is left behind.
 //
 // Every closed contour of a letter traces at once (an "O" draws both rings together),
-// letters start one after another, `stagger` ms apart. As a letter fills, its outline fades,
-// so it ends looking exactly like the real letter it hands back to.
+// letters start one after another, `stagger` ms apart. As a letter fills, its outline fades;
+// once all are filled, the drawing cross-fades into the real text (`handoff`).
 import type { Font } from 'opentype.js'
 
 export interface DrawOptions {
@@ -17,6 +17,7 @@ export interface DrawOptions {
   stagger: number // ms between one letter starting and the next
   fill: number // ms for a letter to fill in once its outline is drawn
   strokeWidth: number // px
+  handoff: number // ms the drawn letters and the real text cross-fade at the end
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -130,7 +131,15 @@ export async function drawText(el: HTMLElement, font: Font, options: DrawOptions
   const ownColor = el.style.color
   el.style.color = 'transparent'
   await Promise.all(animations.map((a) => a.finished))
+  // Cross-fade to the real text: the browser renders text a touch heavier than the same
+  // outline drawn as a shape (pixel-grid fitting, its own smoothing), so a straight swap
+  // snaps; fading one into the other hides it.
   el.style.color = ownColor
+  const timing = { duration: options.handoff, easing: 'ease-in-out' }
+  await Promise.all([
+    el.animate([{ color: 'transparent' }, { color }], timing).finished,
+    svg.animate([{ opacity: 1 }, { opacity: 0 }], timing).finished,
+  ])
   svg.remove()
   if (parentPosition === 'static') el.style.position = ''
 }
