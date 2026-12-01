@@ -11,12 +11,11 @@ export interface ContactWay {
   href: string
 }
 
-// TODO(Zak): phone, email and LinkedIn are placeholders
 export const contactWays: ContactWay[] = [
-  { icon: phone, label: '(000) 000-0000', href: 'tel:+10000000000' },
-  { icon: email, label: 'name@example.com', href: 'mailto:name@example.com' },
+  { icon: phone, label: '(908) 300-1705', href: 'tel:+19083001705' },
+  { icon: email, label: 'zakgriffin1209@gmail.com', href: 'mailto:zakgriffin1209@gmail.com' },
   { icon: github, label: 'github.com/Zakgriffin', href: 'https://github.com/Zakgriffin' },
-  { icon: linkedin, label: 'linkedin.com/in/your-name', href: 'https://www.linkedin.com/in/your-name' },
+  { icon: linkedin, label: 'linkedin.com/in/zakgriffin', href: 'https://www.linkedin.com/in/zakgriffin' },
 ]
 
 export function listContactWays(container: HTMLElement, ways: ContactWay[]): void {
