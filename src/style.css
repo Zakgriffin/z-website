@@ -51,6 +51,10 @@
   --project-title-size: calc(2 * var(--text-size));
   --view-fade: 300ms;
   --project-title-line: 1.2;
+  /* each chapter's name, vertical in the left gutter: its distance below the nav while it
+     rides along, and its color */
+  --chapter-label-top: 4cqw;
+  --chapter-label-color: var(--line-color);
   /* the Me section's honeycomb width */
   --honeycomb-size: 40cqw;
   /* the Me section's face scan, square */
@@ -159,6 +163,27 @@ body {
 /* the through-line is drawn over the whole page, in page coordinates */
 #page {
   position: relative;
+}
+
+/* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter);
+   the name is centered across the gutter and rides just under the nav */
+.chapter-label {
+  position: absolute;
+  left: 0;
+  width: var(--page-margin);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.chapter-label span {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--chapter-label-top));
+  writing-mode: vertical-rl;
+  font-size: var(--nav-text-size);
+  letter-spacing: var(--tracking);
+  color: var(--chapter-label-color);
 }
 
 /* the first screen, with the hero (name, tagline, cube) centered in it */

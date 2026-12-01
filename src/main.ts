@@ -9,6 +9,7 @@ import { projects } from './projects.ts'
 import { worms } from './worms.ts'
 import { dockName } from './name-dock.ts'
 import { thoughtLine } from './thoughts.ts'
+import { chapterLabels } from './chapter-labels.ts'
 import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
@@ -45,6 +46,10 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
+chapterLabels(
+  document.querySelector<HTMLElement>('#page')!,
+  Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
+)
 drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
 // The thought line, which starts at the face's forehead once the face is drawn.
 const thoughts = thoughtLine(
