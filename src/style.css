@@ -240,6 +240,13 @@ body {
   scroll-margin-top: var(--nav-height);
 }
 
+/* the last chapter ends the page: only as tall as its content, then the page margin, so
+   the page can't scroll on past it */
+#contact {
+  min-height: 0;
+  padding-bottom: var(--page-margin);
+}
+
 /* text that draws itself in (text-draw.ts): hidden until its letters start drawing (its
    color, or the gradient of text painted with one) */
 .draw-in {

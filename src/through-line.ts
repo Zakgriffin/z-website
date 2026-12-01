@@ -5,8 +5,8 @@
 //
 // The nav bar covers the line as it scrolls up. Where the line meets the nav's bottom
 // edge, the connector turns along that edge to the active nav item and rises to just
-// under its text. The active item is the last one whose section top has reached the nav;
-// it gets the class "active".
+// under its text. The active item is the last one whose section top has reached the nav
+// (or, scrolled to the very bottom, the last one showing); it gets the class "active".
 // When the active item changes, the turn glides to the new one over --line-glide.
 //
 // Clicking a nav item sends a pulse (a short red stretch of the line) down the line while
@@ -16,7 +16,8 @@
 // It fades out once the scroll ends and it has caught up.
 //
 // The line draws itself in as the page is scrolled: it's drawn as far as where it crosses
-// a height in the window (--reveal-at: 0 the top, 1 the bottom), easing after that point
+// a height in the window (--reveal-at: 0 the top, 1 the bottom; at the very bottom of the
+// page, the window's bottom, so it reaches its end), easing after that point
 // (--reveal-follow) so it visibly draws rather than jumping, and never undraws. Other parts
 // of the track can wait for the drawn line to reach them (`whenDrawnTo`); the connector only
 // shows where the line is drawn up to the nav.
@@ -84,7 +85,10 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   }
 
   const reveal = () => {
-    const at = parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
+    // at the very bottom of the page, everything left in the window draws in, so the line
+    // can reach its end
+    const atBottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 1 / devicePixelRatio
+    const at = atBottom ? 1 : parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
     reached = Math.max(reached, lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top))
     if (lastFrame === undefined && drawn < reached) {
       lastFrame = performance.now()
@@ -268,9 +272,13 @@ const willScroll = (section: HTMLElement): boolean => {
 // section can land a fraction of a pixel short, so allow up to one device pixel.
 const activeLink = (links: HTMLAnchorElement[], navBottom: number): HTMLAnchorElement | undefined => {
   const slack = 1 / devicePixelRatio
+  // Scrolled to the very bottom, a last section too short to reach the nav would never
+  // count, so there the last one showing in the window does.
+  const atBottom = scrollY + innerHeight >= document.documentElement.scrollHeight - slack
+  const reach = atBottom ? innerHeight : navBottom + slack
   return links.findLast((link) => {
     const section = document.getElementById(link.hash.slice(1))
-    return section !== null && section.getBoundingClientRect().top <= navBottom + slack
+    return section !== null && section.getBoundingClientRect().top <= reach
   })
 }
 
