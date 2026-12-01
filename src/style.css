@@ -92,7 +92,7 @@
      one row each next row starts coming in */
   --contact-slide: 500ms;
   --contact-stagger: 150ms;
-  /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
+  /* the headers over the Me section's parts ([Skills], [Who am I]): size, and space below */
   --part-header-size: calc(2.5 * var(--text-size));
   /* the space above and below a part's bracketed header, from its letters to the nearest
      content showing on each side */
