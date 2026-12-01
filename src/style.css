@@ -357,6 +357,9 @@ body {
   gap: var(--contact-spacing);
   width: fit-content;
   margin-inline: auto;
+  /* its bottom level with the bottom of the square capping the through-line, which hangs
+     half its size below the line's end (the chapter's bottom) */
+  margin-bottom: calc(-0.5 * var(--stem-circle));
 }
 
 .contact-way {
