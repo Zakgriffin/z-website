@@ -10,23 +10,29 @@
   </head>
   <body>
     <nav id="top-nav">
-      <a href="#" class="nav-home">Home</a>
+      <a href="#home" class="nav-home">Home</a>
       <div class="nav-rest">
-        <a href="#">Projects</a>
-        <a href="#">Me</a>
-        <a href="#">Contact</a>
+        <a href="#projects">Projects</a>
+        <a href="#me">Me</a>
+        <a href="#contact">Contact</a>
       </div>
     </nav>
-    <main id="app">
-      <div id="hero">
-        <div id="intro">
-          <h1 id="name">Zak Griffin</h1>
-          <p id="tagline">I'm a computer engineer interested in making things that solve problems, without the bloat</p>
+    <main id="page">
+      <svg id="through-line" class="line" aria-hidden="true"><path /></svg>
+      <section id="home">
+        <div id="hero">
+          <div id="intro">
+            <h1 id="name">Zak Griffin</h1>
+            <p id="tagline">I'm a computer engineer interested in making things that solve problems, without the bloat</p>
+          </div>
+          <svg id="cube" class="line" aria-hidden="true"></svg>
         </div>
-        <svg id="cube" aria-hidden="true"></svg>
-      </div>
-      <div class="drop-line"></div>
+      </section>
+      <section id="projects" class="chapter" aria-label="Projects"></section>
+      <section id="me" class="chapter" aria-label="Me"></section>
+      <section id="contact" class="chapter" aria-label="Contact"></section>
     </main>
+    <svg id="nav-connector" class="line" aria-hidden="true"><path /></svg>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
