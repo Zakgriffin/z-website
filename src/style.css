@@ -72,6 +72,8 @@
      lines, the same to the through-line on the left and to the tick below */
   --job-date-size: var(--nav-text-size);
   --job-date-gap: 0.5em;
+  /* extra height the dates sit at, on top of that gap */
+  --job-date-rise: 0.2em;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
@@ -335,7 +337,7 @@ body {
   translate: 0 calc(-50% + var(--line-width) / 2);
   min-width: var(--tick);
   box-sizing: border-box;
-  padding: 0 var(--job-date-gap) var(--job-date-gap);
+  padding: 0 var(--job-date-gap) calc(var(--job-date-gap) + var(--job-date-rise));
   /* the box ends at the letters' baseline, so the gap below is from the letters themselves */
   text-box: trim-both cap alphabetic;
   border-bottom: var(--line-width) solid var(--line-color);
