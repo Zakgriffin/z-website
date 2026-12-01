@@ -1,0 +1,81 @@
+// A 3D scan of my face, shown in the Me section and turning as the section scrolls past.
+// Brought over from the old site (the zak-website repo, public/face_scan.obj), drawn the
+// same way: a white matte surface under a sky/ground light, turned about its vertical axis
+// by scrolling. The model file is that scan converted once with gltfpack
+// (`gltfpack -i face_scan.obj -o face.glb -cc -si 0.5`: compressed, half the triangles),
+// 29 MB down to about 0.8 MB; three.js decodes it with the meshopt decoder.
+//
+// It's drawn only when something changes (a scroll while it's in view, or a resize), not
+// every frame. `turns` is how far it turns while the section crosses the window, from
+// entering at the bottom to leaving at the top; it faces forward halfway through.
+import {
+  Box3,
+  HemisphereLight,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+  type Object3D,
+} from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+
+export interface FaceOptions {
+  turns: number // full turns while the section crosses the window
+  fov: number // camera's vertical field of view, degrees
+  fill: number // share of the view the model's height takes up
+}
+
+export function showFace(canvas: HTMLCanvasElement, section: HTMLElement, url: string, options: FaceOptions): void {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true })
+  const scene = new Scene()
+  const camera = new PerspectiveCamera(options.fov, 1, 0.01, 100)
+  scene.add(new HemisphereLight(0xffffff, 0x888888))
+  const material = new MeshLambertMaterial({ color: 0xffffff })
+
+  let model: Object3D | undefined
+  let visible = false
+
+  const draw = () => {
+    if (!model || !visible) return
+    // 0 as the section's top enters at the window's bottom, 1 as its bottom leaves the top
+    const r = section.getBoundingClientRect()
+    const through = (innerHeight - r.top) / (innerHeight + r.height)
+    model.rotation.y = Math.PI + (through - 0.5) * options.turns * 2 * Math.PI
+    renderer.render(scene, camera)
+  }
+
+  const resize = () => {
+    renderer.setPixelRatio(devicePixelRatio)
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
+    camera.aspect = canvas.clientWidth / canvas.clientHeight
+    camera.updateProjectionMatrix()
+    draw()
+  }
+
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  loader.load(url, (gltf) => {
+    model = gltf.scene
+    model.traverse((child) => {
+      if (child instanceof Mesh) child.material = material
+    })
+    // turn about the model's own middle, and frame its height to `fill` of the view
+    const box = new Box3().setFromObject(model)
+    const center = box.getCenter(new Vector3())
+    const size = box.getSize(new Vector3())
+    model.children.forEach((child) => child.position.sub(center))
+    const half = ((options.fov / 2) * Math.PI) / 180
+    camera.position.set(0, 0, size.y / 2 / options.fill / Math.tan(half) + size.z / 2)
+    scene.add(model)
+    resize()
+  })
+
+  new ResizeObserver(resize).observe(canvas)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    draw()
+  }).observe(canvas)
+  addEventListener('scroll', draw, { passive: true })
+}
