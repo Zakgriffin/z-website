@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Contact icon sets</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch&display=swap" rel="stylesheet" />
+    <style>
+      html { background: #080808; }
+      body { margin: 0; container-type: inline-size; color: #eeeeee; font-family: 'Chakra Petch', sans-serif; --line-width: round(up, 0.1cqw, 1px); }
+      main { padding: 4cqw 8cqw; }
+      label { font-size: 1.2cqw; letter-spacing: 0.1em; }
+      table { border-collapse: collapse; margin-top: 2cqw; }
+      th { text-align: left; font-weight: normal; font-size: 1.2cqw; letter-spacing: 0.1em; padding: 1.5cqw 3cqw 1.5cqw 0; white-space: nowrap; }
+      th small { display: block; color: #9a9a9a; font-size: 0.8cqw; letter-spacing: 0; }
+      td { padding: 1.5cqw 2.5cqw 1.5cqw 0; }
+      td svg { display: block; width: var(--size); height: var(--size); color: #fff; }
+      .big { --size: 3cqw; }
+      .small { --size: 1.5cqw; }
+      body.match .stroke svg * { stroke-width: var(--line-width); vector-effect: non-scaling-stroke; }
+      tr + tr { border-top: 1px solid #222; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <label><input id="match" type="checkbox" /> Draw the line-based sets (Tabler, Iconoir, Lucide) at the site's line width</label>
+      <table id="sets"></table>
+    </main>
+    <script type="module" src="./icons-page.ts"></script>
+  </body>
+</html>
