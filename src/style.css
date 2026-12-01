@@ -51,6 +51,7 @@
      letters themselves (baseline to the top of the capitals), not the text boxes */
   --hero-gap: 2cqw;
   --page-bg: #080808;
+  --worm-color: #ff0000;
   --nav-height: 5cqw;
   /* the through-line's centered run between chapters */
   --chapter-gap: 20cqw;
@@ -109,6 +110,19 @@ body {
   /* letter-spacing also adds space after the last letter; take it back so each link's box
      ends at its last letter (keeps Home centered and Contact on the margin) */
   margin-right: calc(-1 * var(--tracking));
+}
+
+/* background worms (worms.ts): fixed behind everything, so anything with a background
+   covers them; drawn in this color at the line width */
+#worms {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  color: var(--worm-color);
+  stroke-width: var(--line-width);
 }
 
 /* the through-line is drawn over the whole page, in page coordinates */

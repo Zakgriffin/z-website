@@ -6,10 +6,18 @@ import { drawHoneycomb } from './honeycomb.ts'
 import { software, hardware } from './skills.ts'
 import { projectStems } from './stems.ts'
 import { projects } from './projects.ts'
+import { worms } from './worms.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
   stems: { retractSpeed: 1, stagger: 150 },
+  worms: {
+    every: 2500,
+    speed: 0.15,
+    length: 0.06,
+    run: [0.02, 0.08] as [number, number],
+    turns: [3, 8] as [number, number],
+  },
   honeycomb: {
     rings: 4,
     falloff: 2,
@@ -48,3 +56,6 @@ projectStems(
   },
   layout.stems,
 )
+
+// Background worms: comment out this line to turn them off.
+worms(document.querySelector<HTMLCanvasElement>('#worms')!, layout.worms)
