@@ -251,23 +251,33 @@ body {
 }
 
 /* The through-line's end (the chapter's bottom-left corner) is capped by an open square,
-   centered on it as a stem's circle is on its stem, the same size. It shows once the line
-   has drawn to it (main.ts). */
+   centered on it as a stem's circle is on its stem, the same size. Once the line has drawn
+   to it (main.ts), it draws itself from the middle of its top edge, round both sides at
+   once, meeting at the bottom, as fast as a job's tick grows. */
 .line-end {
   position: absolute;
   left: 0;
   bottom: 0;
   width: var(--stem-circle);
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  border: var(--line-width) solid var(--line-color);
+  height: var(--stem-circle);
   translate: -50% 50%;
-  opacity: 0;
-  transition: opacity var(--view-fade);
+  overflow: visible;
 }
 
-.line-end.drawn {
-  opacity: 1;
+.line-end path {
+  fill: none;
+  stroke: var(--line-color);
+  stroke-width: var(--line-width);
+  vector-effect: non-scaling-stroke;
+  /* with the stroke in screen pixels, so are its dashes: one dash as long as a half (two
+     sides), pushed out of sight until drawn */
+  stroke-dasharray: calc(2 * var(--stem-circle));
+  stroke-dashoffset: calc(2 * var(--stem-circle));
+  transition: stroke-dashoffset var(--tick-grow) ease-out;
+}
+
+.line-end.drawn path {
+  stroke-dashoffset: 0;
 }
 
 /* text that draws itself in (text-draw.ts): hidden until its letters start drawing (its

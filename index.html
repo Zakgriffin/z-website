@@ -74,8 +74,12 @@
       <section id="contact" class="chapter" aria-label="Contact">
         <!-- a row per way to reach me (filled in by contact.ts) -->
         <div class="contact-ways"></div>
-        <!-- the open square capping the through-line's end -->
-        <span class="line-end" aria-hidden="true"></span>
+        <!-- the open square capping the through-line's end: two halves, from the middle of
+             its top edge (where the line comes in) round each side to the middle of its bottom -->
+        <svg class="line-end" viewBox="0 0 1 1" aria-hidden="true">
+          <path d="M0.5 0H0V1H0.5" />
+          <path d="M0.5 0H1V1H0.5" />
+        </svg>
       </section>
     </main>
     <!-- marks where the name docks in the nav (name-dock.ts) -->

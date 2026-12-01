@@ -101,7 +101,7 @@ projectStems(
   layout.stems,
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo)
-const lineEnd = document.querySelector<HTMLElement>('.line-end')!
+const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!
 track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 
 // Background worms: comment out this line to turn them off.
