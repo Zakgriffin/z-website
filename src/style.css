@@ -817,6 +817,14 @@ body {
   display: inline-block;
 }
 
+/* a paragraph about me, above the face: body text, as wide as a job's text */
+.about {
+  margin: 0;
+  max-width: var(--job-width);
+  font-size: var(--text-size);
+  line-height: 1.4;
+}
+
 /* the face with its thoughts to its left; the thought line is drawn over both. The empty
    parts of the face's square above and below the head are taken out of the layout, so the
    space around it is measured from the head itself */
