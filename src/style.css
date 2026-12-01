@@ -198,6 +198,9 @@ body {
 #honeycomb text {
   text-anchor: middle;
   dominant-baseline: central;
+  /* scale the glyphs as shapes: otherwise Chrome re-lays out every label each frame its
+     size changes (measured: layout ~190 -> ~30 ms per second of drift) */
+  text-rendering: geometricPrecision;
 }
 
 #hero {
