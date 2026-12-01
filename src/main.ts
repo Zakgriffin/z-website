@@ -86,7 +86,7 @@ projectStems(
     stems: document.querySelector<HTMLElement>('#projects .stems')!,
     list: document.querySelector<HTMLElement>('#projects .project-list')!,
     nav: document.querySelector<HTMLElement>('#top-nav')!,
-    collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#projects"]')),
+    collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#work"]')),
     whenDrawnTo: track.whenDrawnTo,
   },
   layout.stems,

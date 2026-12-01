@@ -12,7 +12,7 @@
     <nav id="top-nav">
       <a href="#home" class="nav-home">Home</a>
       <div class="nav-rest">
-        <a href="#projects">Projects</a>
+        <a href="#work">Work</a>
         <a href="#me">Me</a>
         <a href="#contact">Contact</a>
       </div>
@@ -35,13 +35,19 @@
           <svg id="cube" class="line" aria-hidden="true"></svg>
         </div>
       </section>
-      <section id="projects" class="chapter" aria-label="Projects">
-        <!-- a branch off the through-line, with a stem per project (filled in by stems.ts) -->
-        <div class="stems">
-          <div class="branch"></div>
+      <section id="work" class="chapter" aria-label="Work">
+        <div id="projects" class="work-part">
+          <h3 class="part-header">[Projects]</h3>
+          <!-- a branch off the through-line, with a stem per project (filled in by stems.ts) -->
+          <div class="stems">
+            <div class="branch"></div>
+          </div>
+          <!-- once opened: every project, each with its stem hanging off the through-line -->
+          <div class="project-list"></div>
         </div>
-        <!-- once opened: every project, each with its stem hanging off the through-line -->
-        <div class="project-list"></div>
+        <div id="experience" class="work-part">
+          <h3 class="part-header">[Experience]</h3>
+        </div>
       </section>
       <section id="me" class="chapter" aria-label="Me">
         <div class="me-part">

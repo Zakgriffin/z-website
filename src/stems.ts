@@ -32,7 +32,7 @@ export interface StemOptions {
 }
 
 export interface ProjectsParts {
-  chapter: HTMLElement // the Projects section; its left edge is the through-line
+  chapter: HTMLElement // the Projects part of the Work chapter; its left edge is the through-line
   stems: HTMLElement // holds the branch and gets a stem per project
   list: HTMLElement // gets the hanging stack and a project per project
   nav: HTMLElement // the fixed nav; a project is "being viewed" once it reaches its bottom

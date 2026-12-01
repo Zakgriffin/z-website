@@ -34,7 +34,7 @@
   /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
   --pulse-ride: 0.5;
   --pulse-fade: 200ms;
-  /* Projects: stems rising off a branch of the through-line. Their height, the circle on
+  /* Work > Projects: stems rising off a branch of the through-line. Their height, the circle on
      top, the gap between a name and its stem, and how far a stem rises when hovered */
   --stem-height: 20cqw;
   --stem-circle: 1.5cqw;
@@ -61,8 +61,9 @@
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
-  /* space between the honeycomb and the head below it, and between thoughts and face */
-  --me-gap: 5cqw;
+  /* space between a chapter's parts (honeycomb and head; projects and experience), and
+     between thoughts and face */
+  --part-gap: 5cqw;
   --head-gap: 4cqw;
   /* the thoughts beside the face: their spacing, unlit color, and the line out to the lit
      one (how far short of its text it stops, the jog past that, its glide time) */
@@ -104,7 +105,7 @@ body {
 
 /* Home sits in the middle column, so it is centered on the page. The right column runs
    from Home's right edge to the page margin; its items are spread with space-between
-   after an empty first item at Home's edge, so every gap (Home-Projects included) is equal. */
+   after an empty first item at Home's edge, so every gap (Home-Work included) is equal. */
 #top-nav {
   font-size: var(--nav-text-size);
   position: fixed;
@@ -266,8 +267,17 @@ body {
 /* The branch runs along the chapter's bottom, under the stems, from the through-line (the chapter's left edge) to the right page margin (its right edge). The
    stems share that span equally: one column each, a stem's line on its column's right
    edge, so they're evenly spaced from the through-line on and the last meets the margin. */
+/* The Projects part: at least the first screen of the Work chapter, where the stems
+   stand (the stems box is laid over it, so the header sits above them in its corner) */
 #projects {
   position: relative;
+  min-height: calc(100svh - var(--nav-height));
+}
+
+/* the Work chapter's second part, as far below the first as the Me section's parts are
+   apart */
+#experience {
+  margin-top: var(--part-gap);
 }
 
 .stems {
@@ -483,11 +493,12 @@ body {
   flex-direction: column;
   justify-content: space-evenly;
   align-items: center;
-  gap: var(--me-gap);
+  gap: var(--part-gap);
 }
 
 /* a part of the Me section: the full width, its content centered, its header at the left
-   margin (inset from the through-line as a project's title is) */
+   margin (inset from the through-line as a project's title is; .part-header is shared with
+   the Work chapter's parts) */
 .me-part {
   align-self: stretch;
   display: flex;
