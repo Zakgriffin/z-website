@@ -110,15 +110,21 @@ body {
   content: '';
 }
 
-/* nav items take the name's gradient, in order: the first its left color, the last its
-   right, the rest between (main.ts sets each one's --along, 0 to 1) */
+/* nav items are the text color, except the active one (through-line.ts marks it), which
+   takes its color from the name's gradient: in order, the first item the left color, the
+   last the right, the rest between (main.ts sets each one's --along, 0 to 1) */
 #top-nav a {
-  color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
+  color: inherit;
+  transition: color var(--line-glide);
   text-decoration: none;
   letter-spacing: var(--tracking);
   /* letter-spacing also adds space after the last letter; take it back so each link's box
      ends at its last letter (keeps Home centered and Contact on the margin) */
   margin-right: calc(-1 * var(--tracking));
+}
+
+#top-nav a.active {
+  color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
 }
 
 /* background worms (worms.ts): laid over the whole page (so they scroll with it) but

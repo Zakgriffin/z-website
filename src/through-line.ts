@@ -5,7 +5,8 @@
 //
 // The nav bar covers the line as it scrolls up. Where the line meets the nav's bottom
 // edge, the connector turns along that edge to the active nav item and rises to just
-// under its text. The active item is the last one whose section top has reached the nav.
+// under its text. The active item is the last one whose section top has reached the nav;
+// it gets the class "active".
 // When the active item changes, the turn glides to the new one over --line-glide.
 //
 // Clicking a nav item sends a pulse (a short red stretch of the line) down the line while
@@ -108,6 +109,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const navBottom = nav.getBoundingClientRect().bottom
     const crossX = xAt(points, navBottom - origin.top)
     const active = activeLink(links, navBottom)
+    for (const link of links) link.classList.toggle('active', link === active)
     const drawnToNav = lengthAtY(points, navBottom - origin.top) <= drawn
     if (crossX === undefined || !active || !drawnToNav) {
       connector.setAttribute('d', '')
