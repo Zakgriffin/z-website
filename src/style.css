@@ -275,8 +275,11 @@ body {
   translate: -50% -50%;
 }
 
-/* A project: one screen tall, its content right of the through-line. */
+/* A project: one screen tall, its content right of the through-line. Projects fade in
+   once opened (and out and in around a jump between them). */
 .project {
+  opacity: 0;
+  transition: opacity var(--view-fade);
   box-sizing: border-box;
   min-height: calc(100svh - var(--nav-height));
   padding: var(--project-top) 0 0 var(--view-gap);
@@ -287,9 +290,15 @@ body {
   width: var(--view-width);
 }
 
-/* The hanging stack: a zero-height holder at the top of the project list that sticks below
-   the nav while the list is in view (so the stack stays put as the projects scroll past,
-   then leaves with the last), and the stack hanging off the through-line's left side. A
+#projects.shown .project {
+  opacity: 1;
+}
+
+/* The hanging stack: a zero-height holder at the top of the section that sticks below the
+   nav while the section is in view (so the stack stays put as the projects scroll past,
+   then leaves with the last), and the stack hanging off the through-line's left side.
+   While the stems move it's pinned to the window at that same spot instead, so it's
+   already where it ends up. A
    hanging stem's line grows out left from the through-line (stems.ts animates its width; at
    rest it's hidden) to halfway to the window's edge, where its circle sits; filled for the
    project being viewed. */
@@ -297,6 +306,11 @@ body {
   position: sticky;
   top: calc(var(--nav-height) + var(--hang-top));
   height: 0;
+}
+
+#projects.moving .hang {
+  position: fixed;
+  left: var(--page-margin);
 }
 
 .hang-stack {

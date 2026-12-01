@@ -1,15 +1,24 @@
 // Projects: stems off a branch of the through-line, one per project. Clicking a stem opens
-// the projects: every project appears down the section, one after another, and the stems
-// hang off the through-line's left side as a stack that stays in view while scrolling
-// through them (it scrolls away after the last). The page then scrolls to the one that
-// was clicked. The hanging stem of the project being viewed has a filled circle; clicking
-// a hanging stem scrolls to its project. Collapsing (clicking Projects in the nav) scrolls
-// back to the section's top and plays the opening backward.
+// the projects: the stems travel round to hang off the through-line's left side as a stack
+// just below the nav, then every project appears down the section, with the clicked one
+// already in view. The stack stays in view while scrolling through the projects (it
+// scrolls away after the last). The hanging stem of the project being viewed has a filled
+// circle; clicking a hanging stem fades to its project. Collapsing (clicking Projects in
+// the nav) scrolls back to the section's top, fades the projects out and plays the
+// opening backward.
+//
+// Clicking a stem never visibly scrolls the page. While the stems move, the stack is
+// pinned to the window (where it will end up) and the projects aren't laid out, so nothing
+// else moves. Once they're in, in one frame: the projects are laid out, the page jumps so
+// the clicked project sits at the nav, and the stack switches to sticking at the same spot.
+// What's on screen (nav, through-line down the margin, stack) is the same either side of
+// the jump; then the projects fade in. A hanging stem's click is the same jump, between
+// fading the projects out and in.
 //
 // Opening: each stem's head (its circle) makes its own way, one stem after another from
 // left to right (`stagger` apart), each easing along its route: down its stem, left along the branch
 // to the through-line, up the through-line to its place in the stack, then out left as its
-// hanging stem grows behind it; its project fades in as it arrives. The branch's right end
+// hanging stem grows behind it. The branch's right end
 // follows the last head, so the branch shrinks into the through-line behind it.
 //
 // The whole opening is one timeline: every piece animates over the same total time,
@@ -44,18 +53,19 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     return { label, line }
   })
 
-  // the stack rides a sticky, zero-height holder at the top of the list
+  // the stack rides a zero-height holder at the top of the section: pinned to the window
+  // while the stems move, sticky below the nav once open
   const stack = el('div', 'hang-stack')
   const holder = el('div', 'hang')
   holder.append(stack)
-  list.append(holder)
+  chapter.insertBefore(holder, list)
 
   const projectEls = projects.map((project, i) => {
     const article = el('article', 'project')
     const hang = el('button', 'hang-stem', { type: 'button', title: project.name, 'aria-label': project.name })
     const stub = el('span', 'hang-line')
     hang.append(stub)
-    hang.addEventListener('click', () => article.scrollIntoView())
+    hang.addEventListener('click', () => show(i))
     stack.append(hang)
     article.append(
       el('h2', 'project-title', {}, project.name),
@@ -79,35 +89,58 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   let state: 'stems' | 'moving' | 'open' = 'stems'
   let animations: Animation[] = []
 
+  // Puts project i's top at the nav's bottom, instantly.
+  const jumpTo = (i: number) => {
+    const navBottom = nav.getBoundingClientRect().bottom
+    scrollTo({ top: scrollY + projectEls[i].article.getBoundingClientRect().top - navBottom, behavior: 'instant' })
+  }
+  const fade = () => sleep(cssTime(chapter, '--view-fade'))
+
   const open = async (clicked: number) => {
     if (state !== 'stems') return
     state = 'moving'
-    // the reel is laid out (and later reversed) with the section's top at the nav
-    chapter.scrollIntoView()
-    await scrolledTo(chapter, nav)
-    // lay the projects out (hidden by the timeline until their heads arrive) to measure them
-    chapter.classList.add('expanded', 'moving')
+    chapter.classList.add('moving')
+    for (const p of projectEls) p.hang.classList.toggle('selected', p === projectEls[clicked])
     animations = reel()
     await Promise.all(animations.map((a) => a.finished))
-    state = 'open'
+    // one frame: lay the projects out, jump to the clicked one, stack from pinned to sticky
+    chapter.classList.add('expanded')
+    jumpTo(clicked)
     chapter.classList.replace('moving', 'open')
-    projectEls[clicked].article.scrollIntoView()
+    state = 'open'
     markViewed()
+    chapter.classList.add('shown')
+  }
+
+  const show = async (i: number) => {
+    if (state !== 'open') return
+    chapter.classList.remove('shown')
+    await fade()
+    jumpTo(i)
+    chapter.classList.add('shown')
   }
 
   const collapse = async () => {
     if (state !== 'open') return
     state = 'moving'
-    chapter.classList.replace('open', 'moving')
-    // the reel was laid out with the section's top at the nav: get back there first (the
-    // collapsing link scrolls there)
-    await scrolledTo(chapter, nav)
-    for (const a of animations) a.reverse()
+    chapter.classList.remove('shown')
+    // the collapsing link scrolls to the section's top
+    await Promise.all([scrolledTo(chapter, nav), fade()])
+    // one frame: take the projects out, pin the stack, and set the reel at its end (built
+    // fresh from here, so it matches what's on screen), then play it backward
+    for (const a of animations) a.cancel()
+    chapter.classList.remove('expanded', 'open')
+    chapter.classList.add('moving')
+    animations = reel()
+    for (const a of animations) {
+      a.finish()
+      a.reverse()
+    }
     await Promise.all(animations.map((a) => a.finished))
     for (const a of animations) a.cancel()
     animations = []
     state = 'stems'
-    chapter.classList.remove('moving', 'expanded')
+    chapter.classList.remove('moving')
   }
   for (const link of collapseLinks) link.addEventListener('click', collapse)
 
@@ -120,7 +153,6 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   // is sampled from the same motion.
   const reel = (): Animation[] => {
     const speed = (options.retractSpeed * document.documentElement.clientWidth) / 1000 // px per ms
-    const fade = cssTime(chapter, '--view-fade')
     const throughX = chapter.getBoundingClientRect().left
     const b = branch.getBoundingClientRect()
     const junctionY = b.top + b.height / 2
@@ -154,13 +186,13 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
       }
       return { down, across, out, atBase, atJunction, atSlot, length, start, when, samples, place }
     })
-    const total = Math.max(...routes.map((r) => Math.max(r.when(r.length), r.when(r.atSlot) + fade)))
+    const total = Math.max(...routes.map((r) => r.when(r.length)))
     const at = (t: number) => t / total
     const timing = { duration: total, easing: 'linear', fill: 'both' } as const
 
     const animations = routes.flatMap((r, i) => {
       const { line, label } = stemEls[i]
-      const { article, stub } = projectEls[i]
+      const { stub } = projectEls[i]
       const arrive = at(r.when(r.atSlot))
       const end = r.place(r.atSlot)
       const head = (d: number, opacity = 1) => {
@@ -197,16 +229,6 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
               .filter((d) => d >= r.atSlot)
               .map((d) => ({ width: `${d - r.atSlot}px`, opacity: 1, offset: at(r.when(d)) })),
             { width: `${r.out}px`, opacity: 1, offset: 1 },
-          ],
-          timing,
-        ),
-        // and its project fades in
-        article.animate(
-          [
-            { opacity: 0, offset: 0 },
-            { opacity: 0, offset: arrive },
-            { opacity: 1, offset: at(r.when(r.atSlot) + fade) },
-            { opacity: 1, offset: 1 },
           ],
           timing,
         ),
@@ -279,3 +301,5 @@ const inverse = (ease: (t: number) => number, p: number): number => {
   }
   return (lo + hi) / 2
 }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
