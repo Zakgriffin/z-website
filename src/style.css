@@ -381,6 +381,7 @@ body {
 .job-meta {
   margin: 0.3em 0 0;
   font-size: var(--text-size);
+  letter-spacing: var(--tracking);
 }
 
 .job-description {
