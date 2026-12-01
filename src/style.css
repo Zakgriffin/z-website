@@ -175,7 +175,9 @@ body {
   margin-right: calc(-1 * var(--tracking));
 }
 
-#top-nav a.active {
+/* (the chapter labels light up the same way, with their nav item's --along) */
+#top-nav a.active,
+.chapter-label.active span {
   color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
 }
 
@@ -229,6 +231,7 @@ body {
   font-size: var(--chapter-label-size);
   letter-spacing: var(--tracking);
   color: var(--chapter-label-color);
+  transition: color var(--line-glide);
 }
 
 /* the first screen, with the hero (name, tagline, cube) centered in it */

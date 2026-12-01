@@ -54,9 +54,13 @@ dockName(
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 drawText(document.querySelector<HTMLElement>('#tagline')!, layout.textDraw)
+// nav items along the name's gradient, first to last (the chapter labels copy theirs)
+const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
+navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
   Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
+  document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
 // The thought line, which starts at the face's forehead once the face is drawn.
@@ -107,6 +111,3 @@ track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 // Background worms: comment out this line to turn them off.
 worms(document.querySelector<SVGSVGElement>('#worms')!, layout.worms)
 
-// nav items along the name's gradient, first to last
-const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
-navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))

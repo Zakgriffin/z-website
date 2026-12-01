@@ -9,8 +9,10 @@
 // it, and sticks within it (CSS). Centering needs the name's length, which is measured
 // here into --label-length: the text itself, without the letter spacing after its last
 // letter. Strips are re-placed and names re-measured whenever the page's size changes or
-// a name's does (fonts loading). The name is the chapter's aria-label.
-export function chapterLabels(page: HTMLElement, chapters: HTMLElement[]): void {
+// a name's does (fonts loading). The name is the chapter's aria-label. A name lights up in
+// its nav item's color while that item is the active one (class "active", mirrored from
+// the nav link; its --along is copied, see main.ts).
+export function chapterLabels(page: HTMLElement, chapters: HTMLElement[], nav: HTMLElement): void {
   const labels = chapters.map((chapter) => {
     const strip = document.createElement('div')
     strip.className = 'chapter-label'
@@ -19,6 +21,14 @@ export function chapterLabels(page: HTMLElement, chapters: HTMLElement[]): void 
     name.textContent = chapter.getAttribute('aria-label')
     strip.append(name)
     page.append(strip)
+    // lit as its nav item is: in that item's color, while it's the active one
+    const link = nav.querySelector<HTMLElement>(`a[href="#${chapter.id}"]`)
+    if (link) {
+      strip.style.setProperty('--along', link.style.getPropertyValue('--along'))
+      const follow = () => strip.classList.toggle('active', link.classList.contains('active'))
+      follow()
+      new MutationObserver(follow).observe(link, { attributes: true, attributeFilter: ['class'] })
+    }
     return { strip, name }
   })
 
