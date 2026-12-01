@@ -13,7 +13,7 @@
   --name-color-right: #ff9900;
   --tracking: 0.1em;
   --line-color: #ffffff;
-  /* secondary text: unlit thoughts, a job's role and dates */
+  /* secondary text: unlit thoughts */
   --dim-color: #9a9a9a;
   /* line widths scale with the page but are rounded up to whole pixels, so a line never
      straddles a pixel by a fraction */
@@ -70,6 +70,7 @@
   --job-spacing: 5cqw;
   --job-width: 50cqw;
   --job-title-size: calc(1.5 * var(--text-size));
+  --job-description-size: calc(0.8 * var(--text-size));
   /* a job's logo, at the right margin on its name's line: its height (em of the name's size) */
   --job-logo-height: 0.8em;
   /* the dates on a job's tick: their size, and the gap between their letters and the
@@ -348,7 +349,6 @@ body {
   white-space: nowrap;
   font-size: var(--job-date-size);
   letter-spacing: var(--tracking);
-  color: var(--dim-color);
 }
 
 .job h4 {
@@ -382,12 +382,11 @@ body {
 .job-meta {
   margin: 0.3em 0 0;
   font-size: var(--text-size);
-  color: var(--dim-color);
 }
 
 .job-description {
   margin: 0.6em 0 0;
-  font-size: var(--text-size);
+  font-size: var(--job-description-size);
   line-height: 1.4;
 }
 
