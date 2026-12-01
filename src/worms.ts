@@ -3,7 +3,9 @@
 // its tail following a fixed length behind, then shrinks into the end of its path and is
 // gone. No fading; appearing and disappearing are the path being drawn and undrawn.
 //
-// Drawn on a canvas fixed behind the page (anything with a background covers it), in the
+// Worms live on the page, not the window: each starts somewhere in view and scrolls with
+// the page like everything else. The canvas is fixed behind the page (anything with a
+// background covers it) and each frame draws the worms shifted by the scroll, in the
 // canvas's CSS `color` at its CSS `stroke-width`. Lengths are shares of the page width and
 // times are in ms, so it looks the same at any window size. Skipped entirely for viewers
 // who ask for reduced motion.
@@ -37,7 +39,8 @@ export function worms(canvas: HTMLCanvasElement, options: WormOptions): void {
   const spawn = () => {
     const between = ([lo, hi]: [number, number]) => lo + Math.random() * (hi - lo)
     const turns = Math.round(between(options.turns))
-    let at = { x: Math.random() * width, y: Math.random() * height }
+    // in page coordinates: somewhere in the part of the page in view
+    let at = { x: scrollX + Math.random() * width, y: scrollY + Math.random() * height }
     let direction = Math.floor(Math.random() * 4) // 0 right, 1 down, 2 left, 3 up
     const path = [at]
     let total = 0
@@ -89,6 +92,8 @@ export function worms(canvas: HTMLCanvasElement, options: WormOptions): void {
     const style = getComputedStyle(canvas)
     ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
     ctx.clearRect(0, 0, width, height)
+    // page coordinates to the window's
+    ctx.translate(-scrollX, -scrollY)
     ctx.strokeStyle = style.color
     ctx.lineWidth = parseFloat(style.strokeWidth)
     ctx.lineJoin = 'miter'
