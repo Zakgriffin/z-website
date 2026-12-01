@@ -58,6 +58,16 @@
   --honeycomb-size: 40cqw;
   /* the Me section's face scan, square */
   --face-size: 30cqw;
+  /* Work > Experience: each job hangs off the through-line on a tick. Tick lengths (they
+     cycle short, long, short, medium down the list, as in the mockup), the gap from a tick
+     to its text, the space between jobs, the text's width, and the org name's size */
+  --tick-short: 2.5cqw;
+  --tick-long: 25cqw;
+  --tick-medium: 18cqw;
+  --job-gap: 1cqw;
+  --job-spacing: 5cqw;
+  --job-width: 50cqw;
+  --job-title-size: calc(1.5 * var(--text-size));
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
@@ -278,6 +288,61 @@ body {
    apart */
 #experience {
   margin-top: var(--part-gap);
+}
+
+.jobs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--job-spacing);
+  margin-top: var(--job-spacing);
+}
+
+/* a job: its text starts past its tick; the tick runs from the through-line (the
+   chapter's left edge) to just short of the org name, level with its middle */
+.job {
+  --tick: var(--tick-short);
+  padding-left: calc(var(--tick) + var(--job-gap));
+  max-width: var(--job-width);
+}
+
+.job:nth-child(4n + 2) {
+  --tick: var(--tick-long);
+}
+
+.job:nth-child(4n + 4) {
+  --tick: var(--tick-medium);
+}
+
+.job h4 {
+  position: relative;
+  margin: 0;
+  font-size: var(--job-title-size);
+  font-weight: normal;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.job h4::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + var(--job-gap));
+  top: 50%;
+  width: var(--tick);
+  height: var(--line-width);
+  translate: 0 -50%;
+  background: var(--line-color);
+}
+
+.job-meta {
+  margin: 0.3em 0 0;
+  font-size: var(--text-size);
+  color: var(--thought-color);
+}
+
+.job-description {
+  margin: 0.6em 0 0;
+  font-size: var(--text-size);
+  line-height: 1.4;
 }
 
 .stems {

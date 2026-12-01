@@ -10,6 +10,7 @@ import { worms } from './worms.ts'
 import { dockName } from './name-dock.ts'
 import { thoughtLine } from './thoughts.ts'
 import { chapterLabels } from './chapter-labels.ts'
+import { jobs, listJobs } from './experience.ts'
 import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
@@ -46,6 +47,7 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
+listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs)
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
   Array.from(document.querySelectorAll<HTMLElement>('.chapter')),

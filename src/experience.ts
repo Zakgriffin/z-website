@@ -1,0 +1,64 @@
+// The Experience part of the Work chapter: jobs and roles from the resume, in its order.
+// Each hangs off the through-line on a horizontal tick; tick lengths and the rest of the
+// look are in CSS (.job).
+export interface Job {
+  org: string
+  role: string
+  when: string
+  description: string
+}
+
+export const jobs: Job[] = [
+  {
+    org: 'Eoptic Inc.',
+    role: 'Computer Engineering Coop',
+    when: 'Summer 2025',
+    description:
+      'Prototyped a counter-unmanned aircraft system coordinating ground stations with specialized optics. Extended Android user interfaces for battlefield communication. Prepared gimbal demo using web-based mobile IMU interaction. Rewrote web UI for monitoring a manufacturing process.',
+  },
+  {
+    org: 'Safran Federal Systems',
+    role: 'Electrical/Software Engineering Coop',
+    when: 'Spring/Summer 2024',
+    description:
+      'Worked with a small team of engineers to bring up a new board design for high-speed backplane Ethernet on an SoC running Linux. Required peripheral testing, schematic analysis, HDL code, and use of Platform Designer. Additionally developed a VHDL linting tool to enforce coding standards.',
+  },
+  {
+    org: 'LightRiver Software',
+    role: 'Associate Software Developer',
+    when: 'Summer 2023',
+    description:
+      'Enhanced and maintained netFLEX, a software product for network management, fault visualization, and automation. Primarily worked in C on Linux machines. Assisted in updating legacy code with modern technologies.',
+  },
+  {
+    org: 'RIT Research Student',
+    role: 'Under Dr. Amlan Ganguly',
+    when: 'Spring/Summer 2022',
+    description:
+      'Co-authored academic paper published in the PLOS One journal “Neural network execution using nicked DNA and microfluidics”. The prototype design was later manufactured on etched glass.',
+  },
+  {
+    org: 'Teaching Assistant',
+    role: 'Under Dr. Roy Melton',
+    when: 'Spring 2026',
+    description:
+      'Acted as teaching assistant for RIT’s High Performance Architectures course. Guided students in GPU architecture and CUDA programming. Evaluated coursework and facilitated technical labs.',
+  },
+]
+
+export function listJobs(container: HTMLElement, list: Job[]): void {
+  for (const job of list) {
+    const el = document.createElement('article')
+    el.className = 'job'
+    const org = document.createElement('h4')
+    org.textContent = job.org
+    const meta = document.createElement('p')
+    meta.className = 'job-meta'
+    meta.textContent = `${job.role} · ${job.when}`
+    const description = document.createElement('p')
+    description.className = 'job-description'
+    description.textContent = job.description
+    el.append(org, meta, description)
+    container.append(el)
+  }
+}
