@@ -14,8 +14,9 @@
 // The honeycomb glides with momentum. It starts moving along one of the grid's directions
 // (`driftAngle`, degrees clockwise from rightward, at `driftSpeed` cells a second);
 // dragging holds it, and letting go flings it on at the pointer's speed and direction over
-// its last moment of movement (FLING_WINDOW), which it then keeps. Let go of a still
-// pointer and it stays put. It only animates while on screen.
+// its last moment of movement (FLING_WINDOW), which it then keeps, except that a fling
+// faster than `maxSpeed` eases back down to it (most of the way over `slowdownTime`). Let
+// go of a still pointer and it stays put. It only animates while on screen.
 //
 // Hovering swells the hexagons near the pointer a little (`hoverBoost` at the pointer,
 // fading to nothing `hoverReach` cells away), easing in and out over about `hoverTime`.
@@ -39,6 +40,8 @@ export interface HoneycombOptions {
   hoverTime: number // ms for the swell to (mostly) follow the pointer in, out and around
   driftAngle: number // starting direction, degrees clockwise from rightward (60: down-right)
   driftSpeed: number // starting speed, cells per second
+  maxSpeed: number // cells per second a fling settles back down to
+  slowdownTime: number // ms for a too-fast fling to slow (most of the way) to maxSpeed
 }
 
 export interface HoneycombItem {
@@ -59,7 +62,7 @@ const axial = (q: number, r: number): Vec => ({ x: SQRT3 * (q + r / 2), y: 1.5 *
 export function drawHoneycomb(
   svg: SVGSVGElement,
   items: HoneycombItem[],
-  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime, driftAngle, driftSpeed }: HoneycombOptions,
+  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime, driftAngle, driftSpeed, maxSpeed, slowdownTime }: HoneycombOptions,
 ): void {
   const cells: (Vec & { ring: number; angle: number })[] = []
   for (let q = -rings; q <= rings; q++) {
@@ -190,7 +193,15 @@ export function drawHoneycomb(
     if (lastFrame === undefined) return
     const dt = now - lastFrame
     lastFrame = now
-    if (!dragging) offset = wrap(sum(offset, scale(velocity, dt)))
+    if (!dragging) {
+      const speed = Math.hypot(velocity.x, velocity.y)
+      const max = (maxSpeed * SQRT3) / 1000
+      if (speed > max) {
+        const eased = max + (speed - max) * Math.exp(-dt / slowdownTime)
+        velocity = scale(velocity, eased / speed)
+      }
+      offset = wrap(sum(offset, scale(velocity, dt)))
+    }
 
     const follow = 1 - Math.exp(-dt / hoverTime)
     swell.strength += ((pointer ? 1 : 0) - swell.strength) * follow
