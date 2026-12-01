@@ -3,6 +3,7 @@
   /* everything is sized by the page width (cqw = percent of it, see body) so the
      layout keeps its proportions at any width; text size of the nav items and tagline */
   --text-size: 1.5cqw;
+  --nav-text-size: 1.2cqw;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
   --name-color-left: #ff0000;
@@ -77,7 +78,7 @@ body {
    from Home's right edge to the page margin; its items are spread with space-between
    after an empty first item at Home's edge, so every gap (Home-Projects included) is equal. */
 #top-nav {
-  font-size: var(--text-size);
+  font-size: var(--nav-text-size);
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 1;
