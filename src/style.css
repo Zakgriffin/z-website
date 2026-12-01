@@ -205,7 +205,7 @@ body {
 #page {
   position: relative;
   /* see #contact */
-  padding-bottom: calc((1 - var(--reveal-at)) * 100svh);
+  padding-bottom: calc(var(--page-margin) + var(--stem-circle) / 2);
 }
 
 /* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter
@@ -262,11 +262,16 @@ body {
 }
 
 /* The last chapter ends the track: only as tall as its content, so the through-line ends
-   at its last row. After it the page has just the room below --reveal-at (#page's bottom
-   padding), so scrolled to the very bottom, the line has drawn exactly to its end. */
+   at its last row. After it (#page's bottom padding) the page has room for the square
+   capping the line's end to hang below it, then the page margin: scrolled to the very
+   bottom, the square's bottom is as far above the window's bottom as the line is from its
+   left edge. (The line draws to its end there outright, through-line.ts.) */
 #contact {
   min-height: 0;
   position: relative;
+  /* holds its children's margins: the rows' negative bottom margin (.contact-ways) must
+     shrink this chapter, not pass through it to the page */
+  display: flow-root;
   /* no header, so it opens with a header's space itself */
   padding-top: var(--part-header-space);
 }
