@@ -109,7 +109,6 @@
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
      letters themselves (baseline to the top of the capitals), not the text boxes */
   --hero-gap: 2cqw;
-  --page-bg: #080808;
   --worm-color: #161616;
   --nav-height: 5cqw;
   /* how far the through-line runs on down the middle below the home screen before it
@@ -117,12 +116,11 @@
   --center-run: 20cqw;
 }
 
-/* The page background is on the root, not body: body is a size container (below), which
-   stops its background from passing to the root, so it would paint over the worms sitting
-   behind the page. */
+/* The page background (--page-bg) is set on the root in index.html, so it shows from the
+   first frame. On the root, not body: body is a size container (below), which stops its
+   background from passing to the root, so it would paint over the worms behind the page. */
 html {
   scroll-behavior: smooth;
-  background: var(--page-bg);
 }
 
 body {

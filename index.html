@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="loading">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,6 +7,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch&family=Electrolize&display=swap" rel="stylesheet" />
+    <!-- In the page itself so it applies from the first frame: the background, and nothing
+         else until the page is ready (main.ts removes "loading" once the font is in and
+         everything is built and laid out). The rest of the styles are in src/style.css. -->
+    <style>
+      :root {
+        --page-bg: #080808;
+      }
+      html {
+        background: var(--page-bg);
+      }
+      html.loading body {
+        visibility: hidden;
+      }
+    </style>
   </head>
   <body>
     <nav id="top-nav">

@@ -118,3 +118,9 @@ track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 // Background worms: comment out this line to turn them off.
 worms(document.querySelector<SVGSVGElement>('#worms')!, layout.worms)
 
+
+// Show the page (index.html hides it while "loading") once the font is in and everything
+// above is built and laid out: two frames, so the first layout has happened and settled.
+document.fonts.ready.then(() =>
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('loading'))),
+)
