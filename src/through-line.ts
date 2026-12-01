@@ -84,13 +84,15 @@ export function throughLine(parts: ThroughLineParts): void {
     const x = crossX + origin.left
     // starts a line-width below the edge so its corner joins the line it continues
     const overlap = parseFloat(getComputedStyle(connector).strokeWidth)
+    // the tick rises this share of the way from the nav's bottom edge to the item's text
+    const tickReach = parseFloat(getComputedStyle(connector).getPropertyValue('--tick-reach'))
     connector.setAttribute(
       'd',
       pathData([
         { x, y: navBottom + overlap },
         { x, y: navBottom },
         { x: targetX, y: navBottom },
-        { x: targetX, y: target.bottom },
+        { x: targetX, y: navBottom - (navBottom - target.bottom) * tickReach },
       ]),
     )
   }
