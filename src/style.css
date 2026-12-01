@@ -297,6 +297,12 @@ body {
   stroke-dashoffset: 0;
 }
 
+/* text drawing itself in holds its outlines' SVG, so it must be positioned: relative if
+   nothing else positions it (no specificity, so any position it has or takes wins) */
+:where(.text-drawing) {
+  position: relative;
+}
+
 /* text that draws itself in (text-draw.ts): hidden until its letters start drawing (its
    color, or the gradient of text painted with one) */
 .draw-in {

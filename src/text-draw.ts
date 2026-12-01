@@ -75,8 +75,10 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   const svg = document.createElementNS(SVG_NS, 'svg')
   svg.setAttribute('aria-hidden', 'true')
   svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none'
-  const ownPosition = el.style.position
-  if (style.position === 'static') el.style.position = 'relative'
+  // the outlines' SVG is laid over the element, so the element must be positioned; the
+  // class makes it relative only if nothing else positions it (CSS), never overriding a
+  // position it has or takes while drawing (the name docking into the nav turns fixed)
+  el.classList.add('text-drawing')
   el.append(svg)
   const origin = svg.getBoundingClientRect()
   let stroke = color
@@ -168,5 +170,5 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   el.normalize()
   el.style.background = ownBackground
   svg.remove()
-  el.style.position = ownPosition
+  el.classList.remove('text-drawing')
 }
