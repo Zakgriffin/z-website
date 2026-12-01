@@ -79,13 +79,20 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const origin = page.getBoundingClientRect()
     for (let i = waiting.length - 1; i >= 0; i--) {
       const r = waiting[i].el.getBoundingClientRect()
-      if (lengthAtY(points, r.top + r.height / 2 - origin.top) <= drawn) waiting.splice(i, 1)[0].then()
+      // (to within a device pixel, so rounding can't keep it waiting forever)
+      if (lengthAtY(points, r.top + r.height / 2 - origin.top) <= drawn + 1 / devicePixelRatio)
+        waiting.splice(i, 1)[0].then()
     }
   }
 
   const reveal = () => {
     const at = parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
     reached = Math.max(reached, lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top))
+    // The page ends so that, at the very bottom, that height is the line's end; but scroll
+    // positions and zoom round, and it can fall a hair short, leaving the end undrawn. So
+    // at the bottom it's drawn to the end outright.
+    const slack = 1 / devicePixelRatio
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - slack) reached = line.getTotalLength()
     if (lastFrame === undefined && drawn < reached) {
       lastFrame = performance.now()
       requestAnimationFrame(draw)
