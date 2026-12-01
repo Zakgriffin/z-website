@@ -47,7 +47,6 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
-listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs)
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
   Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
@@ -93,6 +92,7 @@ projectStems(
   },
   layout.stems,
 )
+listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo)
 
 // Background worms: comment out this line to turn them off.
 worms(document.querySelector<SVGSVGElement>('#worms')!, layout.worms)

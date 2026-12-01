@@ -76,6 +76,8 @@
      lines, the same to the through-line on the left and to the tick below */
   --job-date-size: var(--nav-text-size);
   --job-date-gap: 0.5em;
+  /* how long a job's tick takes to grow out once the through-line reaches it */
+  --tick-grow: 300ms;
   /* extra height the dates sit at, on top of that gap */
   --job-date-rise: 0.2em;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
@@ -343,11 +345,49 @@ body {
   padding: 0 var(--job-date-gap) calc(var(--job-date-gap) + var(--job-date-rise));
   /* the box ends at the letters' baseline, so the gap below is from the letters themselves */
   text-box: trim-both cap alphabetic;
-  border-bottom: var(--line-width) solid var(--line-color);
+  /* room under the dates for the line itself */
+  border-bottom: var(--line-width) solid transparent;
+  position: relative;
   text-align: left;
   white-space: nowrap;
   font-size: var(--job-date-size);
   letter-spacing: var(--tracking);
+}
+
+/* the tick's line, along its bottom edge; it grows out from the through-line */
+.job-tick::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * var(--line-width));
+  height: var(--line-width);
+  background: var(--line-color);
+  transform-origin: left;
+  transition: transform var(--tick-grow) ease-out;
+}
+
+/* Until the through-line has drawn down to a job (experience.ts): no tick and no text.
+   Then the tick grows out, and the job's text (dates included) fades in as it finishes. */
+.job.undrawn .job-tick::after {
+  transform: scaleX(0);
+}
+
+.job > :not(.job-tick) {
+  transition: opacity var(--view-fade) var(--tick-grow);
+}
+
+.job.undrawn > :not(.job-tick) {
+  opacity: 0;
+}
+
+/* the dates fade by their color, so the line under them stays */
+.job-tick {
+  transition: color var(--view-fade) var(--tick-grow);
+}
+
+.job.undrawn .job-tick {
+  color: transparent;
 }
 
 .job h4 {

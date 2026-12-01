@@ -63,10 +63,17 @@ export const jobs: Job[] = [
   },
 ]
 
-export function listJobs(container: HTMLElement, list: Job[]): void {
+// Each job starts "undrawn" (no tick, no text); `whenDrawnTo` is the through-line's: once
+// the line has drawn down to a job's name, the job is drawn in (CSS animates the tick out
+// and fades the text in).
+export function listJobs(
+  container: HTMLElement,
+  list: Job[],
+  whenDrawnTo: (el: Element, then: () => void) => void,
+): void {
   for (const job of list) {
     const el = document.createElement('article')
-    el.className = 'job'
+    el.className = 'job undrawn'
     // the tick off the through-line, with the dates sitting on it
     const tick = document.createElement('div')
     tick.className = 'job-tick'
@@ -94,5 +101,6 @@ export function listJobs(container: HTMLElement, list: Job[]): void {
       el.append(logo)
     }
     container.append(el)
+    whenDrawnTo(org, () => el.classList.remove('undrawn'))
   }
 }
