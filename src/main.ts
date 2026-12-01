@@ -105,6 +105,9 @@ projectStems(
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo)
+// the parts' bracketed headers draw themselves in as the through-line reaches them
+for (const header of document.querySelectorAll<HTMLElement>('.part-header'))
+  track.whenDrawnTo(header, () => drawText(header, layout.textDraw))
 const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!
 track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 

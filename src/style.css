@@ -89,7 +89,7 @@
   --contact-slide: 500ms;
   --contact-stagger: 150ms;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
-  --part-header-size: calc(1.25 * var(--text-size));
+  --part-header-size: calc(2.5 * var(--text-size));
   --part-header-gap: 2cqw;
   /* space between a chapter's parts (honeycomb and head; projects and experience), and
      between thoughts and face */
@@ -766,9 +766,9 @@ body {
   gap: var(--part-gap);
 }
 
-/* a part of the Me section: the full width, its content centered, its header at the left
-   margin (inset from the through-line as a project's title is; .part-header is shared with
-   the Work chapter's parts) */
+/* a part of the Me section: the full width, its content centered, its header centered over
+   it (.part-header is shared with the Work chapter's parts; each draws itself in once the
+   through-line reaches it, main.ts) */
 .me-part {
   align-self: stretch;
   display: flex;
@@ -778,8 +778,10 @@ body {
 }
 
 .part-header {
-  align-self: flex-start;
-  margin: 0 0 0 var(--project-inset);
+  /* centered across its part (in the Me section's flex column, and as a block in Work's) */
+  align-self: center;
+  text-align: center;
+  margin: 0;
   font-size: var(--part-header-size);
   font-weight: normal;
   letter-spacing: var(--tracking);
