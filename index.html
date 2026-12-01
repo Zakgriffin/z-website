@@ -26,8 +26,8 @@
     <nav id="top-nav">
       <a href="#home" class="nav-home">Home</a>
       <div class="nav-rest">
-        <a href="#work">Work</a>
         <a href="#me">Me</a>
+        <a href="#work">Work</a>
         <a href="#contact">Contact</a>
       </div>
     </nav>
@@ -49,22 +49,6 @@
           <svg id="cube" class="line" aria-hidden="true"></svg>
         </div>
       </section>
-      <section id="work" class="chapter" aria-label="Work">
-        <div id="projects" class="work-part">
-          <h3 class="part-header draw-in">[Projects]</h3>
-          <!-- a branch off the through-line, with a stem per project (filled in by stems.ts) -->
-          <div class="stems">
-            <div class="branch"></div>
-          </div>
-          <!-- once opened: every project, each with its stem hanging off the through-line -->
-          <div class="project-list"></div>
-        </div>
-        <div id="experience" class="work-part">
-          <h3 class="part-header draw-in">[Experience]</h3>
-          <!-- each job on a tick off the through-line (filled in by experience.ts) -->
-          <div class="jobs"></div>
-        </div>
-      </section>
       <section id="me" class="chapter" aria-label="Me">
         <div class="me-part">
           <h3 class="part-header draw-in">[Skills]</h3>
@@ -83,6 +67,22 @@
             <canvas id="face" role="img" aria-label="3D scan of Zak's face"></canvas>
             <svg id="thought-line" class="line" aria-hidden="true"><path /></svg>
           </div>
+        </div>
+      </section>
+      <section id="work" class="chapter" aria-label="Work">
+        <div id="projects" class="work-part">
+          <h3 class="part-header draw-in">[Projects]</h3>
+          <!-- a branch off the through-line, with a stem per project (filled in by stems.ts) -->
+          <div class="stems">
+            <div class="branch"></div>
+          </div>
+          <!-- once opened: every project, each with its stem hanging off the through-line -->
+          <div class="project-list"></div>
+        </div>
+        <div id="experience" class="work-part">
+          <h3 class="part-header draw-in">[Experience]</h3>
+          <!-- each job on a tick off the through-line (filled in by experience.ts) -->
+          <div class="jobs"></div>
         </div>
       </section>
       <section id="contact" class="chapter" aria-label="Contact">
