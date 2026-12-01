@@ -18,7 +18,7 @@
 // Hovering swells the hexagons near the pointer a little (`hoverBoost` at the pointer,
 // fading to nothing `hoverReach` cells away), easing in and out over about `hoverTime`.
 //
-// Items fill the hexagons ring by ring from the center: each shows its icon, or its
+// Items fill the hexagons ring by ring from the center: each shows its logo, or its
 // label as text, sized to fit inside the hexagon. Hexagons past the last item stay plain.
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SQRT3 = Math.sqrt(3)
@@ -39,11 +39,14 @@ export interface HoneycombOptions {
 
 export interface HoneycombItem {
   name: string
-  icon?: { path: string } // a 24 x 24 path (Simple Icons' format)
-  label?: string // shown when there's no icon; defaults to the name
+  logo?: string // URL of an image (SVG or raster), fitted inside the hexagon
+  whiten?: boolean // draw the logo as a white silhouette (CSS class "whiten")
+  label?: string // shown when there's no logo; defaults to the name
+  // Parked with the Simple Icons approach (see skills.ts):
+  // icon?: { path: string } // a 24 x 24 path (Simple Icons' format)
 }
 
-const ICON_BOX = 24
+// const ICON_BOX = 24 // parked: Simple Icons' path box
 
 // Unit space: a full-size hexagon has corners 1 from its center, so neighbors' centers
 // are sqrt 3 apart. Axial grid coordinates (q, r) to that space:
@@ -104,12 +107,23 @@ export function drawHoneycomb(
       const title = document.createElementNS(SVG_NS, 'title')
       title.textContent = item.name
       group.append(title)
-      if (item.icon) {
-        const icon = document.createElementNS(SVG_NS, 'path')
-        icon.setAttribute('d', item.icon.path)
-        const k = contentSide / ICON_BOX
-        icon.setAttribute('transform', `scale(${k}) translate(${-ICON_BOX / 2} ${-ICON_BOX / 2})`)
-        group.append(icon)
+      // Parked: Simple Icons paths.
+      // if (item.icon) {
+      //   const icon = document.createElementNS(SVG_NS, 'path')
+      //   icon.setAttribute('d', item.icon.path)
+      //   const k = contentSide / ICON_BOX
+      //   icon.setAttribute('transform', `scale(${k}) translate(${-ICON_BOX / 2} ${-ICON_BOX / 2})`)
+      //   group.append(icon)
+      // } else
+      if (item.logo) {
+        const image = document.createElementNS(SVG_NS, 'image')
+        image.setAttribute('href', item.logo)
+        image.setAttribute('x', `${-contentSide / 2}`)
+        image.setAttribute('y', `${-contentSide / 2}`)
+        image.setAttribute('width', `${contentSide}`)
+        image.setAttribute('height', `${contentSide}`)
+        if (item.whiten) image.classList.add('whiten')
+        group.append(image)
       } else {
         const text = document.createElementNS(SVG_NS, 'text')
         text.textContent = item.label ?? item.name

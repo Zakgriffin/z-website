@@ -186,9 +186,13 @@ body {
   vector-effect: non-scaling-stroke;
 }
 
-#honeycomb path,
 #honeycomb text {
   fill: var(--line-color);
+}
+
+/* a logo too dark for the page, drawn as a white silhouette */
+#honeycomb image.whiten {
+  filter: brightness(0) invert(1);
 }
 
 #honeycomb text {
