@@ -12,6 +12,7 @@ import { thoughtLine } from './thoughts.ts'
 import { chapterLabels } from './chapter-labels.ts'
 import { jobs, listJobs } from './experience.ts'
 import { drawText } from './text-draw.ts'
+import { contactWays, listContactWays } from './contact.ts'
 import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
@@ -52,6 +53,7 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
+listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays)
 drawText(document.querySelector<HTMLElement>('#tagline')!, layout.textDraw)
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,

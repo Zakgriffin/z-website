@@ -80,6 +80,10 @@
   --tick-grow: 300ms;
   /* extra height the dates sit at, on top of that gap */
   --job-date-rise: 0.2em;
+  /* Contact: an icon's size, the space between it and its text, and between rows */
+  --contact-icon-size: 2.5cqw;
+  --contact-icon-gap: 1.5cqw;
+  --contact-spacing: 2.5cqw;
   /* the headers over the Me section's parts ([Skills], [Thoughts]): size, and space below */
   --part-header-size: calc(1.25 * var(--text-size));
   --part-header-gap: 2cqw;
@@ -301,6 +305,38 @@ body {
 #projects {
   position: relative;
   min-height: calc(100svh - var(--nav-height));
+}
+
+/* Contact: its ways to reach me in a column at the left margin (inset from the through-line
+   as a part header is), each an icon and its text */
+.contact-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--contact-spacing);
+  margin-left: var(--project-inset);
+}
+
+.contact-way {
+  display: flex;
+  align-items: center;
+  gap: var(--contact-icon-gap);
+  color: var(--line-color);
+  text-decoration: none;
+  font-size: var(--text-size);
+  letter-spacing: var(--tracking);
+}
+
+/* Tabler's line icons, drawn at the site's line width however large they are */
+.contact-way svg {
+  width: var(--contact-icon-size);
+  height: var(--contact-icon-size);
+  flex: none;
+}
+
+.contact-way svg * {
+  stroke-width: var(--line-width);
+  vector-effect: non-scaling-stroke;
 }
 
 /* the Work chapter's second part, as far below the first as the Me section's parts are
