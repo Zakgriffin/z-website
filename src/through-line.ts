@@ -6,11 +6,17 @@
 // edge, the connector turns along that edge to the active nav item and rises to just
 // under its text. The active item is the last one whose section top has reached the nav.
 // When the active item changes, the turn glides to the new one over --line-glide.
+//
+// Clicking a nav item sends a pulse (a short red stretch of the line) down the line while
+// the page scrolls there. It rides where the line meets the nav's bottom edge, just below
+// it, and follows with a short lag (--pulse-follow) so it slides along the jogs instead of
+// jumping across them. It fades out once the scroll ends and it has caught up.
 type Point = { x: number; y: number }
 
 export interface ThroughLineParts {
   page: HTMLElement // positioned container the line is drawn in
   line: SVGPathElement // inside an svg covering `page`
+  pulse: SVGPathElement // drawn over `line`, in the same svg
   connector: SVGPathElement // inside an svg covering the viewport, above the nav
   cube: SVGSVGElement // the line starts at its bottom-center corner
   nav: HTMLElement
@@ -18,7 +24,7 @@ export interface ThroughLineParts {
 }
 
 export function throughLine(parts: ThroughLineParts): void {
-  const { page, line, connector, cube, nav, chapters } = parts
+  const { page, line, pulse, connector, cube, nav, chapters } = parts
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
   let points: Point[] = []
   // what the connector last drew, and the glide under way from an earlier item, if any
@@ -42,6 +48,7 @@ export function throughLine(parts: ThroughLineParts): void {
       if (i < chapters.length - 1) points.push({ x: start.x, y: bottom.y })
     })
     line.setAttribute('d', pathData(points))
+    pulse.setAttribute('d', pathData(points))
     connect()
   }
 
@@ -97,6 +104,44 @@ export function throughLine(parts: ThroughLineParts): void {
     )
   }
 
+  // Distance along the line to where it meets the nav's bottom edge.
+  const navCrossing = () => lengthAtY(points, nav.getBoundingClientRect().bottom - page.getBoundingClientRect().top)
+
+  let pulseAt = 0 // distance along the line of the pulse's top end
+  let pulsing: { scrolling: boolean; lastFrame: number } | undefined
+
+  const pulseFrame = (now: number) => {
+    if (!pulsing) return
+    const target = navCrossing()
+    const follow = cssTime(pulse, '--pulse-follow')
+    pulseAt += (target - pulseAt) * (1 - Math.exp(-(now - pulsing.lastFrame) / follow))
+    pulsing.lastFrame = now
+    const length = parseFloat(getComputedStyle(pulse).getPropertyValue('--pulse-length'))
+    pulse.style.strokeDasharray = `${length} ${totalLength(points)}`
+    pulse.style.strokeDashoffset = `${-pulseAt}`
+    // caught up to within a device pixel after the scroll has stopped
+    if (!pulsing.scrolling && Math.abs(target - pulseAt) < 1 / devicePixelRatio) {
+      pulsing = undefined
+      pulse.classList.remove('on')
+      return
+    }
+    requestAnimationFrame(pulseFrame)
+  }
+
+  for (const link of links) {
+    link.addEventListener('click', () => {
+      const section = document.getElementById(link.hash.slice(1))
+      if (!section || !willScroll(section)) return
+      if (!pulsing) pulseAt = navCrossing()
+      pulsing = { scrolling: true, lastFrame: performance.now() }
+      pulse.classList.add('on')
+      requestAnimationFrame(pulseFrame)
+    })
+  }
+  addEventListener('scrollend', () => {
+    if (pulsing) pulsing.scrolling = false
+  })
+
   // The page's size, the nav's, and the cube's block (it can change size, e.g. once the
   // name is fitted, without the page changing) all move the line.
   const resized = new ResizeObserver(layout)
@@ -118,6 +163,31 @@ const xAt = (points: Point[], y: number): number | undefined => {
     if (a.x === b.x && y > Math.min(a.y, b.y) && y <= Math.max(a.y, b.y)) return a.x
   }
   return undefined
+}
+
+// Distance along the line to where it first reaches height y: 0 above its start, its
+// whole length below its end. The jogs are level, so the distance jumps across them.
+const lengthAtY = (points: Point[], y: number): number => {
+  let along = 0
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    if (y <= a.y) return along
+    if (a.x === b.x && y <= b.y) return along + (y - a.y)
+    along += Math.hypot(b.x - a.x, b.y - a.y)
+  }
+  return along
+}
+
+const totalLength = (points: Point[]): number => lengthAtY(points, Infinity)
+
+// Whether jumping to a section will scroll the page: its scroll position (its top minus
+// its scroll margin, within the page's scroll range) differs from the current one.
+const willScroll = (section: HTMLElement): boolean => {
+  const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+  const max = document.documentElement.scrollHeight - innerHeight
+  const target = Math.min(max, Math.max(0, scrollY + section.getBoundingClientRect().top - margin))
+  return Math.abs(target - scrollY) >= 1 / devicePixelRatio
 }
 
 // The last link whose section's top has reached the nav's bottom edge. Scrolling to a
