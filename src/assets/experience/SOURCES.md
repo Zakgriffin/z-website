@@ -7,8 +7,8 @@ is drawn in one flat color (experience.ts), the brand's:
 | Logo | Color | Where the color comes from |
 |---|---|---|
 | Eoptic | `#0491f5` | eoptic.com's stylesheet, `--eoptic-blue-alternate-2` (its other blues, `#070029` and `#06216e`, are too dark for the page) |
-| Safran | `#0056a5` | the most used blue in `safran.svg`'s own gradients |
-| LightRiver | `#c5f270` | lightriver.com's homepage accent (48 uses in the Internet Archive's 2026-01-08 capture) |
+| Safran | `#5cb9e9` | the lighter blue in `safran.svg`'s own gradients (its main blue, `#0056a5`, is dark on the page) |
+| LightRiver | `#0a85ff` | lightriver.com's homepage blue (its other accents: lime `#c5f270`, the most used, and orange `#f76a0c`; Internet Archive's 2026-01-08 capture) |
 | RIT | `#f76902` | `rit.svg`'s own fill (RIT orange) |
 
 | File | Source |

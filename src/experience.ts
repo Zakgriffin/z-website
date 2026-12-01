@@ -28,7 +28,7 @@ export const jobs: Job[] = [
   {
     org: 'Safran Federal Systems',
     logo: safran,
-    color: '#0056a5',
+    color: '#5cb9e9',
     role: 'Electrical/Software Engineering Coop',
     when: 'Spring/Summer 2024',
     description:
@@ -37,7 +37,7 @@ export const jobs: Job[] = [
   {
     org: 'LightRiver Software',
     logo: lightriver,
-    color: '#c5f270',
+    color: '#0a85ff',
     role: 'Associate Software Developer',
     when: 'Summer 2023',
     description:
