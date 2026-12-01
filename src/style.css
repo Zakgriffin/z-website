@@ -9,7 +9,7 @@
   --name-color-right: #ff9900;
   --tracking: 0.1em;
   --line-color: #ffffff;
-  --line-width: 0.15cqw;
+  --line-width: 0.1cqw;
   /* how long the nav connector takes to move to a newly active item */
   --line-glide: 200ms;
   /* share of the way the tick under the active nav item rises toward its text */
