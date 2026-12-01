@@ -338,7 +338,7 @@ body {
   box-sizing: border-box;
   padding: 0 var(--job-date-pad) var(--job-date-lift);
   border-bottom: var(--line-width) solid var(--line-color);
-  text-align: right;
+  text-align: left;
   white-space: nowrap;
   font-size: var(--job-date-size);
   letter-spacing: var(--tracking);
