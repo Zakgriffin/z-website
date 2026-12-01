@@ -7,7 +7,15 @@ import { software, hardware } from './skills.ts'
 
 const layout = {
   nameWidthOfScreen: 0.4,
-  honeycomb: { rings: 4, falloff: 2, gap: 0.12, contentFit: 0.8 },
+  honeycomb: {
+    rings: 4,
+    falloff: 2,
+    gap: 0.12,
+    contentFit: 0.8,
+    hoverBoost: 0.12,
+    hoverReach: 1.5,
+    hoverTime: 80,
+  },
 }
 
 fitWidth(document.querySelector<HTMLElement>('#name')!, layout.nameWidthOfScreen)

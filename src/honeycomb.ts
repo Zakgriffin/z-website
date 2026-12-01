@@ -11,6 +11,9 @@
 // swaps sides. Positions are pulled in to match, so neighbors keep the same share of gap
 // between them wherever they are: distance out is the sum of the sizes along the way.
 //
+// Hovering swells the hexagons near the pointer a little (`hoverBoost` at the pointer,
+// fading to nothing `hoverReach` cells away), easing in and out over about `hoverTime`.
+//
 // Items fill the hexagons ring by ring from the center: each shows its icon, or its
 // label as text, sized to fit inside the hexagon. Hexagons past the last item stay plain.
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -23,6 +26,9 @@ export interface HoneycombOptions {
   falloff: number // how sharply size drops toward the edge (2: gently from the middle)
   gap: number // share of each hexagon's size left as space around it
   contentFit: number // share of the hexagon's inner circle an icon or label fills
+  hoverBoost: number // extra size right under the pointer (0.1 = 10% larger)
+  hoverReach: number // how many cells away the swell fades to nothing
+  hoverTime: number // ms for the swell to (mostly) follow the pointer in, out and around
 }
 
 export interface HoneycombItem {
@@ -40,7 +46,7 @@ const axial = (q: number, r: number): Vec => ({ x: SQRT3 * (q + r / 2), y: 1.5 *
 export function drawHoneycomb(
   svg: SVGSVGElement,
   items: HoneycombItem[],
-  { rings, falloff, gap, contentFit }: HoneycombOptions,
+  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime }: HoneycombOptions,
 ): void {
   const cells: (Vec & { ring: number; angle: number })[] = []
   for (let q = -rings; q <= rings; q++) {
@@ -129,14 +135,63 @@ export function drawHoneycomb(
   const width = Math.max(...xs) - left
   svg.setAttribute('viewBox', `${left} ${top} ${width} ${Math.max(...ys) - top}`)
 
+  // The swell: where it is centered and how strong it is now, easing toward the pointer
+  // (or toward 0 strength once the pointer leaves). Distances in drawn units.
+  const reach = hoverReach * SQRT3
+  const swell = { at: { x: 0, y: 0 }, strength: 0 }
+  let pointer: Vec | undefined
+  const swellAt = (center: Vec) => {
+    const d = Math.hypot(center.x - swell.at.x, center.y - swell.at.y)
+    return d >= reach ? 0 : swell.strength * hoverBoost * (1 - (d / reach) ** 2) ** 2
+  }
+
   let offset: Vec = { x: 0, y: 0 }
   const render = () => {
     cells.forEach((cell, i) => {
       const { center, radius } = placement(wrap({ x: cell.x + offset.x, y: cell.y + offset.y }))
-      groups[i].setAttribute('transform', `translate(${center.x} ${center.y}) scale(${radius})`)
+      groups[i].setAttribute('transform', `translate(${center.x} ${center.y}) scale(${radius * (1 + swellAt(center))})`)
     })
   }
   render()
+
+  let lastFrame: number | undefined
+  const ease = (now: number) => {
+    const follow = 1 - Math.exp(-(now - (lastFrame ?? now)) / hoverTime)
+    lastFrame = now
+    const goal = pointer ? 1 : 0
+    swell.strength += (goal - swell.strength) * follow
+    if (pointer) {
+      // a fresh swell starts at the pointer rather than sliding in from where the last one was
+      if (swell.strength < 1e-3) swell.at = pointer
+      swell.at = { x: swell.at.x + (pointer.x - swell.at.x) * follow, y: swell.at.y + (pointer.y - swell.at.y) * follow }
+    }
+    render()
+    const settled = pointer
+      ? Math.hypot(pointer.x - swell.at.x, pointer.y - swell.at.y) < 1e-3 && 1 - swell.strength < 1e-3
+      : swell.strength < 1e-3
+    if (settled) lastFrame = undefined
+    else requestAnimationFrame(ease)
+  }
+  const animate = () => {
+    if (lastFrame === undefined) {
+      lastFrame = performance.now()
+      requestAnimationFrame(ease)
+    }
+  }
+
+  // the pointer in drawn units
+  const toDrawn = (e: PointerEvent): Vec => {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+    return { x: p.x, y: p.y }
+  }
+  svg.addEventListener('pointermove', (e) => {
+    pointer = toDrawn(e)
+    animate()
+  })
+  svg.addEventListener('pointerleave', () => {
+    pointer = undefined
+    animate()
+  })
 
   // Drag: pointer movement in screen pixels, converted to unit space by the drawn scale.
   let last: Vec | undefined
