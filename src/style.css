@@ -55,6 +55,16 @@
   --honeycomb-size: 40cqw;
   /* the Me section's face scan, square */
   --face-size: 30cqw;
+  /* space between the honeycomb and the head below it, and between thoughts and face */
+  --me-gap: 5cqw;
+  --head-gap: 4cqw;
+  /* the thoughts beside the face: their spacing, unlit color, and the line out to the lit
+     one (how far short of its text it stops, the jog past that, its glide time) */
+  --thought-spacing: 2cqw;
+  --thought-color: #717171;
+  --thought-gap: 0.75cqw;
+  --thought-tick: 1.5cqw;
+  --thought-glide: 300ms;
   --cube-size: 12cqw;
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
      letters themselves (baseline to the top of the capitals), not the text boxes */
@@ -432,10 +442,50 @@ body {
 
 /* the honeycomb and the face side by side, evenly spaced */
 #me {
-  display: grid;
-  grid-auto-flow: column;
+  display: flex;
+  flex-direction: column;
   justify-content: space-evenly;
   align-items: center;
+  gap: var(--me-gap);
+}
+
+/* the face with its thoughts to its left; the thought line is drawn over both */
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--head-gap);
+}
+
+.thoughts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--thought-spacing);
+  font-size: var(--text-size);
+  letter-spacing: var(--tracking);
+  color: var(--thought-color);
+  transition: color var(--thought-glide);
+}
+
+.thoughts li {
+  transition: inherit;
+}
+
+.thoughts li.thinking {
+  color: var(--line-color);
+}
+
+#thought-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
 
 /* the face scan (face.ts draws it with three.js; WebGL needs a canvas) */
@@ -559,4 +609,17 @@ body {
   text-box: trim-end cap alphabetic;
   /* shown once fit-width has sized it, so it never flashes at the wrong size */
   visibility: hidden;
+}
+
+/* registered so script reads them back resolved to px (thoughts.ts) */
+@property --thought-gap {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --thought-tick {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }

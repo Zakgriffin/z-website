@@ -8,12 +8,14 @@ import { projectStems } from './stems.ts'
 import { projects } from './projects.ts'
 import { worms } from './worms.ts'
 import { dockName } from './name-dock.ts'
+import { thoughtLine } from './thoughts.ts'
 import faceModel from './assets/face.glb?url'
 
 const layout = {
   nameWidthOfScreen: 0.4,
   stems: { retractSpeed: 1, stagger: 150 },
   face: { turns: 1, fov: 30, fill: 0.85 },
+  thoughts: { every: 2500, anchorHeight: 0.45 },
   worms: {
     every: 624,
     speed: 0.1,
@@ -51,11 +53,17 @@ const meNear = new IntersectionObserver(
     if (!entry.isIntersecting) return
     meNear.disconnect()
     const { showFace } = await import('./face.ts')
-    showFace(document.querySelector<HTMLCanvasElement>('#face')!, me, faceModel, layout.face)
+    showFace(document.querySelector<HTMLCanvasElement>('#face')!, faceModel, layout.face)
   },
   { rootMargin: '100% 0px' },
 )
 meNear.observe(me)
+thoughtLine(
+  Array.from(document.querySelectorAll<HTMLElement>('.thoughts li')),
+  document.querySelector<HTMLElement>('#face')!,
+  document.querySelector<SVGSVGElement>('#thought-line')!,
+  layout.thoughts,
+)
 const track = throughLine({
   page: document.querySelector<HTMLElement>('#page')!,
   line: document.querySelector<SVGPathElement>('#through-line .main')!,

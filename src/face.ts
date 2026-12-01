@@ -1,4 +1,4 @@
-// A 3D scan of my face, shown in the Me section and turning as the section scrolls past.
+// A 3D scan of my face, shown in the Me section and turning as it scrolls past.
 // Brought over from the old site (the zak-website repo, public/face_scan.obj), drawn the
 // same way: a white matte surface under a sky/ground light, turned about its vertical axis
 // by scrolling. The model file is that scan converted once with gltfpack
@@ -6,10 +6,12 @@
 // 29 MB down to about 0.8 MB; three.js decodes it with the meshopt decoder.
 //
 // It's drawn only when something changes (a scroll while it's in view, or a resize), not
-// every frame. `turns` is how far it turns while the section crosses the window, from
+// every frame. `turns` is how far it turns while the face crosses the window, from
 // entering at the bottom to leaving at the top; it faces forward halfway through.
 import {
   Box3,
+  ColorManagement,
+  LinearSRGBColorSpace,
   HemisphereLight,
   Mesh,
   MeshLambertMaterial,
@@ -23,16 +25,21 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 export interface FaceOptions {
-  turns: number // full turns while the section crosses the window
+  turns: number // full turns while the face crosses the window
   fov: number // camera's vertical field of view, degrees
   fill: number // share of the view the model's height takes up
 }
 
-export function showFace(canvas: HTMLCanvasElement, section: HTMLElement, url: string, options: FaceOptions): void {
+export function showFace(canvas: HTMLCanvasElement, url: string, options: FaceOptions): void {
+  // Lit the way the old site's three.js (r147) lit it, which is much whiter: no color
+  // management (colors and output used as given), and the light pi times stronger, as
+  // three's old "legacy" lighting scaled it (three r155 dropped that scaling).
+  ColorManagement.enabled = false
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true })
+  renderer.outputColorSpace = LinearSRGBColorSpace
   const scene = new Scene()
   const camera = new PerspectiveCamera(options.fov, 1, 0.01, 100)
-  scene.add(new HemisphereLight(0xffffff, 0x888888))
+  scene.add(new HemisphereLight(0xffffff, 0x888888, Math.PI))
   const material = new MeshLambertMaterial({ color: 0xffffff })
 
   let model: Object3D | undefined
@@ -40,8 +47,8 @@ export function showFace(canvas: HTMLCanvasElement, section: HTMLElement, url: s
 
   const draw = () => {
     if (!model || !visible) return
-    // 0 as the section's top enters at the window's bottom, 1 as its bottom leaves the top
-    const r = section.getBoundingClientRect()
+    // 0 as the face's top enters at the window's bottom, 1 as its bottom leaves the top
+    const r = canvas.getBoundingClientRect()
     const through = (innerHeight - r.top) / (innerHeight + r.height)
     model.rotation.y = Math.PI + (through - 0.5) * options.turns * 2 * Math.PI
     renderer.render(scene, camera)
