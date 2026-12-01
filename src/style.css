@@ -57,13 +57,16 @@
   --chapter-gap: 20cqw;
 }
 
+/* The page background is on the root, not body: body is a size container (below), which
+   stops its background from passing to the root, so it would paint over the worms canvas
+   sitting behind the page. */
 html {
   scroll-behavior: smooth;
+  background: var(--page-bg);
 }
 
 body {
   margin: 0;
-  background: var(--page-bg);
   color: #eeeeee;
   font-family: var(--font), sans-serif;
 }
