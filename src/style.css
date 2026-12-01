@@ -466,7 +466,6 @@ body {
   align-items: flex-end;
   gap: var(--thought-spacing);
   font-size: var(--text-size);
-  letter-spacing: var(--tracking);
   color: var(--thought-color);
   transition: color var(--thought-glide);
 }
