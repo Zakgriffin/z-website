@@ -55,5 +55,7 @@ export async function fitWidth(el: HTMLElement, fraction: number): Promise<void>
     el.style.visibility = 'visible'
   }
 
+  // fitted now (so it's sized when this resolves), and again on every resize
+  fit()
   new ResizeObserver(fit).observe(document.documentElement)
 }

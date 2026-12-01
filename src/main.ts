@@ -43,7 +43,9 @@ const layout = {
   },
 }
 
-fitWidth(document.querySelector<HTMLElement>('#name')!, layout.nameWidthOfScreen)
+// the name is drawn in once it's been sized
+const name = document.querySelector<HTMLElement>('#name')!
+fitWidth(name, layout.nameWidthOfScreen).then(() => drawText(name, layout.textDraw))
 dockName(
   document.querySelector<HTMLElement>('#name')!,
   document.querySelector<HTMLElement>('.name-dock')!,

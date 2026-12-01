@@ -61,8 +61,16 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
 
   const style = getComputedStyle(el)
   const scale = parseFloat(style.fontSize) / glyphData.unitsPerEm
-  const color = style.color
   const upper = style.textTransform === 'uppercase'
+  // Text painted with a gradient (background clipped to the letters, like the name) rather
+  // than a color: each letter gets its own slice of that gradient, lined up with the whole,
+  // and fades in by opacity; the outlines are stroked with the same gradient across the text.
+  const gradient = style.backgroundClip === 'text' ? style.backgroundImage : undefined
+  const color = style.color
+  const ownBackground = el.style.background
+  const elBox = el.getBoundingClientRect()
+  const gradientX = parseFloat(style.backgroundPositionX) || 0
+  const gradientWidth = parseFloat(style.backgroundSize) || elBox.width
 
   const svg = document.createElementNS(SVG_NS, 'svg')
   svg.setAttribute('aria-hidden', 'true')
@@ -71,6 +79,38 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   if (style.position === 'static') el.style.position = 'relative'
   el.append(svg)
   const origin = svg.getBoundingClientRect()
+  let stroke = color
+  if (gradient) {
+    // the same gradient, in the svg's coordinates, from the stops of the element's own
+    const stops = gradient.match(/rgba?\([^)]*\)/g) ?? [color]
+    const id = `text-draw-${Math.random().toString(36).slice(2)}`
+    const defs = document.createElementNS(SVG_NS, 'defs')
+    const lg = document.createElementNS(SVG_NS, 'linearGradient')
+    lg.id = id
+    lg.setAttribute('gradientUnits', 'userSpaceOnUse')
+    const x1 = elBox.left - origin.left + gradientX
+    lg.setAttribute('x1', String(x1))
+    lg.setAttribute('x2', String(x1 + gradientWidth))
+    lg.setAttribute('y1', '0')
+    lg.setAttribute('y2', '0')
+    stops.forEach((c, i) => {
+      const stop = document.createElementNS(SVG_NS, 'stop')
+      stop.setAttribute('offset', String(stops.length > 1 ? i / (stops.length - 1) : 0))
+      stop.setAttribute('stop-color', c)
+      lg.append(stop)
+    })
+    defs.append(lg)
+    svg.append(defs)
+    stroke = `url(#${id})`
+    // the letters carry the gradient themselves while they draw
+    el.style.background = 'none'
+    letters.forEach(({ span }) => {
+      const offset = span.getBoundingClientRect().left - elBox.left
+      span.style.background = `${gradient} ${gradientX - offset}px 0 / ${gradientWidth}px 100% no-repeat`
+      span.style.backgroundClip = 'text'
+      span.style.opacity = '0'
+    })
+  }
 
   // Where the baseline sits below the top of a character's box (the same on every line, one
   // font size): a zero-size inline block sits on the baseline. Put after the last letter so
@@ -105,7 +145,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       const p = document.createElementNS(SVG_NS, 'path')
       p.setAttribute('d', d)
       p.setAttribute('fill', 'none')
-      p.setAttribute('stroke', color)
+      p.setAttribute('stroke', stroke)
       p.setAttribute('stroke-width', String(options.strokeWidth / scale))
       p.setAttribute('stroke-linejoin', 'round')
       group.append(p)
@@ -118,18 +158,15 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       )
     }
     // the real letter fades in as its outline fades out
-    animations.push(
-      letter.span.animate(
-        [{ color: 'transparent' }, { color }],
-        timing(start + options.trace, options.fill, 'ease-out'),
-      ),
-    )
+    const appear = gradient ? [{ opacity: 0 }, { opacity: 1 }] : [{ color: 'transparent' }, { color }]
+    animations.push(letter.span.animate(appear, timing(start + options.trace, options.fill, 'ease-out')))
   })
 
   await Promise.all(animations.map((a) => a.finished))
   // unwrap: each span back to plain text, joined up with its neighbours
   for (const { span } of letters) span.replaceWith(span.textContent ?? '')
   el.normalize()
+  el.style.background = ownBackground
   svg.remove()
   el.style.position = ownPosition
 }

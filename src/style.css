@@ -236,9 +236,11 @@ body {
   scroll-margin-top: var(--nav-height);
 }
 
-/* text that draws itself in (text-draw.ts): hidden until its letters start drawing */
+/* text that draws itself in (text-draw.ts): hidden until its letters start drawing (its
+   color, or the gradient of text painted with one) */
 .draw-in {
-  color: transparent;
+  color: transparent !important;
+  background: none !important;
 }
 
 .line {
