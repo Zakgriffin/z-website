@@ -46,7 +46,7 @@
   /* at rest the stems bob, a wave running left to right, to show they can be clicked: one
      bob (up and back down) takes --stem-bob-time, each stem --stem-bob-lag behind the one
      on its left; its circle's middle rises and sinks by half its radius */
-  --stem-bob-time: 2.4s;
+  --stem-bob-time: 3.6s;
   --stem-bob-lag: 200ms;
   /* once opened: the hanging stack's distance below the nav and the space between its
      stems; a project's inset from its corner (the through-line and the nav's bottom edge,
