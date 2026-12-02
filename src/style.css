@@ -43,11 +43,10 @@
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
-  /* at rest the stems bob, a wave running left to right, to show they can be clicked: one
-     bob (up and back down) takes --stem-bob-time, each stem --stem-bob-lag behind the one
-     on its left; its circle's middle rises and sinks by half its radius */
+  /* at rest the stems bob, to show they can be clicked, each from when it's back up (a
+     ripple leftward, stems.ts): one bob (up, down, back) takes --stem-bob-time; its circle's
+     middle rises and sinks by half its radius */
   --stem-bob-time: 3.6s;
-  --stem-bob-lag: 200ms;
   /* once opened: the hanging stack's distance below the nav and the space between its
      stems; a project's inset from its corner (the through-line and the nav's bottom edge,
      the same both ways), its width, its title size, and how long it takes to fade in */
@@ -752,23 +751,29 @@ body {
   height: calc(var(--stem-height) + var(--bob));
   background: var(--line-color);
   transition: height var(--stem-pop-time) ease-out;
-  /* the bob: half of one each way, back and forth; each stem (--i, stems.ts) later than the
-     one on its left, all started well back so they're already going */
-  animation: stem-bob calc(var(--stem-bob-time) / 2) ease-in-out infinite alternate;
-  animation-delay: calc(var(--i, 0) * var(--stem-bob-lag) - 100 * var(--stem-bob-time));
 }
 
-/* still while they open, close and are open (and before they're drawn in) */
-#projects:is(.moving, .open, .undrawn) .stem-line {
-  animation: none;
+/* bobbing from rest: up, back, down, back (easing out to each turn, in from it) */
+.stem.bobbing .stem-line {
+  animation: stem-bob var(--stem-bob-time) infinite;
 }
 
 @keyframes stem-bob {
-  from {
-    --bob: calc(-1 * var(--stem-circle) / 4);
+  0%,
+  50% {
+    --bob: 0px;
+    animation-timing-function: ease-out;
   }
-  to {
+  25% {
     --bob: calc(var(--stem-circle) / 4);
+    animation-timing-function: ease-in;
+  }
+  75% {
+    --bob: calc(-1 * var(--stem-circle) / 4);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    --bob: 0px;
   }
 }
 

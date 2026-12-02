@@ -47,15 +47,29 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
 
   const stemEls = projects.map((project, i) => {
     const button = el('button', 'stem', { type: 'button' })
-    // its place from the left, for the bob's wave (CSS)
-    button.style.setProperty('--i', String(i))
     const label = el('span', 'stem-label', {}, project.name)
     const line = el('span', 'stem-line')
     button.append(label, line)
     button.addEventListener('click', () => open(i))
     stems.append(button)
-    return { label, line }
+    return { button, label, line }
   })
+
+  // At rest the stems bob (CSS, .bobbing), each from the moment it's back up: played
+  // backward, the opening brings stem i up `i * stagger` before the end (its head set off
+  // that long after the first), so the rightmost first, a ripple leftward. Its own part of
+  // the timeline is over then (what's left holds it at rest, as it is without), so it comes
+  // off and the stem starts bobbing from rest.
+  const bobAsTheyArrive = (playing: Animation[]) => {
+    const total = Number(playing[0]?.effect?.getComputedTiming().endTime ?? 0)
+    stemEls.forEach(({ button, label, line }, i) => {
+      setTimeout(() => {
+        for (const a of playing) if (a.effect instanceof KeyframeEffect && [label, line].includes(a.effect.target as HTMLElement)) a.cancel()
+        button.classList.add('bobbing')
+      }, total - i * options.stagger)
+    })
+  }
+  const stopBobbing = () => stemEls.forEach(({ button }) => button.classList.remove('bobbing'))
 
   // the stack rides a zero-height holder at the top of the section: pinned to the window
   // while the stems move, sticky below the nav once open
@@ -103,6 +117,7 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
   const open = async (clicked: number) => {
     if (state !== 'stems') return
     state = 'moving'
+    stopBobbing()
     chapter.classList.add('moving')
     for (const p of projectEls) p.hang.classList.toggle('selected', p === projectEls[clicked])
     animations = reel()
@@ -140,7 +155,9 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
       a.finish()
       a.reverse()
     }
-    await Promise.all(animations.map((a) => a.finished))
+    bobAsTheyArrive(animations)
+    // (a stem's own animations come off early as it starts bobbing, ending in a rejection)
+    await Promise.all(animations.map((a) => a.finished.catch(() => {})))
     for (const a of animations) a.cancel()
     animations = []
     state = 'stems'
@@ -277,7 +294,9 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
       a.finish()
       a.reverse()
     }
-    await Promise.all(animations.map((a) => a.finished))
+    bobAsTheyArrive(animations)
+    // (a stem's own animations come off early as it starts bobbing, ending in a rejection)
+    await Promise.all(animations.map((a) => a.finished.catch(() => {})))
     for (const a of animations) a.cancel()
     animations = []
     state = 'stems'
