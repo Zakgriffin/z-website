@@ -43,6 +43,11 @@
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
+  /* at rest the stems bob, a wave running left to right, to show they can be clicked: one
+     bob (up and back down) takes --stem-bob-time, each stem --stem-bob-lag behind the one
+     on its left; its circle's middle rises and sinks by half its radius */
+  --stem-bob-time: 2.4s;
+  --stem-bob-lag: 200ms;
   /* once opened: the hanging stack's distance below the nav and the space between its
      stems; a project's inset from its corner (the through-line and the nav's bottom edge,
      the same both ways), its width, its title size, and how long it takes to fade in */
@@ -744,9 +749,33 @@ body {
 .stem-line {
   position: relative;
   width: var(--line-width);
-  height: var(--stem-height);
+  height: calc(var(--stem-height) + var(--bob));
   background: var(--line-color);
   transition: height var(--stem-pop-time) ease-out;
+  /* the bob: half of one each way, back and forth; each stem (--i, stems.ts) later than the
+     one on its left, all started well back so they're already going */
+  animation: stem-bob calc(var(--stem-bob-time) / 2) ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * var(--stem-bob-lag) - 100 * var(--stem-bob-time));
+}
+
+/* still while they open, close and are open (and before they're drawn in) */
+#projects:is(.moving, .open, .undrawn) .stem-line {
+  animation: none;
+}
+
+@keyframes stem-bob {
+  from {
+    --bob: calc(-1 * var(--stem-circle) / 4);
+  }
+  to {
+    --bob: calc(var(--stem-circle) / 4);
+  }
+}
+
+@property --bob {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
 
 .stem:hover .stem-line,

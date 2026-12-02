@@ -47,6 +47,8 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
 
   const stemEls = projects.map((project, i) => {
     const button = el('button', 'stem', { type: 'button' })
+    // its place from the left, for the bob's wave (CSS)
+    button.style.setProperty('--i', String(i))
     const label = el('span', 'stem-label', {}, project.name)
     const line = el('span', 'stem-line')
     button.append(label, line)
