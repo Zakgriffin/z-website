@@ -96,7 +96,11 @@ export function projectStems(
       const p = { x: e.clientX, y: e.clientY }
       const l = line.getBoundingClientRect()
       const t = label.getBoundingClientRect()
-      const circle = { x: l.left + l.width / 2, y: l.top }
+      // the circle as high as it can be (raised, at the top of its bob): its button is
+      // sized to hold it there (CSS), so it's that box's top less its radius. The line
+      // rises as it's hovered, so the spread must reach that high, not just where it is.
+      const radius = parseFloat(getComputedStyle(line, '::before').width) / 2
+      const circle = { x: l.left + l.width / 2, y: button.getBoundingClientRect().top + radius }
       const to = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y)
       const reach = Math.max(
         to({ x: circle.x, y: l.bottom }),
