@@ -56,12 +56,14 @@
   /* each chapter's name, vertical in the left gutter: its size and color */
   --chapter-label-size: calc(2 * var(--nav-text-size));
   --chapter-label-color: var(--line-color);
-  /* the Me section's honeycomb width */
-  --honeycomb-size: 40cqw;
-  /* the Me section's face scan, square */
+  /* the Me section's honeycomb height (it's stretched sideways to fill the width its row
+     leaves it) */
+  --honeycomb-height: 36cqw;
+  /* the Me section's face scan, square: until measured; main.ts sets it on #me to span from
+     under the Me nav item's tick to the right margin */
   --face-size: 30cqw;
-  /* share of the face's square the head's height fills (face.ts frames it so); the rest is
-     empty, half above it */
+  /* share of the face's square the head's height fills facing forward (face.ts frames it
+     so); the rest is room, half above it, half below */
   --face-fill: 0.85;
   /* Work > Experience: each job hangs off the through-line on a tick. Tick lengths (they
      cycle short, long, short, medium down the list, as in the mockup), the gap from a tick
@@ -183,9 +185,11 @@ body {
   margin-right: calc(-1 * var(--tracking));
 }
 
-/* (the chapter labels light up the same way, with their nav item's --along) */
+/* (the chapter labels light up the same way, with their nav item's --along; a lit
+   highlight in a paragraph too, its highlights spread along the gradient, main.ts) */
 #top-nav a.active,
-.chapter-label.active span {
+.chapter-label.active span,
+.highlight.lit {
   color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
 }
 
@@ -910,41 +914,109 @@ body {
   display: inline-block;
 }
 
-/* a paragraph about me, above the face: body text. Its part spaces things by the header's
-   space; the paragraph sits closer to the face below it, --about-gap from the head */
+/* Who am I's column, left of the thoughts and face, taking the width they leave; a margin's
+   worth of space in from the through-line (the part's left edge). It spans the model's
+   height, not its canvas's (the canvas's room above and below the model, from --face-fill,
+   is its padding): its header at the top, level with the top of the head, set left; the
+   paragraph about me at the bottom, level with the bottom of the model */
+.about-column {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  margin-left: var(--page-margin);
+  padding-block: calc(var(--face-size) * (1 - var(--face-fill)) / 2);
+}
+
+.about-column > .part-header {
+  align-self: flex-start;
+  text-align: left;
+  margin-right: 0;
+}
+
 .about {
-  margin: 0 0 calc(var(--about-gap) - var(--part-header-space));
+  margin: auto 0 0;
   max-width: var(--about-width);
-  font-size: var(--text-size);
+  font-size: var(--about-size);
+  text-align: justify;
   line-height: 1.4;
 }
 
-/* the face with its thoughts to its left; the thought line is drawn over both. The empty
-   parts of the face's square above and below the head are taken out of the layout, so the
-   space around it is measured from the head itself */
+/* What I Do's row: the honeycomb, taking the width left, and the words right of it, as
+   wide as the paragraph about me (measured: --about-measured, main.ts) and set as it is */
+.skills {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--head-gap);
+}
+
+/* (its header at the top, level with the top of the honeycomb, set right, as headers are;
+   the words centered below it) */
+.skills-column {
+  flex: none;
+  width: var(--about-measured, var(--about-width));
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+
+.skills-intro {
+  margin: auto 0;
+  font-size: var(--about-size);
+  line-height: 1.4;
+  text-align: justify;
+}
+
+/* the face with its thoughts to its left, and the paragraph about me left of those, across
+   the part's width; the thought line is drawn over them. The space around it is measured
+   from the face's canvas (whatever the model does inside it, it can't draw past that) */
 .head {
+  align-self: stretch;
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--head-gap);
-  margin-block: calc(-1 * var(--face-size) * (1 - var(--face-fill)) / 2);
 }
 
+/* The thoughts' window, --shown lines tall (thoughts.ts): the thoughts are stacked in one
+   grid cell, so it's as wide as the widest, right-aligned, and each is moved down to its
+   slot (--slot lines from the top). Those outside the window are faded out. */
 .thoughts {
+  --row: calc(1lh + var(--thought-spacing));
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--thought-spacing);
-  font-size: var(--text-size);
+  display: grid;
+  justify-items: end;
+  align-items: start;
+  height: calc(var(--shown) * var(--row) - var(--thought-spacing));
+  font-size: var(--thought-size);
   color: var(--dim-color);
+}
+
+.highlight {
   transition: color var(--thought-glide);
 }
 
 .thoughts li {
-  transition: inherit;
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  translate: 0 calc(var(--slot) * var(--row));
+  opacity: 0;
+  transition:
+    translate var(--thought-glide) ease-in-out,
+    opacity var(--thought-glide) ease-in-out,
+    color var(--thought-glide);
+}
+
+.thoughts li.shown {
+  opacity: 1;
+}
+
+/* round from the top to the bottom, out of sight: no animating that */
+.thoughts li.jumping {
+  transition: none;
 }
 
 .thoughts li.thinking {
@@ -964,11 +1036,19 @@ body {
 #face {
   width: var(--face-size);
   aspect-ratio: 1;
+  /* dragged sideways to spin it (face.ts); upward and downward drags still scroll on touch */
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+#face:active {
+  cursor: grabbing;
 }
 
 #honeycomb {
-  width: var(--honeycomb-size);
-  height: auto;
+  height: var(--honeycomb-height);
+  flex: 1;
+  min-width: 0;
   /* a hexagon about to vanish at the edge can reach a hair past the frame */
   overflow: visible;
   cursor: grab;
@@ -1102,13 +1182,8 @@ body {
 }
 
 /* registered so script reads them back resolved to px (thoughts.ts) */
-@property --thought-gap {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
 
-@property --thought-tick {
+@property --thought-gap {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;

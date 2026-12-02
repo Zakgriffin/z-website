@@ -125,9 +125,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
       return
     }
     const target = active.getBoundingClientRect()
-    // the link's box includes the letter spacing after its last letter; center on the letters
-    const spacing = parseFloat(getComputedStyle(active).letterSpacing) || 0
-    const linkX = target.left + (target.width - spacing) / 2
+    const linkX = tickX(active)
 
     const now = performance.now()
     if (shown && shown.link !== active) {
@@ -269,6 +267,14 @@ const willScroll = (section: HTMLElement): boolean => {
   const max = document.documentElement.scrollHeight - innerHeight
   const target = Math.min(max, Math.max(0, scrollY + section.getBoundingClientRect().top - margin))
   return Math.abs(target - scrollY) >= 1 / devicePixelRatio
+}
+
+// Where a nav link's tick drops (the x of its letters' middle, in the window): the link's
+// box includes the letter spacing after its last letter, so that's left out.
+export const tickX = (link: HTMLElement): number => {
+  const box = link.getBoundingClientRect()
+  const spacing = parseFloat(getComputedStyle(link).letterSpacing) || 0
+  return box.left + (box.width - spacing) / 2
 }
 
 // The last link whose section's top has reached the nav's bottom edge. Scrolling to a

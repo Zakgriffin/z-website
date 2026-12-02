@@ -1,7 +1,7 @@
 import './style.css'
 import { fitWidth } from './fit-width.ts'
 import { drawCube } from './cube.ts'
-import { throughLine } from './through-line.ts'
+import { throughLine, tickX } from './through-line.ts'
 import { drawHoneycomb } from './honeycomb.ts'
 import { software, hardware } from './skills.ts'
 import { projectStems } from './stems.ts'
@@ -19,12 +19,15 @@ import faceModel from './assets/face-clean.glb?url'
 const layout = {
   nameWidthOfScreen: 0.4,
   stems: { retractSpeed: 1, stagger: 150 },
-  face: { turns: 1, fov: 30, bounds: false, forehead: 0.7 },
-  thoughts: { every: 2500 },
+  face: { turns: 1, dragTurns: 0.5, maxSpeed: 0.1, slowdownTime: 400, fov: 30, bounds: false, forehead: 0.7 },
+  thoughts: { every: 2500, shown: 5 },
   // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
   textDraw: { total: 2000, trace: 700, fill: 300, strokeWidth: 1 },
   // ms a bracketed header's brackets take to slide apart before its word draws in
   bracketSlide: 500,
+  // how many times faster the parts' bracketed headers draw in than other text (their
+  // draw and their brackets' slide)
+  headerSpeed: 2,
   worms: {
     every: 624,
     speed: 0.1,
@@ -62,19 +65,52 @@ drawText(document.querySelector<HTMLElement>('#tagline')!, layout.textDraw)
 // nav items along the name's gradient, first to last (the chapter labels copy theirs)
 const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
 navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
+// highlighted text in a paragraph, likewise: its highlights evenly along the gradient
+document.querySelectorAll('p').forEach((p) => {
+  const highlights = p.querySelectorAll<HTMLElement>('.highlight')
+  highlights.forEach((h, i) => h.style.setProperty('--along', `${i / Math.max(1, highlights.length - 1)}`))
+})
 chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
   Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
-// The thought line, which starts at the face's forehead once the face is drawn.
+// The thought line, which starts at the face's forehead once the face is drawn. Each step
+// of the thoughts lights the next highlight in the paragraph beside them, one at a time.
+const aboutHighlights = Array.from(document.querySelectorAll<HTMLElement>('.about .highlight'))
+let litHighlight = 0
+aboutHighlights[litHighlight]?.classList.add('lit')
 const thoughts = thoughtLine(
-  Array.from(document.querySelectorAll<HTMLElement>('.thoughts li')),
+  document.querySelector<HTMLElement>('.thoughts')!,
   document.querySelector<HTMLElement>('#face')!,
   document.querySelector<SVGSVGElement>('#thought-line')!,
   layout.thoughts,
+  () => {
+    if (!aboutHighlights.length) return
+    aboutHighlights[litHighlight].classList.remove('lit')
+    litHighlight = (litHighlight + 1) % aboutHighlights.length
+    aboutHighlights[litHighlight].classList.add('lit')
+  },
 )
+// The face spans from under the Me nav item's tick to the right margin (the head's right
+// edge, where the face sits): --face-size, measured whenever anything resizes.
+{
+  const me = document.querySelector<HTMLElement>('#top-nav a[href="#me"]')!
+  const head = document.querySelector<HTMLElement>('.head')!
+  const section = document.querySelector<HTMLElement>('#me')!
+  const size = () => section.style.setProperty('--face-size', `${head.getBoundingClientRect().right - tickX(me)}px`)
+  new ResizeObserver(size).observe(document.documentElement)
+  document.fonts.ready.then(size)
+}
+// The words beside the honeycomb are as wide as the paragraph about me, which takes
+// whatever width the thoughts and face leave it: measured as it changes (--about-measured,
+// on #me).
+{
+  const about = document.querySelector<HTMLElement>('.about')!
+  const section = document.querySelector<HTMLElement>('#me')!
+  new ResizeObserver(() => section.style.setProperty('--about-measured', `${about.getBoundingClientRect().width}px`)).observe(about)
+}
 // The face (and three.js, which draws it) loads only once the Me section is nearly in view.
 const me = document.querySelector<HTMLElement>('#me')!
 const meNear = new IntersectionObserver(

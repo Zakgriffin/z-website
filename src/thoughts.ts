@@ -1,84 +1,92 @@
-// Thoughts beside the face: a column of short lines, one at a time "thought" (lit in the
-// line color, the rest dim), with a line running from inside the head out to it. Every
-// `every` ms the next one is thought and the line glides over to it.
+// Thoughts beside the face: a column of short lines scrolling up through a window `shown`
+// lines tall, one line every `every` ms. A line fades out as it leaves the top and in as it
+// comes in at the bottom; past the last, the first comes round again. The middle line of
+// the window is "thought" (lit in the line color, the rest dim), and a line runs from
+// inside the head out to it.
+//
+// The window's lines are slots 0..shown-1, top down; a thought's slot is CSS's to place
+// (--slot, in lines) and to fade (shown or not), so script only counts. Slots run from -1
+// (just left the top) to count-2 (waiting below), round and round: each step every thought
+// moves up one, and the one that left the top last step jumps (unseen) to the bottom.
+// Each step is passed on to `onStep`.
 //
 // The line starts at a point on the forehead, which face.ts finds on the model and projects
 // onto its canvas each time it draws (`pointAt`); until then there's no line. It runs left
-// to a jog `--thought-tick` past the thoughts' right edge, along to the thought's height,
-// and back in to `--thought-gap` short of it. Glide time is --thought-glide (CSS). It only
-// cycles while in view. The two lengths are registered (@property) so they read back in px.
+// to a jog at the canvas's left edge (in line with the Me nav item's tick, which sizes the
+// face), along to the window's middle (the thought's line), and back in to `--thought-gap`
+// short of it. It only scrolls while in view. The lengths it reads are registered
+// (@property) so they read back in px.
 export interface ThoughtOptions {
-  every: number // ms each thought is held
+  every: number // ms between scrolling up a line
+  shown: number // lines in view at once (odd, so one is in the middle)
 }
 
 // Where on the face the line starts: shares of its width and height from its top-left.
 export type FacePoint = { x: number; y: number }
 
 export function thoughtLine(
-  thoughts: HTMLElement[],
+  list: HTMLElement,
   face: HTMLElement,
   svg: SVGSVGElement,
   options: ThoughtOptions,
+  onStep?: () => void,
 ): { pointAt: (point: FacePoint) => void } {
+  const thoughts = Array.from(list.children) as HTMLElement[]
   const path = svg.querySelector('path')!
+  const middle = Math.floor(options.shown / 2)
+  list.style.setProperty('--shown', String(options.shown))
   let point: FacePoint | undefined
-  let active = 0
-  let y: number | undefined // the line's height at the thought end, as last drawn
-  let glide: { from: number; start: number } | undefined
-  let frame: number | undefined
 
-  const draw = (now: number) => {
-    frame = undefined
+  const draw = () => {
+    if (!point) return
     const box = svg.getBoundingClientRect()
     const s = getComputedStyle(svg)
     const f = face.getBoundingClientRect()
-    if (!point) return
+    const l = list.getBoundingClientRect()
     const anchor = { x: f.left + f.width * point.x - box.left, y: f.top + f.height * point.y - box.top }
-    const right = Math.max(...thoughts.map((t) => t.getBoundingClientRect().right)) - box.left
-    const end = right + parseFloat(s.getPropertyValue('--thought-gap'))
-    const jog = end + parseFloat(s.getPropertyValue('--thought-tick'))
-    const t = thoughts[active].getBoundingClientRect()
-    const to = t.top + t.height / 2 - box.top
-    let along = 1
-    if (glide) {
-      along = Math.min(1, Math.max(0, now - glide.start) / cssTime(svg, '--thought-glide'))
-      y = glide.from + (to - glide.from) * easeInOut(along)
-      if (along === 1) glide = undefined
-    } else y = to
+    const end = l.right - box.left + parseFloat(s.getPropertyValue('--thought-gap'))
+    const jog = f.left - box.left
+    // the window's middle line is the middle of the window (it's an odd number of lines)
+    const y = l.top + l.height / 2 - box.top
     path.setAttribute('d', `M ${anchor.x} ${anchor.y} H ${jog} V ${y} H ${end}`)
-    if (along < 1) frame = requestAnimationFrame(draw)
-  }
-  const redraw = () => {
-    if (frame === undefined) frame = requestAnimationFrame(draw)
   }
 
-  const think = (i: number) => {
-    thoughts[active].classList.remove('thinking')
-    active = i
-    thoughts[active].classList.add('thinking')
-    if (y !== undefined) glide = { from: y, start: performance.now() }
-    redraw()
+  // each thought's slot: in order from the top of the window, the last just gone above it
+  const slots = thoughts.map((_, i) => ((i + 1) % thoughts.length) - 1)
+  const place = () => {
+    thoughts.forEach((t, i) => {
+      t.style.setProperty('--slot', String(slots[i]))
+      t.classList.toggle('shown', slots[i] >= 0 && slots[i] < options.shown)
+      t.classList.toggle('thinking', slots[i] === middle)
+    })
   }
-  think(0)
+  place()
+
+  const step = () => {
+    thoughts.forEach((t, i) => {
+      slots[i]--
+      if (slots[i] < -1) {
+        // round to the bottom, out of sight, at once
+        slots[i] = thoughts.length - 2
+        t.classList.add('jumping')
+      }
+    })
+    place()
+    onStep?.()
+    // let the jump land before moves animate again
+    requestAnimationFrame(() => requestAnimationFrame(() => thoughts.forEach((t) => t.classList.remove('jumping'))))
+  }
 
   let timer: number | undefined
   new IntersectionObserver(([entry]) => {
     clearInterval(timer)
-    if (entry.isIntersecting) timer = setInterval(() => think((active + 1) % thoughts.length), options.every)
+    if (entry.isIntersecting) timer = setInterval(step, options.every)
   }).observe(svg)
-  new ResizeObserver(redraw).observe(document.documentElement)
+  new ResizeObserver(draw).observe(document.documentElement)
   return {
     pointAt: (p) => {
       point = p
-      redraw()
+      draw()
     },
   }
-}
-
-const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
-
-// A CSS time custom property (e.g. "300ms" or "0.3s") in milliseconds.
-const cssTime = (el: Element, name: string): number => {
-  const value = getComputedStyle(el).getPropertyValue(name).trim()
-  return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
 }
