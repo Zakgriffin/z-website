@@ -45,8 +45,9 @@
   --stem-pop-time: 150ms;
   /* at rest the stems bob, to show they can be clicked, each from when it's back up (a
      ripple leftward, stems.ts): one bob (up, down, back) takes --stem-bob-time; its circle's
-     middle rises and sinks by half its radius */
+     middle rises and sinks --stem-bob (half its radius) */
   --stem-bob-time: 3.6s;
+  --stem-bob: calc(var(--stem-circle) / 4);
   /* once opened: the hanging stack's distance below the nav and the space between its
      stems; a project's inset from its corner (the through-line and the nav's bottom edge,
      the same both ways), its width, its title size, and how long it takes to fade in */
@@ -401,7 +402,7 @@ body {
 }
 
 #projects > .part-header {
-  margin-bottom: calc(var(--part-header-space) - var(--stem-pop));
+  margin-bottom: calc(var(--part-header-space) - var(--stem-pop) - var(--stem-bob));
 }
 
 #projects.expanded .stems {
@@ -719,8 +720,9 @@ body {
 }
 
 /* a stem: its name (reading upward) beside its line, the whole thing one button. The
-   button is a fixed box around the stem at its tallest, circle included, so the hover area
-   doesn't move as the stem rises (no flicker at its top edge). */
+   button is a fixed box around the stem at its tallest (raised, at the top of its bob),
+   circle included, so the hover area doesn't move as the stem rises (no flicker at its top
+   edge). */
 .stem {
   all: unset;
   display: flex;
@@ -728,7 +730,7 @@ body {
   gap: var(--stem-label-gap);
   cursor: pointer;
   justify-self: end;
-  height: calc(var(--stem-height) + var(--stem-pop) + var(--stem-circle) / 2);
+  height: calc(var(--stem-height) + var(--stem-pop) + var(--stem-bob) + var(--stem-circle) / 2);
   /* room for the circle's right half... */
   padding-right: calc(var(--stem-circle) / 2 - var(--line-width) / 2);
   /* ...and the line still centered on the column edge, as the through-line is on its edge */
@@ -745,12 +747,16 @@ body {
   letter-spacing: var(--tracking);
 }
 
+/* Its height: the stem's, plus where it is in its bob, plus how far it's raised by hover.
+   The raise eases in and out on its own (--lift) and the bob carries on under it, so
+   lowering it lands wherever the bob has got to. */
 .stem-line {
+  --lift: 0px;
   position: relative;
   width: var(--line-width);
-  height: calc(var(--stem-height) + var(--bob));
+  height: calc(var(--stem-height) + var(--bob) + var(--lift));
   background: var(--line-color);
-  transition: height var(--stem-pop-time) ease-out;
+  transition: --lift var(--stem-pop-time) ease-out;
 }
 
 /* bobbing from rest: up, back, down, back (easing out to each turn, in from it) */
@@ -765,11 +771,11 @@ body {
     animation-timing-function: ease-out;
   }
   25% {
-    --bob: calc(var(--stem-circle) / 4);
+    --bob: var(--stem-bob);
     animation-timing-function: ease-in;
   }
   75% {
-    --bob: calc(-1 * var(--stem-circle) / 4);
+    --bob: calc(-1 * var(--stem-bob));
     animation-timing-function: ease-in;
   }
   100% {
@@ -783,9 +789,15 @@ body {
   initial-value: 0px;
 }
 
+@property --lift {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .stem:hover .stem-line,
 .stem:focus-visible .stem-line {
-  height: calc(var(--stem-height) + var(--stem-pop));
+  --lift: var(--stem-pop);
 }
 
 /* the open circle on top of the line, centered on the line's end */
