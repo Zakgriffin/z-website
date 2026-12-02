@@ -33,10 +33,10 @@ const layout = {
     turns: [3, 8] as [number, number],
   },
   honeycomb: {
-    rings: 4,
+    rings: 3,
     falloff: 2,
     gap: 0.12,
-    contentFit: 0.8,
+    contentFit: 1,
     hoverBoost: 0.12,
     hoverReach: 1.5,
     hoverTime: 80,
@@ -44,6 +44,8 @@ const layout = {
     driftSpeed: 0.15,
     maxSpeed: 1,
     slowdownTime: 400,
+    showcaseEvery: 2000,
+    showcaseCount: 6,
   },
 }
 

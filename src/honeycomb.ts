@@ -2,39 +2,48 @@
 // a hexagon leaving one side shrinks away and grows back in on the opposite side.
 //
 // Wrapping: a hexagon-shaped patch of a hex grid tiles the plane with copies of itself.
-// Each hexagon is drawn at whichever copy of its dragged position is closest to the center;
-// the region where that holds is a hexagon (the wrap edge), and crossing its edge is where
-// a hexagon swaps to the opposite side.
+// The patch is stretched sideways to fill the SVG's box (more cells on each end of every
+// row, as many as fit), a hexagon with longer top and bottom edges, and still tiles. The
+// wrap edge is a hexagon that tiles the same way, its edges' middles halfway to the six
+// neighboring copies; each hexagon is drawn at whichever copy of its dragged position lies
+// inside it, and crossing its edge is where a hexagon swaps to the opposite side.
 //
-// Size: with t = how far out a point is toward the wrap edge (0 center, 1 on the edge),
-// size = 1 - t^falloff. It reaches 0 on the edge, so a hexagon has vanished by the time it
+// Size: with t = how far out a point is toward the fade edge (0 center, 1 on the edge),
+// size = 1 - t^falloff. The fade edge has the patch's own shape (sides sloped as the grid's
+// are), as large as fits inside the wrap edge, so a hexagon has vanished by the time it
 // swaps sides. Positions are pulled in to match, so neighbors keep the same share of gap
 // between them wherever they are: distance out is the sum of the sizes along the way.
 //
 // The honeycomb glides with momentum. It starts moving along one of the grid's directions
 // (`driftAngle`, degrees clockwise from rightward, at `driftSpeed` cells a second);
-// dragging holds it, and letting go flings it on at the pointer's speed and direction over
-// its last moment of movement (FLING_WINDOW), which it then keeps, except that a fling
-// faster than `maxSpeed` eases back down to it (most of the way over `slowdownTime`). Let
-// go of a still pointer and it stays put. It only animates while on screen.
+// dragging holds it, and letting go flings it on at the pointer's speed and direction
+// (fling.ts), which it then keeps, except that a fling faster than `maxSpeed` eases back
+// down to it (most of the way over `slowdownTime`). Let go of a still pointer and it stays
+// put. It only animates while on screen.
 //
 // Hovering swells the hexagons near the pointer a little (`hoverBoost` at the pointer,
 // fading to nothing `hoverReach` cells away), easing in and out over about `hoverTime`.
 //
-// Items fill the hexagons ring by ring from the center: each shows its logo, or its
-// label as text, sized to fit inside the hexagon. Hexagons past the last item stay plain.
+// Items fill the hexagons outward from the center (by t): each shows its label as text,
+// and its logo (if it has one) in its place on hover, sized to fit inside the hexagon.
+// Past the last item they start over from the first, so every hexagon has one.
+// `showcaseCount` hexagons with logos (anywhere, whatever their size) show them as if
+// hovered; every `showcaseEvery` ms one changes: the one shown longest gives way to
+// another picked at random.
+import { dragToFling, slowToMax } from './fling.ts'
+
 const SVG_NS = 'http://www.w3.org/2000/svg'
-// how far back (ms) the pointer's movement counts toward a fling's speed and direction
-const FLING_WINDOW = 80
 const SQRT3 = Math.sqrt(3)
+// the font size (px) labels are laid out at before being scaled to fit their hexagon
+const LABEL_LAYOUT_SIZE = 100
 
 type Vec = { x: number; y: number }
 
 export interface HoneycombOptions {
-  rings: number // rings of hexagons around the center one
+  rings: number // rings of hexagons around the center one (top to middle row)
   falloff: number // how sharply size drops toward the edge (2: gently from the middle)
   gap: number // share of each hexagon's size left as space around it
-  contentFit: number // share of the hexagon's inner circle an icon or label fills
+  contentFit: number // share of the largest square in the hexagon an icon or label fills
   hoverBoost: number // extra size right under the pointer (0.1 = 10% larger)
   hoverReach: number // how many cells away the swell fades to nothing
   hoverTime: number // ms for the swell to (mostly) follow the pointer in, out and around
@@ -42,6 +51,8 @@ export interface HoneycombOptions {
   driftSpeed: number // starting speed, cells per second
   maxSpeed: number // cells per second a fling settles back down to
   slowdownTime: number // ms for a too-fast fling to slow (most of the way) to maxSpeed
+  showcaseEvery: number // ms between one showcased hexagon changing and the next
+  showcaseCount: number // how many are showcased at once (they change one at a time, staggered)
 }
 
 export interface HoneycombItem {
@@ -62,54 +73,30 @@ const axial = (q: number, r: number): Vec => ({ x: SQRT3 * (q + r / 2), y: 1.5 *
 export function drawHoneycomb(
   svg: SVGSVGElement,
   items: HoneycombItem[],
-  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime, driftAngle, driftSpeed, maxSpeed, slowdownTime }: HoneycombOptions,
+  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime, driftAngle, driftSpeed, maxSpeed, slowdownTime, showcaseEvery, showcaseCount }: HoneycombOptions,
 ): void {
-  const cells: (Vec & { ring: number; angle: number })[] = []
-  for (let q = -rings; q <= rings; q++) {
-    for (let r = -rings; r <= rings; r++) {
-      const ring = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
-      if (ring > rings) continue
-      const p = axial(q, r)
-      cells.push({ ...p, ring, angle: Math.atan2(p.y, p.x) })
-    }
-  }
-  cells.sort((a, b) => a.ring - b.ring || a.angle - b.angle)
-
-  // The patch repeats along these two steps (and their sums and differences).
-  const stepA = axial(2 * rings + 1, -rings)
-  const stepB = axial(rings, rings + 1) // stepA turned 60°
-  const wrap = (p: Vec): Vec => nearestCopy(p, stepA, stepB)
-  // the nearest copies all around, in turn; the wrap edge runs halfway to each
-  const around = [stepA, stepB, minus(stepB, stepA), scale(stepA, -1), scale(stepB, -1), minus(stepA, stepB)]
-  const out = (p: Vec): number => Math.max(...around.map((v) => dot(p, v) / (dot(v, v) / 2)))
-
   // size along a line out from the center, and its integral (how far out it is drawn),
   // both in steps of t (the line's length to the wrap edge)
   const size = (t: number) => Math.max(0, 1 - t ** falloff)
   const placed = (t: number) => Math.min(t, 1) - Math.min(t, 1) ** (falloff + 1) / (falloff + 1)
 
-  // where a hexagon at grid position p is drawn: its center, and its scale (corner radius)
-  const placement = (p: Vec): { center: Vec; radius: number } => {
-    const t = out(p)
-    return { center: scale(p, t === 0 ? 0 : placed(t) / t), radius: size(t) * (1 - gap) }
-  }
-
   // Each cell is drawn at unit size (corners 1 from its center) and moved and scaled as a
-  // whole, its content with it. Content sits in a square inside the hexagon's inner circle.
+  // whole, its content with it. Content sits in a square: at contentFit 1, the largest
+  // that fits in the hexagon (its side corners touch the slanted edges: s/2 = 1 - s/(2 sqrt 3)).
   const unitHexagon = Array.from({ length: 6 }, (_, c) => {
     const a = -Math.PI / 2 + (c * Math.PI) / 3
     return `${Math.cos(a)},${Math.sin(a)}`
   }).join(' ')
-  const contentSide = contentFit * Math.SQRT2 * (SQRT3 / 2)
-  const labels: SVGTextElement[] = []
+  const contentSide = (contentFit * 2 * SQRT3) / (SQRT3 + 1)
 
-  const groups = cells.map((_, i) => {
+  const cellGroup = (i: number, labels: SVGTextElement[]) => {
     const group = document.createElementNS(SVG_NS, 'g')
     const hexagon = document.createElementNS(SVG_NS, 'polygon')
     hexagon.setAttribute('points', unitHexagon)
     group.append(hexagon)
 
-    const item = items[i]
+    // past the last item, the items start over, so no hexagon is left empty
+    const item = items[i % items.length]
     if (item) {
       const title = document.createElementNS(SVG_NS, 'title')
       title.textContent = item.name
@@ -122,6 +109,8 @@ export function drawHoneycomb(
       //   icon.setAttribute('transform', `scale(${k}) translate(${-ICON_BOX / 2} ${-ICON_BOX / 2})`)
       //   group.append(icon)
       // } else
+      // every item shows its label; one with a logo has it too, shown in the label's place
+      // on hover (CSS)
       if (item.logo) {
         const image = document.createElementNS(SVG_NS, 'image')
         image.setAttribute('href', item.logo)
@@ -131,36 +120,92 @@ export function drawHoneycomb(
         image.setAttribute('height', `${contentSide}`)
         if (item.whiten) image.classList.add('whiten')
         group.append(image)
-      } else {
-        const text = document.createElementNS(SVG_NS, 'text')
-        text.textContent = item.label ?? item.name
-        labels.push(text)
-        group.append(text)
+        group.classList.add('has-logo')
       }
+      const text = document.createElementNS(SVG_NS, 'text')
+      text.textContent = item.label ?? item.name
+      labels.push(text)
+      group.append(text)
     }
     return group
-  })
-  svg.replaceChildren(...groups)
+  }
 
-  // A label is as large as fits the content square: its width measured at size 1 (once the
-  // font is in), capped so a short one is no taller than the square.
-  document.fonts.ready.then(() => {
-    for (const text of labels) {
-      text.style.fontSize = '1px'
-      const width = text.getComputedTextLength() || 1
-      text.style.fontSize = `${Math.min(contentSide / width, contentSide / 2)}px`
+  // The honeycomb as stretched now: its patch, its cells (outward from the center) and
+  // their drawings. Built for the stretch that fills the box (see `fill` below), and built
+  // again when a resize changes that.
+  let patch = makePatch(rings, 0)
+  let cells: (Vec & { t: number })[] = []
+  let groups: SVGGElement[] = []
+  // The showcased hexagons, longest shown first; one more, picked at random from the rest.
+  let showcased: SVGGElement[] = []
+  const showcaseOne = () => {
+    const pool = groups.filter((g) => g.classList.contains('has-logo') && !showcased.includes(g))
+    const next = pool[Math.floor(Math.random() * pool.length)]
+    if (!next) return
+    next.classList.add('showcased')
+    showcased.push(next)
+  }
+
+  const build = (stretch: number) => {
+    patch = makePatch(rings, stretch)
+    cells = patch.grid
+      .map((p) => ({ ...p, t: patch.out(p), angle: Math.atan2(p.y, p.x) }))
+      .sort((a, b) => a.t - b.t || a.angle - b.angle)
+    const labels: SVGTextElement[] = []
+    groups = cells.map((_, i) => cellGroup(i, labels))
+    svg.replaceChildren(...groups)
+    // the showcase starts full (and starts over with the new hexagons)
+    showcased = []
+    for (let n = 0; n < showcaseCount; n++) showcaseOne()
+
+    // A label is as large as fits the content square: its width measured (once the font is
+    // in), capped so a short one is no taller than the square. It's laid out at a normal
+    // font size and scaled down: cells are a unit or so across, and laid out at the
+    // fraction of a pixel that would be, Chrome rounds the text's metrics to whole units,
+    // which put labels up to half a cell off center.
+    document.fonts.ready.then(() => {
+      for (const text of labels) {
+        text.style.fontSize = `${LABEL_LAYOUT_SIZE}px`
+        const width = text.getComputedTextLength() || 1
+        const k = Math.min(contentSide / width, contentSide / 2 / LABEL_LAYOUT_SIZE)
+        text.setAttribute('transform', `scale(${k})`)
+      }
+    })
+
+    // the frame is where the wrap edge is drawn (everything stays inside it), and stays put
+    // while dragging
+    const { left, top, width, height } = frameOf(patch, placed(1))
+    svg.setAttribute('viewBox', `${left} ${top} ${width} ${height}`)
+    // against the box's right edge (beside its words); what width is left over is on the left
+    svg.setAttribute('preserveAspectRatio', 'xMaxYMid meet')
+  }
+
+  // The stretch that fills the box: CSS sets its height and width (what its row leaves
+  // it), and the honeycomb is the widest that fits them at that height, against the right.
+  // (Stretching adds whole cells, so it fills the width to within a cell or two.)
+  let stretch: number | undefined
+  const fill = () => {
+    const box = svg.getBoundingClientRect()
+    if (!box.width || !box.height) return
+    const fits = (s: number) => {
+      const { width, height } = frameOf(makePatch(rings, s), 1)
+      return width / height <= box.width / box.height
     }
-  })
+    let wanted = 0
+    while (fits(wanted + 1)) wanted++
+    if (wanted !== stretch) {
+      stretch = wanted
+      build(stretch)
+      render()
+    }
+  }
 
-  // the frame is where the wrap edge is drawn (everything stays inside it), and stays put
-  // while dragging; the edge's corners lie a third of the way to each pair of copies
-  const frame = around.map((v, i) => scale(sum(v, around[(i + 1) % around.length]), placed(1) / 3))
-  const xs = frame.map((p) => p.x)
-  const ys = frame.map((p) => p.y)
-  const left = Math.min(...xs)
-  const top = Math.min(...ys)
-  const width = Math.max(...xs) - left
-  svg.setAttribute('viewBox', `${left} ${top} ${width} ${Math.max(...ys) - top}`)
+  // where a hexagon at grid position p is drawn: its center, and its scale (corner radius)
+  const placement = (p: Vec): { center: Vec; radius: number } => {
+    const t = patch.out(p)
+    return { center: scale(p, t === 0 ? 0 : placed(t) / t), radius: size(t) * (1 - gap) }
+  }
+  const wrap = (p: Vec): Vec => copyInside(p, patch.stepA, patch.stepB, patch.wrapOut)
 
   // The swell: where it is centered and how strong it is now, easing toward the pointer
   // (or toward 0 strength once the pointer leaves). Distances in drawn units.
@@ -179,29 +224,35 @@ export function drawHoneycomb(
       groups[i].setAttribute('transform', `translate(${center.x} ${center.y}) scale(${radius * (1 + swellAt(center))})`)
     })
   }
-  render()
+  fill()
+  new ResizeObserver(fill).observe(svg)
 
   // momentum, in drawn units per ms
   const driftRadians = (driftAngle * Math.PI) / 180
   let velocity = scale({ x: Math.cos(driftRadians), y: Math.sin(driftRadians) }, (driftSpeed * SQRT3) / 1000)
-  // while dragging: the pointer's recent positions (screen pixels) and when, for the fling
-  let dragging: { x: number; y: number; t: number }[] | undefined
 
-  // One loop moves everything: the glide, and the swell easing after the pointer.
+  // One loop moves everything: the glide, the swell easing after the pointer, and the
+  // showcase.
   let lastFrame: number | undefined
+  let showcaseClock = 0
   const tick = (now: number) => {
     if (lastFrame === undefined) return
     // (a frame's timestamp can be a touch earlier than when the loop was started)
     const dt = Math.max(0, now - lastFrame)
     lastFrame = now
-    if (!dragging) {
+    if (!drag.held()) {
       const speed = Math.hypot(velocity.x, velocity.y)
-      const max = (maxSpeed * SQRT3) / 1000
-      if (speed > max) {
-        const eased = max + (speed - max) * Math.exp(-dt / slowdownTime)
-        velocity = scale(velocity, eased / speed)
-      }
+      if (speed > 0) velocity = scale(velocity, slowToMax(speed, (maxSpeed * SQRT3) / 1000, dt, slowdownTime) / speed)
       offset = wrap(sum(offset, scale(velocity, dt)))
+    }
+
+    // the showcase: every showcaseEvery ms, the hexagon showcased longest gives way to one
+    // picked at random from the rest
+    showcaseClock += dt
+    if (showcaseClock >= showcaseEvery) {
+      showcaseClock = 0
+      if (showcased.length >= showcaseCount) showcased.shift()?.classList.remove('showcased')
+      showcaseOne()
     }
 
     const follow = 1 - Math.exp(-dt / hoverTime)
@@ -234,35 +285,101 @@ export function drawHoneycomb(
   })
 
   // Drag: pointer movement in screen pixels, converted to drawn units by the drawn scale.
-  const perPixel = () => width / svg.getBoundingClientRect().width
-  svg.addEventListener('pointerdown', (e) => {
-    dragging = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]
-    svg.setPointerCapture(e.pointerId)
+  const perPixel = () => 1 / svg.getScreenCTM()!.a
+  const drag = dragToFling(svg, {
+    move: (dx, dy) => {
+      offset = wrap(sum(offset, scale({ x: dx, y: dy }, perPixel())))
+    },
+    release: (v) => {
+      velocity = scale(v, perPixel())
+    },
   })
-  svg.addEventListener('pointermove', (e) => {
-    if (!dragging) return
-    const now = { x: e.clientX, y: e.clientY, t: e.timeStamp }
-    offset = wrap(sum(offset, scale(minus(now, dragging[dragging.length - 1]), perPixel())))
-    dragging = [...dragging.filter((p) => now.t - p.t <= FLING_WINDOW), now]
-  })
-  const release = (e: PointerEvent) => {
-    if (!dragging) return
-    const recent = dragging.filter((p) => e.timeStamp - p.t <= FLING_WINDOW)
-    const first = recent[0]
-    const last = recent[recent.length - 1]
-    velocity =
-      recent.length > 1 && last.t > first.t
-        ? scale(minus(last, first), perPixel() / (last.t - first.t))
-        : { x: 0, y: 0 }
-    dragging = undefined
-  }
-  svg.addEventListener('pointerup', release)
-  svg.addEventListener('pointercancel', release)
 }
 
-// The copy of p (p plus whole steps of a and b) closest to the origin. Rounding the step
-// counts lands next to it; the true nearest is among that copy and its neighbors.
-const nearestCopy = (p: Vec, a: Vec, b: Vec): Vec => {
+// The patch: rows -rings..rings, each `stretch` longer at both ends than a regular
+// hexagon's (in axial terms, |r| <= rings and |q|, |q + r| <= rings + stretch).
+function makePatch(rings: number, stretch: number) {
+  const across = rings + stretch
+  const grid: Vec[] = []
+  for (let r = -rings; r <= rings; r++) {
+    for (let q = -across - rings; q <= across + rings; q++) {
+      if (Math.abs(q) <= across && Math.abs(q + r) <= across) grid.push(axial(q, r))
+    }
+  }
+
+  // The patch repeats along these two steps (and their sums and differences): sideways
+  // and down a little, and up. (Found by searching small patches for the steps whose
+  // copies cover every cell exactly once; with no stretch, the six neighbors are evenly
+  // spaced.)
+  const stepA = axial(rings + 2 * stretch + 1, rings)
+  const stepB = axial(rings, -(2 * rings + 1))
+  // The fade edge, where hexagons reach size 0: the patch's own shape (horizontal top and
+  // bottom, sides sloped as the grid's are, left and right alike), `grow` past the outer
+  // cells' centers.
+  const halfTop = ((rings + 2 * stretch) * SQRT3) / 2
+  const fadeEdgeAt = (grow: number) => {
+    const h = 1.5 * rings + grow
+    const top = halfTop + grow / SQRT3
+    const middle = top + h / SQRT3
+    return [{ x: -top, y: -h }, { x: top, y: -h }, { x: middle, y: 0 }, { x: top, y: h }, { x: -top, y: h }, { x: -middle, y: 0 }]
+  }
+
+  // The wrap edge: a hexagon that tiles as the patch does, which it does if each edge's
+  // middle lies halfway to a neighboring copy (top: stepB; upper right: stepA + stepB; lower
+  // right: stepA; the rest opposite). That fixes the corners up to one free one: going
+  // round, each corner is its edge's step less the corner before. The fade edge's shape
+  // can't tile (rows sit half a cell apart, so it would have to lean), so the free corner
+  // is put where the wrap edge comes nearest to the fade edge half a row past the outer
+  // cells (each corner wants it somewhere; the average of those).
+  const want = fadeEdgeAt(0.75)
+  const first = scale(sum(sum(want[0], minus(stepB, want[1])), minus(want[2], stepA)), 1 / 3)
+  const second = minus(stepB, first)
+  const third = sum(stepA, first)
+  const wrapEdge = [first, second, third, scale(first, -1), scale(second, -1), scale(third, -1)]
+  const wrapOut = gauge(wrapEdge)
+
+  // The fade edge grows as far as fits inside the wrap edge (found by halving; through the
+  // outer cells' centers it's well inside), so a hexagon shrinks away at it and crosses
+  // the sliver between the two unseen before it wraps.
+  let fits = 0
+  let fails = 0.75
+  while (fails - fits > 1e-4) {
+    const grow = (fits + fails) / 2
+    if (fadeEdgeAt(grow).every((c) => wrapOut(c) <= 1)) fits = grow
+    else fails = grow
+  }
+  const corners = fadeEdgeAt(fits)
+  // t: how far out p is, as a share of the way to the fade edge in its direction
+  const out = gauge(corners)
+  return { grid, stepA, stepB, wrapOut, corners, out }
+}
+
+// How far out p is, as a share of the way to a convex polygon round the origin in p's
+// direction: the largest over its edges of p's reach along the edge's normal, against the
+// edge's own.
+function gauge(corners: Vec[]): (p: Vec) => number {
+  const edges = corners.map((c, i) => {
+    const along = minus(c, corners[(i + corners.length - 1) % corners.length])
+    const normal = { x: along.y, y: -along.x }
+    return { normal, reach: dot(c, normal) }
+  })
+  return (p) => Math.max(...edges.map((e) => dot(p, e.normal) / e.reach))
+}
+
+// The box round a patch's fade edge (nothing shows past it), drawn `k` times its grid
+// size (the hexagons pulled in toward the center draw it smaller than the grid).
+function frameOf(patch: { corners: Vec[] }, k: number) {
+  const xs = patch.corners.map((c) => c.x * k)
+  const ys = patch.corners.map((c) => c.y * k)
+  const left = Math.min(...xs)
+  const top = Math.min(...ys)
+  return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }
+}
+
+// The copy of p (p plus whole steps of a and b) that `out` (the wrap edge's) puts nearest
+// the center: the one inside the wrap edge. Rounding the step counts lands next to it (the wrap edge
+// reaches under 3/4 of a step either way), so it's that copy or a neighbor.
+const copyInside = (p: Vec, a: Vec, b: Vec, out: (p: Vec) => number): Vec => {
   const det = a.x * b.y - a.y * b.x
   const i0 = Math.round((p.x * b.y - p.y * b.x) / det)
   const j0 = Math.round((a.x * p.y - a.y * p.x) / det)
@@ -271,7 +388,7 @@ const nearestCopy = (p: Vec, a: Vec, b: Vec): Vec => {
   for (let i = i0 - 1; i <= i0 + 1; i++) {
     for (let j = j0 - 1; j <= j0 + 1; j++) {
       const c = { x: p.x - i * a.x - j * b.x, y: p.y - i * a.y - j * b.y }
-      const distance = Math.hypot(c.x, c.y)
+      const distance = out(c)
       if (distance < bestDistance) {
         best = c
         bestDistance = distance

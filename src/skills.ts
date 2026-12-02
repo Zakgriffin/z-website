@@ -71,8 +71,8 @@ export const software: Skill[] = [
 export const hardware: Skill[] = [
   { name: 'Xilinx Zynq SoCs', logo: xilinx, logoOf: 'Xilinx', whiten: true },
   { name: 'Altera Arria SoCs', logo: altera, logoOf: 'Altera', whiten: true },
-  { name: 'STM microcontrollers', logo: st },
-  { name: 'ESP32 microcontrollers', logo: espressif, logoOf: 'Espressif', whiten: true },
+  { name: 'STM microcontrollers', label: 'STM', logo: st },
+  { name: 'ESP32 microcontrollers', label: 'ESP32', logo: espressif, logoOf: 'Espressif', whiten: true },
   { name: 'GPS receivers', label: 'GPS' },
   { name: 'PLLs', label: 'PLL' },
   { name: 'IMUs', label: 'IMU' },

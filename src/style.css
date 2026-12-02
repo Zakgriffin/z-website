@@ -899,13 +899,31 @@ body {
    hexagon is scaled), hollow; icons and labels in the line's color */
 #honeycomb polygon {
   fill: none;
-  stroke: var(--line-color);
+  /* the one gray, faded */
+  stroke: color-mix(in srgb, var(--dim-color) 30%, transparent);
   stroke-width: var(--line-width);
   vector-effect: non-scaling-stroke;
 }
 
 #honeycomb text {
   fill: var(--line-color);
+}
+
+/* Each hexagon shows its label; hovered, one with a logo shows that instead. The whole
+   hexagon takes the hover, not just its outline and label. */
+#honeycomb polygon {
+  pointer-events: all;
+}
+
+#honeycomb image,
+#honeycomb text {
+  transition: opacity var(--view-fade);
+}
+
+/* (and one picked every so often shows its logo as if hovered, honeycomb.ts) */
+#honeycomb g:not(:hover, .showcased) image,
+#honeycomb g.has-logo:is(:hover, .showcased) text {
+  opacity: 0;
 }
 
 /* a logo too dark for the page, drawn as a white silhouette */
