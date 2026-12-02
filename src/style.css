@@ -1188,3 +1188,33 @@ body {
   inherits: true;
   initial-value: 0px;
 }
+
+
+/* DEBUG (temporary): faint fills on each section and part, to see where they sit. The
+   fills are see-through, so a part shows a little lighter than its section; neighboring
+   parts alternate in tint. Shown, with the outlines below, while the page has the class
+   debug (the space bar toggles it, main.ts) */
+.debug #home,
+.debug .chapter {
+  background: rgb(255 255 255 / 0.015);
+}
+
+.debug .me-part:nth-child(odd),
+.debug .work-part:nth-child(odd) {
+  background: rgb(255 255 255 / 0.02);
+}
+
+.debug .me-part:nth-child(even),
+.debug .work-part:nth-child(even) {
+  background: rgb(120 160 255 / 0.025);
+}
+
+/* DEBUG (temporary): faint boxes round the head's parts and the skills row's, to check
+   alignments */
+.debug .head,
+.debug .head > *,
+.debug .thoughts li,
+.debug .skills,
+.debug .skills > * {
+  outline: 1px solid rgb(255 255 255 / 0.25);
+}

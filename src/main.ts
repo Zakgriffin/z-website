@@ -170,3 +170,11 @@ worms(document.querySelector<SVGSVGElement>('#worms')!, layout.worms)
 document.fonts.ready.then(() =>
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('loading'))),
 )
+
+// DEBUG (temporary): the space bar toggles faint fills on the sections and parts, and
+// outlines round the head's parts (CSS, .debug), instead of scrolling the page; off at first
+addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || e.repeat) return
+  e.preventDefault()
+  document.documentElement.classList.toggle('debug')
+})
