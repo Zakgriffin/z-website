@@ -735,9 +735,14 @@ body {
   padding-right: calc(var(--stem-circle) / 2 - var(--line-width) / 2);
   /* ...and the line still centered on the column edge, as the through-line is on its edge */
   margin-right: calc(-1 * var(--stem-circle) / 2);
+  /* where it is in its bob, and how far hover raises it, for its line and name (below) */
+  --lift: 0px;
+  transition: --lift var(--stem-pop-time) ease-out;
 }
 
+/* the name rides up and down with the top of its line */
 .stem-label {
+  translate: 0 calc(-1 * (var(--bob) + var(--lift)));
   writing-mode: vertical-rl;
   rotate: 180deg;
   /* a character's width clear of the branch (1ch is in the label's own font) */
@@ -751,16 +756,14 @@ body {
    The raise eases in and out on its own (--lift) and the bob carries on under it, so
    lowering it lands wherever the bob has got to. */
 .stem-line {
-  --lift: 0px;
   position: relative;
   width: var(--line-width);
   height: calc(var(--stem-height) + var(--bob) + var(--lift));
   background: var(--line-color);
-  transition: --lift var(--stem-pop-time) ease-out;
 }
 
 /* bobbing from rest: up, back, down, back (easing out to each turn, in from it) */
-.stem.bobbing .stem-line {
+.stem.bobbing {
   animation: stem-bob var(--stem-bob-time) infinite;
 }
 
@@ -785,18 +788,18 @@ body {
 
 @property --bob {
   syntax: '<length>';
-  inherits: false;
+  inherits: true;
   initial-value: 0px;
 }
 
 @property --lift {
   syntax: '<length>';
-  inherits: false;
+  inherits: true;
   initial-value: 0px;
 }
 
-.stem:hover .stem-line,
-.stem:focus-visible .stem-line {
+.stem:hover,
+.stem:focus-visible {
   --lift: var(--stem-pop);
 }
 
