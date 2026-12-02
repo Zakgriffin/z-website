@@ -5,19 +5,22 @@ import eoptic from './assets/experience/eoptic.svg'
 import safran from './assets/experience/safran.svg'
 import lightriver from './assets/experience/lightriver.svg'
 import rit from './assets/experience/rit.svg'
+import { drawColorOnHover, type DrawOptions } from './text-draw.ts'
 
 export interface Job {
   org: string
   role: string
   when: string
   description: string
+  url: string // the organization's website, which its name and logo link to
   logo?: string // URL of the organization's logo, shown right of its name (sources in assets/experience/SOURCES.md)
-  color?: string // the flat color the logo is drawn in: the brand's (sources in SOURCES.md)
+  color?: string // the brand's color (sources in SOURCES.md): the name and logo flood with it on hover
 }
 
 export const jobs: Job[] = [
   {
     org: 'RIT Research Student',
+    url: 'https://www.rit.edu',
     logo: rit,
     color: '#f76902',
     role: 'Under Dr. Amlan Ganguly',
@@ -27,6 +30,7 @@ export const jobs: Job[] = [
   },
   {
     org: 'LightRiver Software',
+    url: 'https://lightriver.com',
     logo: lightriver,
     color: '#0a85ff',
     role: 'Associate Software Developer',
@@ -36,6 +40,7 @@ export const jobs: Job[] = [
   },
   {
     org: 'Safran Federal Systems',
+    url: 'https://www.safranfederalsystems.com',
     logo: safran,
     color: '#5cb9e9',
     role: 'Electrical/Software Engineering Coop',
@@ -45,6 +50,7 @@ export const jobs: Job[] = [
   },
   {
     org: 'Eoptic Inc.',
+    url: 'https://www.eoptic.com',
     logo: eoptic,
     color: '#0491f5',
     role: 'Computer Engineering Coop',
@@ -54,6 +60,7 @@ export const jobs: Job[] = [
   },
   {
     org: 'Teaching Assistant',
+    url: 'https://www.rit.edu',
     logo: rit,
     color: '#f76902',
     role: 'Under Dr. Roy Melton',
@@ -70,16 +77,30 @@ export function listJobs(
   container: HTMLElement,
   list: Job[],
   whenDrawnTo: (el: Element, then: () => void) => void,
+  hoverDraw: DrawOptions, // how a name draws its color in on hover
 ): void {
+  // a logo floods with its color in the same time a name draws its color in, whatever
+  // either's size: one look
+  container.style.setProperty('--job-reveal-time', `${hoverDraw.total}ms`)
   for (const job of list) {
     const el = document.createElement('article')
     el.className = 'job undrawn'
+    if (job.color) el.style.setProperty('--job-color', job.color)
     // the tick off the through-line, with the dates sitting on it
     const tick = document.createElement('div')
     tick.className = 'job-tick'
     tick.textContent = job.when
+    // the name and the logo link to the organization's site, in a new tab
+    const link = (el: HTMLAnchorElement) => {
+      el.href = job.url
+      el.target = '_blank'
+      el.rel = 'noopener'
+      return el
+    }
     const org = document.createElement('h4')
-    org.textContent = job.org
+    const name = link(document.createElement('a'))
+    name.textContent = job.org
+    org.append(name)
     const meta = document.createElement('p')
     meta.className = 'job-meta'
     meta.textContent = job.role
@@ -88,12 +109,12 @@ export function listJobs(
     description.textContent = job.description
     el.append(tick, org, meta, description)
     if (job.logo) {
-      // The logo in one flat color: a box of that color, cut to the logo's shape (CSS mask).
+      // The logo in one flat color (CSS): a box of that color, cut to the logo's shape (mask).
       // An invisible copy of the logo inside gives the box the logo's size and proportions.
-      const logo = document.createElement('span')
+      const logo = link(document.createElement('a'))
       logo.className = 'job-logo'
+      logo.setAttribute('aria-label', job.org)
       logo.style.setProperty('--logo', `url("${job.logo}")`)
-      if (job.color) logo.style.setProperty('--logo-color', job.color)
       const sizer = document.createElement('img')
       sizer.src = job.logo
       sizer.alt = ''
@@ -102,5 +123,31 @@ export function listJobs(
     }
     container.append(el)
     whenDrawnTo(org, () => el.classList.remove('undrawn'))
+
+    // Hovering the name draws the brand's color in over it as text draws in (text-draw.ts:
+    // outlines traced in the color, then the letters taking it), spreading out from where
+    // the pointer came in; leaving stops that and CSS fades the name back.
+    if (job.color) {
+      const color = job.color
+      drawColorOnHover(name, name, () => color, hoverDraw)
+    }
+
+    // Hovering the logo floods it with the brand's color in a diamond from where the
+    // pointer came in (and drains it back to where it leaves): CSS grows the diamond; this
+    // puts its middle there and says how big it gets (to its farthest corner, which for a
+    // diamond is the farthest going across plus the farthest going up or down).
+    for (const part of [el.querySelector<HTMLElement>('.job-logo')]) {
+      if (!part) continue
+      const from = (e: PointerEvent) => {
+        const box = part.getBoundingClientRect()
+        const x = e.clientX - box.left
+        const y = e.clientY - box.top
+        part.style.setProperty('--reveal-x', `${x}px`)
+        part.style.setProperty('--reveal-y', `${y}px`)
+        part.style.setProperty('--reveal-reach', `${Math.max(x, box.width - x) + Math.max(y, box.height - y)}px`)
+      }
+      part.addEventListener('pointerenter', from)
+      part.addEventListener('pointerleave', from)
+    }
   }
 }

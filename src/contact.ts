@@ -10,6 +10,7 @@ import phone from './assets/contact/phone.svg?raw'
 import email from './assets/contact/email.svg?raw'
 import github from './assets/contact/github.svg?raw'
 import linkedin from './assets/contact/linkedin.svg?raw'
+import { drawColorOnHover, type DrawOptions } from './text-draw.ts'
 
 export interface ContactWay {
   icon: string // the icon's SVG markup (inlined, so it takes the text color)
@@ -24,10 +25,14 @@ export const contactWays: ContactWay[] = [
   { icon: linkedin, label: 'linkedin.com/in/zakgriffin', href: 'https://www.linkedin.com/in/zakgriffin' },
 ]
 
+// Hovering a row draws a color in over its text and icon together, as a job's name does on
+// hover (text-draw.ts): each row's own, spread evenly along the name's gradient as the nav items'
+// are (CSS, from its --along).
 export function listContactWays(
   container: HTMLElement,
   ways: ContactWay[],
   whenDrawnTo: (el: Element, then: () => void) => void,
+  hoverDraw: DrawOptions,
 ): void {
   container.classList.add('undrawn')
   for (const way of ways) {
@@ -46,6 +51,9 @@ export function listContactWays(
     label.textContent = way.label
     link.append(label)
     container.append(link)
+    link.style.setProperty('--along', `${ways.indexOf(way) / Math.max(1, ways.length - 1)}`)
+    const icon = link.querySelector('svg')
+    drawColorOnHover(link, label, () => getComputedStyle(link).getPropertyValue('--way-color'), hoverDraw, icon ? [icon] : [])
   }
 
   const measure = () => {

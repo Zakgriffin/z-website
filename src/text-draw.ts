@@ -14,6 +14,20 @@
 // length. An element with the class "draw-in" is kept see-through by CSS until it's drawn,
 // so it never shows before its letters do. Viewers who ask for reduced motion just get the
 // text.
+//
+// Given a color (`to`), it recolors text that's already showing instead: the outlines are
+// traced in that color over the letters, and the letters fade from their color to it; the
+// text keeps it after (as its inline color). A `signal` stops it partway: the letters and
+// outlines come off at once (the text keeps the new color; the caller sets it back).
+//
+// A recolor can take line drawings along (`lines`, e.g. an icon beside the text): each is
+// one more item in the order, by its place like a letter's; its own strokes are traced over
+// it in the color, then it takes the color (its CSS color, which its strokes use).
+//
+// Given a place to start (`fromX`), the letters start in order of how far they are from it,
+// each after a delay in step with that distance, so the drawing spreads out from there both
+// ways at an even pace; the farthest still starts in time to finish within `total`.
+
 import glyphData from './assets/glyphs.json'
 
 export interface DrawOptions {
@@ -21,6 +35,10 @@ export interface DrawOptions {
   trace: number // ms for one letter's outline to draw
   fill: number // ms for a letter to fade in (and its outline out) once its outline is drawn
   strokeWidth: number // px
+  to?: string // recolor showing text to this color, rather than drawing it in
+  fromX?: number // start here (an x in the window) and spread out both ways, rather than left to right
+  signal?: AbortSignal // stop partway, putting the text back as it was
+  lines?: SVGSVGElement[] // line drawings (stroked, in currentColor) recolored along with the text
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -28,10 +46,18 @@ const glyphs: Record<string, string[]> = glyphData.glyphs
 
 export async function drawText(el: HTMLElement, options: DrawOptions): Promise<void> {
   await document.fonts.ready
+  if (options.signal?.aborted) return
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     el.classList.remove('draw-in')
+    if (options.to) el.style.color = options.to
     return
   }
+  // the letters' color before they draw (see-through, or for a recolor, their own)
+  const from = options.to ? getComputedStyle(el).color : 'transparent'
+  // A recolored text takes its new color now, under its letters (each in its own span while
+  // they draw), so it's settled by the time they're unwrapped back into it (were it set at
+  // the end, a color transition on the text would replay from the old color).
+  if (options.to) el.style.color = options.to
 
   // every non-space character in its own see-through span (spaces stay plain text)
   const letters: { ch: string; span: HTMLSpanElement }[] = []
@@ -49,7 +75,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       for (const ch of part) {
         const span = document.createElement('span')
         span.textContent = ch
-        span.style.color = 'transparent'
+        span.style.color = from
         pieces.append(span)
         letters.push({ ch, span })
       }
@@ -66,7 +92,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   // than a color: each letter gets its own slice of that gradient, lined up with the whole,
   // and fades in by opacity; the outlines are stroked with the same gradient across the text.
   const gradient = style.backgroundClip === 'text' ? style.backgroundImage : undefined
-  const color = style.color
+  const color = options.to ?? style.color
   const ownBackground = el.style.background
   const elBox = el.getBoundingClientRect()
   const gradientX = parseFloat(style.backgroundPositionX) || 0
@@ -124,7 +150,19 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   const baselineBelowTop = boxes.length ? marker.getBoundingClientRect().bottom - boxes[boxes.length - 1].top : 0
   marker.remove()
 
-  const stagger = Math.max(0, options.total - options.trace - options.fill) / Math.max(1, letters.length - 1)
+  // when each letter (and line drawing, after them) starts: evenly in turn, or in step with
+  // its distance from `fromX`
+  const lines = options.to ? (options.lines ?? []) : []
+  const items = [...boxes, ...lines.map((l) => l.getBoundingClientRect())]
+  const spread = Math.max(0, options.total - options.trace - options.fill)
+  const away = items.map((b) => (options.fromX === undefined ? 0 : Math.abs(b.left + b.width / 2 - options.fromX)))
+  const farthest = Math.max(...away, 0)
+  const startOf = (i: number) =>
+    options.fromX === undefined
+      ? (i * spread) / Math.max(1, items.length - 1)
+      : farthest > 0
+        ? (away[i] / farthest) * spread
+        : 0
   const timing = (delay: number, duration: number, easing: string): KeyframeAnimationOptions => ({
     delay,
     duration,
@@ -134,7 +172,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   const animations: Animation[] = []
   letters.forEach((letter, i) => {
     const box = boxes[i]
-    const start = i * stagger
+    const start = startOf(i)
     // the letter's outline: its contours in font units, placed on its baseline and scaled to
     // the font size; the stroke width is divided by that scale so it ends up `strokeWidth` px
     const contours = glyphs[upper ? letter.ch.toUpperCase() : letter.ch] ?? []
@@ -160,15 +198,72 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       )
     }
     // the real letter fades in as its outline fades out
-    const appear = gradient ? [{ opacity: 0 }, { opacity: 1 }] : [{ color: 'transparent' }, { color }]
+    const appear = gradient ? [{ opacity: 0 }, { opacity: 1 }] : [{ color: from }, { color }]
     animations.push(letter.span.animate(appear, timing(start + options.trace, options.fill, 'ease-out')))
   })
 
-  await Promise.all(animations.map((a) => a.finished))
+  // The line drawings: each of their strokes copied in the color and traced over them, then
+  // they take the color as the copies fade. (With a stroke that keeps its width however the
+  // drawing is scaled, dashes are measured on screen, so lengths are too.)
+  const traces: SVGElement[] = []
+  lines.forEach((art, k) => {
+    const start = startOf(letters.length + k)
+    const onScreen = art.getScreenCTM()?.a ?? 1
+    for (const shape of art.querySelectorAll<SVGGeometryElement>('path, line, circle, ellipse, rect, polyline, polygon')) {
+      if (getComputedStyle(shape).stroke === 'none') continue
+      const copy = shape.cloneNode() as SVGGeometryElement
+      copy.setAttribute('stroke', color)
+      copy.setAttribute('fill', 'none')
+      shape.after(copy)
+      traces.push(copy)
+      const length = shape.getTotalLength() * (getComputedStyle(shape).vectorEffect === 'non-scaling-stroke' ? onScreen : 1)
+      copy.style.strokeDasharray = `${length}`
+      copy.style.strokeDashoffset = `${length}`
+      animations.push(
+        copy.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], timing(start, options.trace, 'ease-in-out')),
+        copy.animate([{ strokeOpacity: 1 }, { strokeOpacity: 0 }], timing(start + options.trace, options.fill, 'ease-out')),
+      )
+    }
+    animations.push(art.animate([{ color: getComputedStyle(art).color }, { color }], timing(start + options.trace, options.fill, 'ease-out')))
+  })
+
+  const stopped = new Promise<'stopped'>((resolve) =>
+    options.signal?.addEventListener('abort', () => resolve('stopped'), { once: true }),
+  )
+  const ended = await Promise.race([Promise.all(animations.map((a) => a.finished)), stopped])
+  // finished: the line drawings keep the color as their own (inline) before their
+  // animations, which hold it till then, come off; stopped: they come off as they are
+  if (ended !== 'stopped') for (const art of lines) art.style.color = color
+  for (const a of animations) a.cancel()
+  for (const t of traces) t.remove()
   // unwrap: each span back to plain text, joined up with its neighbours
   for (const { span } of letters) span.replaceWith(span.textContent ?? '')
   el.normalize()
   el.style.background = ownBackground
   svg.remove()
   el.classList.remove('text-drawing')
+}
+
+// Hovering `target` draws `color` in over `text`, and any line drawings with it (a recolor,
+// spreading out from where the pointer came in); leaving stops that and puts their own
+// color back (CSS can fade it back: their inline colors are cleared). `color` is read when
+// the hover starts, so it can come from CSS.
+export function drawColorOnHover(
+  target: HTMLElement,
+  text: HTMLElement,
+  color: () => string,
+  options: DrawOptions,
+  lines: SVGSVGElement[] = [],
+): void {
+  let stop: AbortController | undefined
+  target.addEventListener('pointerenter', (e) => {
+    stop?.abort()
+    stop = new AbortController()
+    drawText(text, { ...options, to: color(), fromX: e.clientX, signal: stop.signal, lines })
+  })
+  target.addEventListener('pointerleave', () => {
+    stop?.abort()
+    text.style.color = ''
+    for (const art of lines) art.style.color = ''
+  })
 }

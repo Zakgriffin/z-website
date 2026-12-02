@@ -13,7 +13,7 @@
   --name-color-right: #ff9900;
   --tracking: 0.1em;
   --line-color: #ffffff;
-  /* secondary text: unlit thoughts */
+  /* the one gray: secondary text (unlit thoughts, job descriptions) and the hexagons' outlines */
   --dim-color: #9a9a9a;
   /* line widths scale with the page but are rounded up to whole pixels, so a line never
      straddles a pixel by a fraction */
@@ -428,15 +428,31 @@ body {
   width: var(--contact-icon-size);
   height: var(--contact-icon-size);
   flex: none;
-  /* appear, then (once they have) slide to their places */
+  /* appear, then (once they have) slide to their places; back from a hover color, fade back */
   transition:
     opacity var(--view-fade) var(--row-delay),
-    translate var(--contact-slide) ease-in-out calc(var(--row-delay) + var(--view-fade));
+    translate var(--contact-slide) ease-in-out calc(var(--row-delay) + var(--view-fade)),
+    color var(--view-fade);
 }
 
-/* the text fades in once its icon is in place */
+/* the text fades in once its icon is in place; back from its hover color (contact.ts), it
+   fades back */
 .contact-way span {
-  transition: opacity var(--view-fade) calc(var(--row-delay) + var(--view-fade) + var(--contact-slide));
+  transition:
+    opacity var(--view-fade) calc(var(--row-delay) + var(--view-fade) + var(--contact-slide)),
+    color var(--view-fade);
+}
+
+/* a row's hover color: its place along the name's gradient, as a nav item's (contact.ts
+   sets --along; registered as a color so script reads it back resolved) */
+.contact-way {
+  --way-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
+}
+
+@property --way-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
 }
 
 /* each row starts coming in --contact-stagger after the one above (contact.ts sets --row) */
@@ -554,6 +570,10 @@ body {
   color: transparent;
 }
 
+.job h4 a {
+  text-decoration: none;
+}
+
 .job h4 {
   margin: 0;
   font-size: var(--job-title-size);
@@ -563,8 +583,8 @@ body {
 }
 
 /* an organization's logo, on its name's line against the right margin, in one flat color
-   (its brand's, set per job, or the line color): a box of that color masked to the logo.
-   The hidden image inside sizes it */
+   (the line color): a box of that color masked to the logo. The hidden image inside sizes
+   it */
 .job-logo {
   grid-column: 3;
   grid-row: 1;
@@ -572,8 +592,56 @@ body {
   align-self: center;
   /* sized against the name's text, as it was when it sat beside it */
   font-size: var(--job-title-size);
-  background: var(--logo-color, var(--line-color));
   mask: var(--logo) center / contain no-repeat;
+}
+
+/* Hovering a job's logo (it links to its site) floods it with its brand's color
+   (--job-color, set per job) in a diamond from where the pointer came in (--reveal-x and
+   --reveal-y, in its box); the diamond grows to --reveal-reach, the distance to its farthest
+   corner (experience.ts sets them), over --job-reveal-time (the same time a name takes to
+   draw its color in, experience.ts), and shrinks back on leaving.
+   It's a layer of that color over the logo, clipped to the diamond (the logo's mask cuts
+   it to the logo too). (Its name draws its color in instead, experience.ts.) */
+.job-logo {
+  --reveal: 0px;
+  position: relative;
+  background: var(--line-color);
+}
+
+.job-logo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--job-color, var(--line-color));
+  clip-path: polygon(
+    var(--reveal-x, 0px) calc(var(--reveal-y, 0px) - var(--reveal)),
+    calc(var(--reveal-x, 0px) + var(--reveal)) var(--reveal-y, 0px),
+    var(--reveal-x, 0px) calc(var(--reveal-y, 0px) + var(--reveal)),
+    calc(var(--reveal-x, 0px) - var(--reveal)) var(--reveal-y, 0px)
+  );
+}
+
+/* (the logo fades in with the rest of its job too, .job > :not(.job-tick)) */
+.job > .job-logo {
+  transition:
+    opacity var(--view-fade) var(--tick-grow),
+    --reveal var(--job-reveal-time) ease-out;
+}
+
+.job-logo:hover {
+  --reveal: var(--reveal-reach);
+}
+
+/* a name back from its hover color fades back */
+.job h4 a {
+  color: var(--line-color);
+  transition: color var(--view-fade);
+}
+
+@property --reveal {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
 .job-logo img {
@@ -589,6 +657,7 @@ body {
 
 .job-description {
   margin: 0.6em 0 0;
+  color: var(--dim-color);
   font-size: var(--job-description-size);
   line-height: 1.4;
 }

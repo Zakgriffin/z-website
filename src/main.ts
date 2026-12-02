@@ -108,12 +108,20 @@ projectStems(
   },
   layout.stems,
 )
-listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo)
-listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo)
 // the parts' bracketed headers draw themselves in as the through-line reaches them: the
-// brackets, then they slide apart, then the word
+// brackets, then they slide apart, then the word; all of it headerSpeed times as fast
+const { total, trace, fill } = layout.textDraw
+const headerDrawing = {
+  draw: { ...layout.textDraw, total: total / layout.headerSpeed, trace: trace / layout.headerSpeed, fill: fill / layout.headerSpeed },
+  slide: layout.bracketSlide / layout.headerSpeed,
+}
+// text drawing a color in on hover (a job's name, a contact row) draws as the headers do
+// (a job's logo floods in the same total)
+const hoverDraw = headerDrawing.draw
+listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
+listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo, hoverDraw)
 for (const header of document.querySelectorAll<HTMLElement>('.part-header'))
-  track.whenDrawnTo(header, () => drawBracketed(header, { draw: layout.textDraw, slide: layout.bracketSlide }))
+  track.whenDrawnTo(header, () => drawBracketed(header, headerDrawing))
 const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!
 track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 
