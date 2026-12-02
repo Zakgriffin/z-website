@@ -100,6 +100,9 @@
      nearest content showing on each side */
   --part-header-space: 5cqw;
   --part-header-above: calc(2 * var(--part-header-space));
+  /* the space between the Me section's two parts (their headers sit inside their rows,
+     not above them) */
+  --me-parts-gap: calc(3 * var(--part-header-space));
   /* the paragraph about me left of the thoughts and face: the most it's as wide, and its
      text size */
   --about-width: 70cqw;
@@ -892,6 +895,10 @@ body {
   align-items: center;
   padding-top: var(--part-header-above);
   gap: var(--part-header-space);
+}
+
+.me-part + .me-part {
+  padding-top: var(--me-parts-gap);
 }
 
 .part-header {
