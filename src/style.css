@@ -455,13 +455,15 @@ body {
     color var(--view-fade);
 }
 
-/* a row's hover color: its place along the name's gradient, as a nav item's (contact.ts
-   sets --along; registered as a color so script reads it back resolved) */
-.contact-way {
-  --way-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
+/* A contact row's or a project stem's hover color: its place along the name's gradient
+   (--along, set by contact.ts and stems.ts), as a nav item's. Registered as a color so
+   script reads it back resolved. */
+.contact-way,
+.stem {
+  --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
 }
 
-@property --way-color {
+@property --along-color {
   syntax: '<color>';
   inherits: true;
   initial-value: transparent;
@@ -740,9 +742,11 @@ body {
   transition: --lift var(--stem-pop-time) ease-out;
 }
 
-/* the name rides up and down with the top of its line */
+/* the name rides up and down with the top of its line; back from its hover color
+   (stems.ts), it fades back */
 .stem-label {
   translate: 0 calc(-1 * (var(--bob) + var(--lift)));
+  transition: color var(--view-fade);
   writing-mode: vertical-rl;
   rotate: 180deg;
   /* a character's width clear of the branch (1ch is in the label's own font) */
@@ -759,7 +763,23 @@ body {
   position: relative;
   width: var(--line-width);
   height: calc(var(--stem-height) + var(--bob) + var(--lift));
-  background: var(--line-color);
+  /* white, but for its hover color spread --spread either side of --spread-at (from its
+     foot up, stems.ts); none to begin with */
+  --spread: 0px;
+  --spread-at: 0px;
+  background: linear-gradient(
+    to top,
+    var(--line-color) calc(var(--spread-at) - var(--spread)),
+    var(--along-color) calc(var(--spread-at) - var(--spread)),
+    var(--along-color) calc(var(--spread-at) + var(--spread)),
+    var(--line-color) calc(var(--spread-at) + var(--spread))
+  );
+}
+
+@property --spread {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
 
 /* bobbing from rest: up, back, down, back (easing out to each turn, in from it) */

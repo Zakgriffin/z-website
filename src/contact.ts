@@ -53,7 +53,7 @@ export function listContactWays(
     container.append(link)
     link.style.setProperty('--along', `${ways.indexOf(way) / Math.max(1, ways.length - 1)}`)
     const icon = link.querySelector('svg')
-    drawColorOnHover(link, label, () => getComputedStyle(link).getPropertyValue('--way-color'), hoverDraw, icon ? [icon] : [])
+    drawColorOnHover(link, label, () => getComputedStyle(link).getPropertyValue('--along-color'), hoverDraw, icon ? [icon] : [])
   }
 
   const measure = () => {

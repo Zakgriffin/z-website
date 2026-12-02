@@ -132,6 +132,16 @@ const track = throughLine({
   nav: document.querySelector<HTMLElement>('#top-nav')!,
   chapters: Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
 })
+// the parts' bracketed headers draw themselves in as the through-line reaches them: the
+// brackets, then they slide apart, then the word; all of it headerSpeed times as fast
+const { total, trace, fill } = layout.textDraw
+const headerDrawing = {
+  draw: { ...layout.textDraw, total: total / layout.headerSpeed, trace: trace / layout.headerSpeed, fill: fill / layout.headerSpeed },
+  slide: layout.bracketSlide / layout.headerSpeed,
+}
+// text drawing a color in on hover (a job's name, a contact row) draws as the headers do
+// (a job's logo floods in the same total)
+const hoverDraw = headerDrawing.draw
 projectStems(
   projects,
   {
@@ -143,17 +153,8 @@ projectStems(
     whenDrawnTo: track.whenDrawnTo,
   },
   layout.stems,
+  hoverDraw,
 )
-// the parts' bracketed headers draw themselves in as the through-line reaches them: the
-// brackets, then they slide apart, then the word; all of it headerSpeed times as fast
-const { total, trace, fill } = layout.textDraw
-const headerDrawing = {
-  draw: { ...layout.textDraw, total: total / layout.headerSpeed, trace: trace / layout.headerSpeed, fill: fill / layout.headerSpeed },
-  slide: layout.bracketSlide / layout.headerSpeed,
-}
-// text drawing a color in on hover (a job's name, a contact row) draws as the headers do
-// (a job's logo floods in the same total)
-const hoverDraw = headerDrawing.draw
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo, hoverDraw)
 for (const header of document.querySelectorAll<HTMLElement>('.part-header'))

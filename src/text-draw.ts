@@ -24,9 +24,11 @@
 // one more item in the order, by its place like a letter's; its own strokes are traced over
 // it in the color, then it takes the color (its CSS color, which its strokes use).
 //
-// Given a place to start (`fromX`), the letters start in order of how far they are from it,
-// each after a delay in step with that distance, so the drawing spreads out from there both
-// ways at an even pace; the farthest still starts in time to finish within `total`.
+// Given a place to start (`from`), the letters start in order of how far they are from it,
+// each after a delay in step with that distance, so the drawing spreads out from there at an
+// even pace; the farthest still starts in time to finish within `total`. (Or, given a
+// `reach`, a letter that far away starts last: to keep pace with something else spreading
+// from the same place.)
 
 import glyphData from './assets/glyphs.json'
 
@@ -36,7 +38,9 @@ export interface DrawOptions {
   fill: number // ms for a letter to fade in (and its outline out) once its outline is drawn
   strokeWidth: number // px
   to?: string // recolor showing text to this color, rather than drawing it in
-  fromX?: number // start here (an x in the window) and spread out both ways, rather than left to right
+  from?: { x: number; y?: number } // start here (in the window; without a y, by x alone) and spread out, rather than left to right
+  outlines?: boolean // false: no outlines traced, the letters just take the color (in their turn); for text drawn turned (outlines are laid upright)
+  reach?: number // the distance (px) from `from` the spread reaches at its end (default: the farthest item's)
   signal?: AbortSignal // stop partway, putting the text back as it was
   lines?: SVGSVGElement[] // line drawings (stroked, in currentColor) recolored along with the text
 }
@@ -151,17 +155,22 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   marker.remove()
 
   // when each letter (and line drawing, after them) starts: evenly in turn, or in step with
-  // its distance from `fromX`
+  // its distance from `from`
   const lines = options.to ? (options.lines ?? []) : []
   const items = [...boxes, ...lines.map((l) => l.getBoundingClientRect())]
   const spread = Math.max(0, options.total - options.trace - options.fill)
-  const away = items.map((b) => (options.fromX === undefined ? 0 : Math.abs(b.left + b.width / 2 - options.fromX)))
-  const farthest = Math.max(...away, 0)
+  const spreadFrom = options.from
+  const away = items.map((b) =>
+    spreadFrom === undefined
+      ? 0
+      : Math.hypot(b.left + b.width / 2 - spreadFrom.x, spreadFrom.y === undefined ? 0 : b.top + b.height / 2 - spreadFrom.y),
+  )
+  const farthest = options.reach ?? Math.max(...away, 0)
   const startOf = (i: number) =>
-    options.fromX === undefined
+    spreadFrom === undefined
       ? (i * spread) / Math.max(1, items.length - 1)
       : farthest > 0
-        ? (away[i] / farthest) * spread
+        ? (Math.min(away[i], farthest) / farthest) * spread
         : 0
   const timing = (delay: number, duration: number, easing: string): KeyframeAnimationOptions => ({
     delay,
@@ -175,7 +184,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
     const start = startOf(i)
     // the letter's outline: its contours in font units, placed on its baseline and scaled to
     // the font size; the stroke width is divided by that scale so it ends up `strokeWidth` px
-    const contours = glyphs[upper ? letter.ch.toUpperCase() : letter.ch] ?? []
+    const contours = options.outlines === false ? [] : (glyphs[upper ? letter.ch.toUpperCase() : letter.ch] ?? [])
     const group = document.createElementNS(SVG_NS, 'g')
     const x = box.left - origin.left
     const y = box.top + baselineBelowTop - origin.top
@@ -259,7 +268,7 @@ export function drawColorOnHover(
   target.addEventListener('pointerenter', (e) => {
     stop?.abort()
     stop = new AbortController()
-    drawText(text, { ...options, to: color(), fromX: e.clientX, signal: stop.signal, lines })
+    drawText(text, { ...options, to: color(), from: { x: e.clientX }, signal: stop.signal, lines })
   })
   target.addEventListener('pointerleave', () => {
     stop?.abort()

@@ -25,6 +25,7 @@
 // holding still outside its own moves, so reversing them all together plays it exactly
 // backward. Speed is in page widths per second, so it looks the same at any window size.
 import type { Project } from './projects.ts'
+import { drawText, type DrawOptions } from './text-draw.ts'
 
 export interface StemOptions {
   retractSpeed: number // page widths per second
@@ -41,7 +42,12 @@ export interface ProjectsParts {
   whenDrawnTo: (el: Element, then: () => void) => void
 }
 
-export function projectStems(projects: Project[], parts: ProjectsParts, options: StemOptions): void {
+export function projectStems(
+  projects: Project[],
+  parts: ProjectsParts,
+  options: StemOptions,
+  hoverDraw: DrawOptions, // how a stem's color spreads over it on hover
+): void {
   const { chapter, stems, list, nav, collapseLinks, whenDrawnTo } = parts
   const branch = stems.querySelector<HTMLElement>('.branch')!
 
@@ -52,6 +58,9 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     button.append(label, line)
     button.addEventListener('click', () => open(i))
     stems.append(button)
+    // its place along the name's gradient, first to last, for its hover color (CSS)
+    button.style.setProperty('--along', `${i / Math.max(1, projects.length - 1)}`)
+    inkOnHover(button, label, line)
     return { button, label, line }
   })
 
@@ -70,6 +79,58 @@ export function projectStems(projects: Project[], parts: ProjectsParts, options:
     })
   }
   const stopBobbing = () => stemEls.forEach(({ button }) => button.classList.remove('bobbing'))
+
+  // Hovering a stem spreads its color (--along-color, CSS) over it from the pointer, at
+  // an even pace, reaching its farthest point (the name's end, or the circle) as hoverDraw's
+  // spread ends: up and down its line (--spread either side of --spread-at, its height above
+  // the line's foot, CSS), its circle as the spread gets there, and its name letter by
+  // letter as it gets to each (text-draw.ts). Leaving drains it back the way it
+  // came (the line's and circle's animations played backward) and fades the name back.
+  function inkOnHover(button: HTMLElement, label: HTMLElement, line: HTMLElement) {
+    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
+    let inking: { stop: AbortController; anims: Animation[] } | undefined
+    button.addEventListener('pointerenter', (e) => {
+      inking?.stop.abort()
+      for (const a of inking?.anims ?? []) a.cancel()
+      const color = getComputedStyle(button).getPropertyValue('--along-color')
+      const p = { x: e.clientX, y: e.clientY }
+      const l = line.getBoundingClientRect()
+      const t = label.getBoundingClientRect()
+      const circle = { x: l.left + l.width / 2, y: l.top }
+      const to = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y)
+      const reach = Math.max(
+        to({ x: circle.x, y: l.bottom }),
+        to(circle),
+        ...[t.left, t.right].flatMap((x) => [t.top, t.bottom].map((y) => to({ x, y }))),
+      )
+      const along = (d: number) => (reach > 0 ? (Math.min(d, reach) / reach) * spreadTime : 0)
+      line.style.setProperty('--spread-at', `${l.bottom - p.y}px`)
+      const timing = { duration: spreadTime, easing: 'linear', fill: 'both' } as const
+      const anims = [
+        line.animate([{ '--spread': '0px' }, { '--spread': `${reach}px` }], timing),
+        line.animate([{ borderColor: 'var(--line-color)' }, { borderColor: color }], {
+          pseudoElement: '::before',
+          delay: along(to(circle)),
+          duration: hoverDraw.fill,
+          easing: 'ease-out',
+          fill: 'both',
+        }),
+      ]
+      const stop = new AbortController()
+      inking = { stop, anims }
+      // (a name reads upward, turned: outlines would be laid upright, so it just takes the
+      // color, each letter as the spread reaches it)
+      // (no trace: its letters take their turns over the same spreadTime the line does)
+      const draw = { ...hoverDraw, trace: 0, total: spreadTime + hoverDraw.fill }
+      drawText(label, { ...draw, to: color, from: p, reach, outlines: false, signal: stop.signal })
+    })
+    button.addEventListener('pointerleave', () => {
+      if (!inking) return
+      inking.stop.abort()
+      label.style.color = ''
+      for (const a of inking.anims) a.reverse()
+    })
+  }
 
   // the stack rides a zero-height holder at the top of the section: pinned to the window
   // while the stems move, sticky below the nav once open
