@@ -92,22 +92,24 @@
      one row each next row starts coming in */
   --contact-slide: 500ms;
   --contact-stagger: 150ms;
-  /* the headers over the Me section's parts ([Skills], [Who am I]): size, and space below */
-  --part-header-size: calc(2.5 * var(--text-size));
-  /* the space above and below a part's bracketed header, from its letters to the nearest
-     content showing on each side */
-  --part-header-space: 6cqw;
-  /* the paragraph about me above the face: its width, and its distance above the head */
+  /* the parts' bracketed headers ([Who am I], [What I Do], ...): size, and space below */
+  --part-header-size: calc(1.5 * var(--text-size));
+  /* the space below a part's bracketed header and above it, from its letters to the
+     nearest content showing on each side */
+  --part-header-space: 5cqw;
+  --part-header-above: calc(2 * var(--part-header-space));
+  /* the paragraph about me left of the thoughts and face: the most it's as wide, and its
+     text size */
   --about-width: 70cqw;
-  --about-gap: 2cqw;
+  --about-size: calc(0.9 * var(--text-size));
   /* space between the thoughts and the face */
   --head-gap: 4cqw;
-  /* the thoughts beside the face (unlit ones in --dim-color): their spacing, and the line
-     out to the lit one (how far short of its text it stops, the jog past that, its glide
-     time) */
-  --thought-spacing: 2cqw;
+  /* the thoughts beside the face (unlit ones in --dim-color): their spacing, how far short
+     of the lit one's text the line out to it stops, how long they take to scroll up a line,
+     and their text size */
+  --thought-size: calc(0.8 * var(--text-size));
+  --thought-spacing: 1cqw;
   --thought-gap: 0.75cqw;
-  --thought-tick: 1.5cqw;
   --thought-glide: 300ms;
   --cube-size: 12cqw;
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
@@ -375,9 +377,20 @@ body {
 /* The Projects part: its header, then the stems, the header's space above and below it.
    Once opened, the stems leave the flow (they're hidden then), so the projects follow the
    header directly. */
+/* at least a whole window tall, its header's space above included; opened, as tall as its
+   projects make it. The stems sit at the bottom of it: the room to spare goes between them
+   and the header (a column, the stems' top margin taking it up) */
 #projects {
   position: relative;
-  padding-top: var(--part-header-space);
+  box-sizing: border-box;
+  min-height: 100svh;
+  padding-top: var(--part-header-above);
+  display: flex;
+  flex-direction: column;
+}
+
+#projects > .part-header {
+  margin-bottom: calc(var(--part-header-space) - var(--stem-pop));
 }
 
 #projects.expanded .stems {
@@ -450,7 +463,7 @@ body {
 /* the Work chapter's second part, its header the same space below the stems' branch as
    above its first job */
 #experience {
-  padding-top: var(--part-header-space);
+  padding-top: var(--part-header-above);
 }
 
 .jobs {
@@ -583,9 +596,10 @@ body {
 .stems {
   /* as tall as a stem with its hover room; the branch runs along its bottom. Its top is
      the hover room above the circles, so it's raised by that much: the circles' tops (the
-     nearest content under the header) sit the header's space below it */
+     nearest content under the header) sit at least the header's space below it (the
+     header's bottom margin), and lower to sit at the bottom of the part (#projects) */
   position: relative;
-  margin-top: calc(var(--part-header-space) - var(--stem-pop));
+  margin-top: auto;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -803,15 +817,17 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: var(--part-header-space);
+  padding-top: var(--part-header-above);
   gap: var(--part-header-space);
 }
 
 .part-header {
-  /* centered across its part (in the Me section's flex column, and as a block in Work's) */
-  align-self: center;
-  text-align: center;
-  margin: 0;
+  /* against its part's right edge (in the Me section's flex column, and as a block in
+     Work's); letter spacing also adds space after the last letter, taken back so the
+     closing bracket meets the margin */
+  align-self: flex-end;
+  text-align: right;
+  margin: 0 calc(-1 * var(--tracking)) 0 0;
   /* the box is just the letters (capitals' top to baseline), so the space around it is
      measured from them */
   text-box: trim-both cap alphabetic;
