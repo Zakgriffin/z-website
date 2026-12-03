@@ -66,3 +66,33 @@ export function listContactWays(
   new ResizeObserver(measure).observe(container)
   whenDrawnTo(container, () => container.classList.remove('undrawn'))
 }
+
+// Where the message form posts to: a Formspree form's URL (formspree.io, which forwards
+// each message to my inbox). Empty, the form says it isn't set up yet.
+export const contactFormEndpoint = ''
+
+// The message form: sends what's written (the sender's email, as Formspree's reply-to, and
+// the message) without leaving the page, and says how that went.
+export function contactForm(form: HTMLFormElement, endpoint: string): void {
+  const status = form.querySelector<HTMLElement>('.contact-status')!
+  const send = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    if (!endpoint) {
+      status.textContent = 'Not set up yet: email me below'
+      return
+    }
+    send.disabled = true
+    status.textContent = 'Sending…'
+    try {
+      const sent = await fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
+      if (!sent.ok) throw new Error(String(sent.status))
+      form.reset()
+      status.textContent = 'Sent. Thanks!'
+    } catch {
+      status.textContent = "Couldn't send: email me below"
+    } finally {
+      send.disabled = false
+    }
+  })
+}

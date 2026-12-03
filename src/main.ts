@@ -13,7 +13,7 @@ import { chapterLabels } from './chapter-labels.ts'
 import { jobs, listJobs } from './experience.ts'
 import { drawText } from './text-draw.ts'
 import { drawBracketed } from './bracket-header.ts'
-import { contactWays, listContactWays } from './contact.ts'
+import { contactForm, contactFormEndpoint, contactWays, listContactWays } from './contact.ts'
 import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
@@ -159,6 +159,7 @@ projectStems(
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo, hoverDraw)
+contactForm(document.querySelector<HTMLFormElement>('#contact .contact-form')!, contactFormEndpoint)
 for (const header of document.querySelectorAll<HTMLElement>('.part-header'))
   track.whenDrawnTo(header, () => drawBracketed(header, headerDrawing))
 const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!

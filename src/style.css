@@ -119,6 +119,8 @@
   --contact-icon-size: 2.5cqw;
   --contact-icon-gap: 1.5cqw;
   --contact-spacing: 1.5cqw;
+  /* the message form above them: the space between it and them */
+  --contact-form-gap: var(--part-header-space);
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
   --contact-slide: 500ms;
@@ -437,13 +439,78 @@ body {
 /* Contact: its ways to reach me in a column, each an icon and its text. The column is
    centered in the chapter as a whole; inside it the rows line up on the left, so the icons
    stay in a line */
+/* Contact's content: the message form over the ways to reach me, as wide as those are (the
+   form's fields fill that width) and centered in the chapter */
+.contact-body {
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* The message form: its fields drawn as lines (an underline each), the send button outlined
+   as the step buttons are, with how sending went beside it. It shows once the rows below
+   have started drawing in. */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--contact-spacing);
+  margin-bottom: var(--contact-form-gap);
+  font-size: var(--text-size);
+  letter-spacing: var(--tracking);
+  transition: opacity var(--view-fade);
+}
+
+.contact-body:has(.contact-ways.undrawn) .contact-form {
+  opacity: 0;
+}
+
+.contact-form :is(input, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.4em 0;
+  border: none;
+  border-bottom: var(--line-width) solid var(--line-color);
+  background: none;
+  color: var(--line-color);
+  font: inherit;
+  letter-spacing: inherit;
+  resize: none;
+  outline: none;
+}
+
+.contact-form :is(input, textarea)::placeholder {
+  color: var(--dim-color);
+}
+
+.contact-send {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--contact-icon-gap);
+}
+
+.contact-status {
+  color: var(--dim-color);
+  font-size: var(--job-description-size);
+}
+
+.contact-send button {
+  all: unset;
+  padding: 0.3em 1em;
+  border: var(--line-width) solid var(--line-color);
+  cursor: pointer;
+}
+
+.contact-send button:disabled {
+  cursor: default;
+  color: var(--dim-color);
+  border-color: var(--dim-color);
+}
+
 .contact-ways {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--contact-spacing);
-  width: fit-content;
-  margin-inline: auto;
   /* its bottom level with the bottom of the square capping the through-line, which hangs
      half its size below the line's end (the chapter's bottom) */
   margin-bottom: calc(-0.5 * var(--stem-circle));
