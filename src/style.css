@@ -54,7 +54,7 @@
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
   /* how opaque the picked project's head's fill is */
-  --head-fill: 0.5;
+  --head-fill: 0.3;
   /* at rest the stems bob, to show they can be clicked, each from when it's back up (a
      ripple leftward, stems.ts): one bob (up, down, back) takes --stem-bob-time; its circle's
      middle rises and sinks --stem-bob (half its radius) */
