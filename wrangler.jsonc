@@ -1,0 +1,20 @@
+// Deployed to Cloudflare as one Worker: the built site (dist/) as static files, and
+// worker/index.ts answering /api/* (the contact form). `npm run deploy` builds and ships it.
+{
+  "name": "z-website",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // only /api/* reaches the Worker; every other path is a file in dist/
+    "run_worker_first": ["/api/*"]
+  },
+  // the contact form's mail: Cloudflare Email Routing, which only delivers to addresses
+  // verified in the dashboard (Email > Email Routing > Destination addresses)
+  "send_email": [{ "name": "MAIL" }],
+  "vars": { "MAIL_TO": "zakgriffin1209@gmail.com" },
+  "routes": [
+    { "pattern": "zakgriffin.com", "custom_domain": true },
+    { "pattern": "www.zakgriffin.com", "custom_domain": true }
+  ]
+}
