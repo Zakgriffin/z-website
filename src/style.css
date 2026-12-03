@@ -770,14 +770,15 @@ body {
 }
 
 /* Opened, the previous and next project's buttons: a square, outlined like the stems, with a
-   chevron (two lines at 45°) in it. They sit in the room between the tallest a head gets
-   heads down (the picked one, raised) and the projects' images, filling it but a line's
-   width clear of either; the next one over the last stem, the previous one level with it,
-   in from the through-line as far as a project's text. At either end of the strip, the
-   one that would go past it is dimmed. */
+   chevron (two lines at 45°) in it. Their bottoms are a line's width above the tallest a
+   head gets heads down (the picked one, raised); they're twice as tall as the room from
+   there to the projects' images. The next one is in the margin, right of the last stem's
+   head (a name's gap clear of it); the previous one level with it, in from the
+   through-line as far as a project's text. At either end of the strip, the one that would
+   go past it is dimmed. */
 .project-step {
   --low: calc(var(--heads-room) / 2 + var(--stem-pop) + var(--stem-circle) / 2);
-  --size: calc(var(--projects-space) - var(--low) - 2 * var(--line-width));
+  --size: calc(2 * (var(--projects-space) - var(--low) - 2 * var(--line-width)));
   all: unset;
   position: absolute;
   bottom: calc(var(--line-width) / 2 + var(--low) + var(--line-width));
@@ -798,7 +799,7 @@ body {
 }
 
 .project-step.next {
-  right: calc(-1 * var(--size) / 2);
+  left: calc(100% + var(--stem-circle) / 2 + var(--stem-label-gap));
 }
 
 .project-step svg {
