@@ -68,12 +68,12 @@ export function listContactWays(
   whenDrawnTo(container, () => container.classList.remove('undrawn'))
 }
 
-// Where the message form posts to: the site's Worker (worker/index.ts), which mails it to me.
-// Empty, the form is a mock: sending only shows the message as sent, nothing leaves the
-// page; so under `npm run dev` (Vite alone, no Worker) it is.
-export const contactFormEndpoint = import.meta.env.DEV ? '' : '/api/contact'
+// Where the message form posts to: a Formspree form's URL (formspree.io, which forwards
+// each message to my inbox). Empty, the form is a mock: sending only shows the message
+// as sent, nothing leaves the page.
+export const contactFormEndpoint = ''
 
-// The message form: sends what's written (the sender's email, as the mail's reply-to, and
+// The message form: sends what's written (the sender's email, as Formspree's reply-to, and
 // the message) without leaving the page, and says how that went. A message sent shows as a
 // chat bubble where the message box was, the box and its button sliding down below it: the
 // page grows down (sent again, the next goes under the last, the box below them all), at
