@@ -11,7 +11,7 @@
   --name-font: var(--font);
   /* the tagline's and the parts' bracketed headers' font (loaded in index.html) */
   --mono-font: 'Roboto Mono';
-  --tagline-size: calc(0.9 * var(--text-size));
+  --tagline-size: calc(0.8 * var(--text-size));
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
   --tracking: 0.1em;
