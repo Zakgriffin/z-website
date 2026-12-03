@@ -260,6 +260,8 @@ body {
 /* the through-line is drawn over the whole page, in page coordinates */
 #page {
   position: relative;
+  /* see #contact */
+  padding-bottom: calc(var(--page-margin) + var(--stem-circle) / 2);
 }
 
 /* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter
@@ -316,13 +318,14 @@ body {
 }
 
 /* The last chapter ends the track: only as tall as its content, so the through-line ends
-   at its last row, with the square capping the line's end hanging below it (the footer
-   keeps clear of that). (The line draws to its end outright at the page's bottom,
-   through-line.ts.) */
+   at its last row (the Glaer mark). After it (#page's bottom padding) the page has room for
+   the square capping the line's end to hang below it, then the page margin: scrolled to
+   the very bottom, the square's bottom is as far above the window's bottom as the line is
+   from its left edge. (The line draws to its end there outright, through-line.ts.) */
 #contact {
   min-height: 0;
   position: relative;
-  /* holds its children's margins: the rows' negative bottom margin (.contact-ways) must
+  /* holds its children's margins: the mark's negative bottom margin (.page-foot) must
      shrink this chapter, not pass through it to the page */
   display: flow-root;
   /* no header, so it opens with a header's space itself; and above its rows, room for its
@@ -334,22 +337,6 @@ body {
    centered on it as a stem's circle is on its stem, the same size. Once the line has drawn
    to it (main.ts), it draws itself from the middle of its top edge, round both sides at
    once, meeting at the bottom, as fast as a job's tick grows. */
-/* under the last chapter, half as far as past the square capping the line's end (half of
-   it hangs below the chapter) and a page margin, and at the very bottom of the page; the
-   Glaer mark centred under the contact rows (as they are in the chapter, which this lines
-   up with) */
-.page-foot {
-  margin: calc((var(--stem-circle) / 2 + var(--page-margin)) / 2) var(--page-margin) 0;
-  display: flex;
-  justify-content: center;
-}
-
-.page-foot img {
-  width: var(--glaer-size);
-  height: auto;
-  display: block;
-}
-
 .line-end {
   position: absolute;
   left: 0;
@@ -640,9 +627,23 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--contact-spacing);
-  /* its bottom level with the bottom of the square capping the through-line, which hangs
-     half its size below the line's end (the chapter's bottom) */
-  margin-bottom: calc(-0.5 * var(--stem-circle));
+}
+
+/* The Glaer mark, last in the chapter, centred under the contact rows: --glaer-space below
+   them, and its bottom level with the bottom of the square capping the through-line, which
+   hangs half its size below the line's end (the chapter's bottom) */
+.page-foot {
+  /* (set here, not on :root: --stem-circle isn't set there) */
+  --glaer-space: calc((var(--page-margin) + var(--stem-circle) / 2) / 4);
+  margin: var(--glaer-space) 0 calc(-0.5 * var(--stem-circle));
+  display: flex;
+  justify-content: center;
+}
+
+.page-foot img {
+  width: var(--glaer-size);
+  height: auto;
+  display: block;
 }
 
 .contact-way {
