@@ -104,9 +104,10 @@
           <!-- once opened: every project, in a strip scrolling sideways (filled in by stems.ts) -->
           <div class="project-list"></div>
           <!-- once opened: the previous and next project (stems.ts), beside it: each a square and a
-               chevron, and the same again in color, shown inside a circle grown on hover -->
-          <button type="button" class="project-step previous" aria-label="Previous project"><svg viewBox="0 0 10 10" aria-hidden="true"><clipPath id="previous-ink"><circle r="0" /></clipPath><g><rect width="10" height="10" /><path d="M 6 2 L 3 5 L 6 8" /></g><g class="ink" clip-path="url(#previous-ink)"><rect width="10" height="10" /><path d="M 6 2 L 3 5 L 6 8" /></g></svg></button>
-          <button type="button" class="project-step next" aria-label="Next project"><svg viewBox="0 0 10 10" aria-hidden="true"><clipPath id="next-ink"><circle r="0" /></clipPath><g><rect width="10" height="10" /><path d="M 4 2 L 7 5 L 4 8" /></g><g class="ink" clip-path="url(#next-ink)"><rect width="10" height="10" /><path d="M 4 2 L 7 5 L 4 8" /></g></svg></button>
+               chevron, and the same again in color, shown inside a circle grown on hover (and
+               the white ones only outside it) -->
+          <button type="button" class="project-step previous" aria-label="Previous project"><svg viewBox="0 0 10 10" aria-hidden="true"><clipPath id="previous-ink"><circle r="0" /></clipPath><mask id="previous-rest" maskUnits="userSpaceOnUse" x="-5" y="-5" width="20" height="20"><rect x="-5" y="-5" width="20" height="20" fill="white" /><circle r="0" fill="black" /></mask><g mask="url(#previous-rest)"><rect width="10" height="10" /><path d="M 6 2 L 3 5 L 6 8" /></g><g class="ink" clip-path="url(#previous-ink)"><rect width="10" height="10" /><path d="M 6 2 L 3 5 L 6 8" /></g></svg></button>
+          <button type="button" class="project-step next" aria-label="Next project"><svg viewBox="0 0 10 10" aria-hidden="true"><clipPath id="next-ink"><circle r="0" /></clipPath><mask id="next-rest" maskUnits="userSpaceOnUse" x="-5" y="-5" width="20" height="20"><rect x="-5" y="-5" width="20" height="20" fill="white" /><circle r="0" fill="black" /></mask><g mask="url(#next-rest)"><rect width="10" height="10" /><path d="M 4 2 L 7 5 L 4 8" /></g><g class="ink" clip-path="url(#next-ink)"><rect width="10" height="10" /><path d="M 4 2 L 7 5 L 4 8" /></g></svg></button>
         </div>
         <div id="experience" class="work-part">
           <h3 class="part-header draw-in">[Experience]</h3>

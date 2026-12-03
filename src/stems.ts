@@ -180,30 +180,39 @@ export function projectStems(
 
   // Hovering a step button spreads its color over it from the pointer, as over a stem (the
   // same time and curve): a circle grown from there to its farthest corner shows the
-  // colored copy of its lines (CSS); leaving shrinks it back the same way.
+  // colored copy of its lines (CSS), and the same circle cuts it out of the white ones (so
+  // no white shows at the colored lines' soft edges); leaving shrinks it back the same way.
   function inkOnHover(button: HTMLElement) {
     const svg = button.querySelector('svg')!
-    const circle = svg.querySelector('clipPath circle')!
+    const circles = Array.from(svg.querySelectorAll('circle'))
+    const circle = circles[0]
     const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
-    let growing: Animation | undefined
+    let growing: Animation[] = []
     let reach = 1 // the circle's radius covering it all, in the drawing's units
     const run = (to: number) => {
       const now = parseFloat(getComputedStyle(circle).r) || 0
-      growing?.cancel()
-      circle.setAttribute('r', String(to))
+      for (const a of growing) a.cancel()
       const duration = (Math.abs(to - now) / reach) * spreadTime
-      growing = circle.animate([{ r: `${now}px` }, { r: `${to}px` }], { duration, easing: spreadEasing })
+      growing = circles.map((c) => {
+        c.setAttribute('r', String(to))
+        return c.animate([{ r: `${now}px` }, { r: `${to}px` }], { duration, easing: spreadEasing })
+      })
     }
     button.addEventListener('pointerenter', (e) => {
       const box = svg.getBoundingClientRect()
       const units = svg.viewBox.baseVal.width / box.width
       const at = { x: (e.clientX - box.left) * units, y: (e.clientY - box.top) * units }
+      // (to its corners' outer edges: the lines are stroked about the square's edges)
       const size = svg.viewBox.baseVal
-      reach = Math.max(...[0, size.width].flatMap((x) => [0, size.height].map((y) => Math.hypot(x - at.x, y - at.y))))
+      const out = (parseFloat(getComputedStyle(svg.querySelector('rect')!).strokeWidth) / 2) * units
+      const corners = [-out, size.width + out].flatMap((x) => [-out, size.height + out].map((y) => ({ x, y })))
+      reach = Math.max(...corners.map((c) => Math.hypot(c.x - at.x, c.y - at.y)))
       // a fresh spread starts at the pointer; one still draining turns around where it is
       if (!(parseFloat(getComputedStyle(circle).r) > 0)) {
-        circle.setAttribute('cx', String(at.x))
-        circle.setAttribute('cy', String(at.y))
+        for (const c of circles) {
+          c.setAttribute('cx', String(at.x))
+          c.setAttribute('cy', String(at.y))
+        }
       }
       run(reach)
     })
