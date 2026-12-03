@@ -134,7 +134,7 @@
   /* how far its tail wags either way, and how long one swing takes */
   --glaer-wag-angle: 4deg;
   --glaer-wag-time: 900ms;
-  /* how often it blinks (each blink takes 4% of that) */
+  /* how often it blinks (each blink takes 6% of that) */
   --glaer-blink-every: 4s;
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
@@ -678,11 +678,11 @@ body {
 
 @keyframes glaer-blink {
   0%,
-  96%,
+  94%,
   100% {
     scale: 1 1;
   }
-  98% {
+  97% {
     scale: 1 0;
   }
 }
