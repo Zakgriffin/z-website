@@ -9,8 +9,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import opentype from 'opentype.js'
 
-// (a variable font's outlines are its default instance: JetBrains Mono's is weight 400)
-const fontFiles = ['ChakraPetch-Regular.ttf', 'JetBrainsMono[wght].ttf']
+// (a variable font's outlines are its default instance: Roboto Mono's is weight 400)
+const fontFiles = ['ChakraPetch-Regular.ttf', 'RobotoMono[wght].ttf']
 const out = new URL('../src/assets/glyphs.json', import.meta.url)
 // printable ASCII, plus the typographic marks the site's text uses
 const chars = [...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), ...'’‘“”–—…·']
