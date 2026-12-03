@@ -15,6 +15,6 @@ export const projects: Project[] = [
   { name: 'FPGA Work', description: 'To cover: Tree Multiplier Unit, AXI Median Filter.' },
   { name: 'TI Racing Car', description: placeholder },
   { name: 'Pixel Pane', description: placeholder },
-  { name: 'Web UI', description: 'To cover: VMMX, Chaos Dashboard, this site (i.e. design website).' },
+  { name: 'Web App Design', description: 'To cover: VMMX, Chaos Dashboard, this site (i.e. design website).' },
   { name: 'Optibolt', description: placeholder },
 ]
