@@ -507,11 +507,11 @@ body {
   color: var(--dim-color);
 }
 
-/* A message in the chat: square-cornered, its tail an angle off a bottom corner
-   (--bubble-tail long each way), its text a little smaller than the form's, in its
-   exchange's color along the name's gradient (--along, contact.ts). One sent is set right,
-   its tail on the right, a block in that color; the reply is set left, its tail on the
-   left, outlined in it (the outline's drawn in SVG over it). */
+/* A message in the chat: square-cornered and outlined (in SVG, over it: contact.ts), its
+   tail an angle off a bottom corner (--bubble-tail long each way), its text a little
+   smaller than the form's. One sent is set right, its tail on the right, outlined in gray;
+   the reply is set left, its tail on the left, outlined in its exchange's color along the
+   name's gradient (--along, contact.ts). */
 .contact-bubble {
   --bubble-tail: calc(var(--contact-spacing) / 2);
   --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
@@ -525,23 +525,7 @@ body {
   line-height: 1.4;
 }
 
-.contact-bubble.sent {
-  align-self: flex-end;
-  background: var(--along-color);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 100%,
-    calc(100% - var(--bubble-tail)) calc(100% - var(--bubble-tail)),
-    0 calc(100% - var(--bubble-tail))
-  );
-}
-
-.contact-bubble.reply {
-  align-self: flex-start;
-}
-
-.contact-bubble.reply svg {
+.contact-bubble svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -550,10 +534,22 @@ body {
   pointer-events: none;
 }
 
-.contact-bubble.reply path {
+.contact-bubble path {
   fill: none;
-  stroke: var(--along-color);
+  stroke: var(--dim-color);
   stroke-width: var(--line-width);
+}
+
+.contact-bubble.sent {
+  align-self: flex-end;
+}
+
+.contact-bubble.reply {
+  align-self: flex-start;
+}
+
+.contact-bubble.reply path {
+  stroke: var(--along-color);
 }
 
 .contact-send button {
@@ -1656,7 +1652,7 @@ body {
 /* DEBUG (temporary): faint fills on each section and part, to see where they sit. The
    fills are see-through, so a part shows a little lighter than its section; neighboring
    parts alternate in tint. Shown, with the outlines below, while the page has the class
-   debug (the space bar toggles it, main.ts) */
+   debug (Ctrl+Shift+D toggles it, main.ts) */
 .debug #home,
 .debug .chapter {
   background: rgb(255 255 255 / 0.015);

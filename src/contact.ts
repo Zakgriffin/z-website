@@ -78,8 +78,8 @@ export const contactFormEndpoint = ''
 // page grows down (sent again, the next goes under the last, the box below them all), at
 // the pace the bubbles slide (the form's height eases there, so the page, the through-line
 // and its end square follow smoothly). Each exchange takes the next color along the
-// name's gradient (MESSAGE_STEP further each time): a sent message is a block in it; the
-// reply after it comes in the same way on the other side, outlined in it (REPLY,
+// name's gradient (MESSAGE_STEP further each time): a sent message is outlined in gray; the
+// reply after it comes in the same way on the other side, outlined in that color (REPLY,
 // REPLY_AFTER ms later: a stand-in, for now).
 const MESSAGE_STEP = 0.3
 const REPLY = "I'll get back to you soon!"
@@ -99,7 +99,7 @@ export function contactForm(form: HTMLFormElement, endpoint: string): void {
     bubble.textContent = text
     bubble.style.setProperty('--along', String(along))
     box.before(bubble)
-    if (kind === 'reply') outline(bubble)
+    outline(bubble, kind === 'sent' ? 'right' : 'left')
     const timing = { duration: cssTime(form, '--stem-rise-time'), easing: getComputedStyle(form).getPropertyValue('--stem-rise-easing') }
     form.animate([{ height: `${height}px` }, { height: `${form.offsetHeight}px` }], timing)
     parts.forEach((e, i) => e.animate([{ translate: `0 ${before[i] - e.getBoundingClientRect().top}px` }, { translate: '0 0' }], timing))
@@ -138,10 +138,10 @@ const cssTime = (e: Element, name: string): number => {
   return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
 }
 
-// A reply bubble's outline: its box with the tail an angle off its bottom-left corner, drawn
-// over it in SVG (an outline can't follow a clipped shape), redrawn as it resizes. The
-// tail's size is the extra room below its text (its bottom padding less its top).
-const outline = (bubble: HTMLElement) => {
+// A bubble's outline: its box with the tail an angle off a bottom corner (`side`), drawn
+// over it in SVG, redrawn as it resizes. The tail's size is the extra room below its text
+// (its bottom padding less its top).
+const outline = (bubble: HTMLElement, side: 'left' | 'right') => {
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns, 'svg')
   svg.setAttribute('aria-hidden', 'true')
@@ -153,7 +153,7 @@ const outline = (bubble: HTMLElement) => {
     const tail = parseFloat(style.paddingBottom) - parseFloat(style.paddingTop)
     const w = bubble.offsetWidth
     const h = bubble.offsetHeight
-    path.setAttribute('d', `M0 0H${w}V${h - tail}H${tail}L0 ${h}Z`)
+    path.setAttribute('d', side === 'left' ? `M0 0H${w}V${h - tail}H${tail}L0 ${h}Z` : `M0 0H${w}V${h}L${w - tail} ${h - tail}H0Z`)
   }
   new ResizeObserver(draw).observe(bubble)
 }
