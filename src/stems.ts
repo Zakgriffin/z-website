@@ -165,12 +165,50 @@ export function projectStems(
       const to = projectEls[shown() + by]
       if (to) list.scrollTo({ left: to.offsetLeft, behavior: 'smooth' })
     })
+    inkOnHover(button)
   }
+  // each in the color of the project it goes to (its stem's place along the gradient)
   const stepsAt = () => {
-    for (const { button, by } of steps) button.disabled = !projectEls[shown() + by]
+    for (const { button, by } of steps) {
+      const to = shown() + by
+      button.disabled = !projectEls[to]
+      button.style.setProperty('--along', `${to / Math.max(1, projects.length - 1)}`)
+    }
   }
   list.addEventListener('scroll', stepsAt, { passive: true })
   stepsAt()
+
+  // Hovering a step button spreads its color over it from the pointer, as over a stem (the
+  // same time and curve): a circle grown from there to its farthest corner shows the
+  // colored copy of its lines (CSS); leaving shrinks it back the same way.
+  function inkOnHover(button: HTMLElement) {
+    const svg = button.querySelector('svg')!
+    const circle = svg.querySelector('clipPath circle')!
+    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
+    let growing: Animation | undefined
+    let reach = 1 // the circle's radius covering it all, in the drawing's units
+    const run = (to: number) => {
+      const now = parseFloat(getComputedStyle(circle).r) || 0
+      growing?.cancel()
+      circle.setAttribute('r', String(to))
+      const duration = (Math.abs(to - now) / reach) * spreadTime
+      growing = circle.animate([{ r: `${now}px` }, { r: `${to}px` }], { duration, easing: spreadEasing })
+    }
+    button.addEventListener('pointerenter', (e) => {
+      const box = svg.getBoundingClientRect()
+      const units = svg.viewBox.baseVal.width / box.width
+      const at = { x: (e.clientX - box.left) * units, y: (e.clientY - box.top) * units }
+      const size = svg.viewBox.baseVal
+      reach = Math.max(...[0, size.width].flatMap((x) => [0, size.height].map((y) => Math.hypot(x - at.x, y - at.y))))
+      // a fresh spread starts at the pointer; one still draining turns around where it is
+      if (!(parseFloat(getComputedStyle(circle).r) > 0)) {
+        circle.setAttribute('cx', String(at.x))
+        circle.setAttribute('cy', String(at.y))
+      }
+      run(reach)
+    })
+    button.addEventListener('pointerleave', () => run(0))
+  }
 
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = (i: number) => {

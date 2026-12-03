@@ -477,7 +477,8 @@ body {
    (--along, set by contact.ts and stems.ts), as a nav item's. Registered as a color so
    script reads it back resolved. */
 .contact-way,
-.stem {
+.stem,
+.project-step {
   --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
 }
 
@@ -787,8 +788,6 @@ body {
   margin-bottom: calc(var(--projects-space) + var(--line-width));
   width: var(--step-size);
   aspect-ratio: 1;
-  box-sizing: border-box;
-  border: var(--line-width) solid var(--line-color);
   cursor: pointer;
   visibility: hidden;
   opacity: 0;
@@ -811,13 +810,20 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 
-.project-step path {
+.project-step :is(rect, path) {
   fill: none;
   stroke: var(--line-color);
   stroke-width: var(--line-width);
   vector-effect: non-scaling-stroke;
+}
+
+/* hovered, the color of the project it goes to (--along, stems.ts) spreads over it from the
+   pointer (the colored copy, shown inside a circle grown from there) */
+.project-step .ink :is(rect, path) {
+  stroke: var(--along-color);
 }
 
 #projects.open .project-step {
@@ -831,6 +837,11 @@ body {
 #projects.open .project-step:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+/* (no project to color it after) */
+.project-step:disabled .ink {
+  display: none;
 }
 
 /* the stems wait, hidden, for the branch to reach them; then each appears and rises
