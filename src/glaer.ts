@@ -20,6 +20,7 @@ export interface GlaerOptions {
   leanMax: number // degrees the head leans toward the pointer at most, being pet
   leanReach: number // share of the head's width to the side the pointer is when it leans the most
   petMin: number // ms a press pets it for at least, however quick
+  petWag: number // how many times as fast its tail wags while it's being pet
 }
 
 type Point = [number, number]
@@ -33,7 +34,7 @@ const cornersOf = (d: string): Point[] => {
 }
 const pathOf = (corners: Point[]) => `M${corners.map(([x, y]) => `${x} ${y}`).join('L')}Z`
 
-export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTime, leanMax, leanReach, petMin }: GlaerOptions): void {
+export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTime, leanMax, leanReach, petMin, petWag }: GlaerOptions): void {
   el.insertAdjacentHTML('afterbegin', svg)
 
   const head = el.querySelector<SVGGElement>('.glaer-tilt')!
@@ -44,6 +45,11 @@ export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTim
     const across = (e.clientX - pivot.x) / (head.getBoundingClientRect().width * leanReach)
     el.style.setProperty('--lean', `${Math.max(-1, Math.min(1, across)) * leanMax}deg`)
   }
+  // The tail wags faster while it's pet: its CSS animation sped up where it is (changing its
+  // duration in CSS would jump it to wherever the new one would be by now)
+  const wagging = (rate: number) => {
+    for (const a of el.querySelector('.glaer-wag')!.getAnimations()) a.updatePlaybackRate(rate)
+  }
   // when the press started, and the end of the petting after a quick one, waiting
   let pressedAt = 0
   let ending: number | undefined
@@ -53,6 +59,7 @@ export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTim
     ending = setTimeout(
       () => {
         el.classList.remove('petted')
+        wagging(1)
         removeEventListener('pointermove', lean)
       },
       Math.max(0, pressedAt + petMin - performance.now()),
@@ -63,6 +70,7 @@ export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTim
     clearTimeout(ending)
     pressedAt = performance.now()
     el.classList.add('petted')
+    wagging(petWag)
     lean(e)
     addEventListener('pointermove', lean)
     addEventListener('pointerup', release)

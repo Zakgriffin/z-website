@@ -39,7 +39,7 @@ const layout = {
   // how far its free corners turn outward (degrees), and how long a twitch takes
   // and how far (degrees) its head leans toward the pointer at most, being pet, once the
   // pointer is that share of the head's width to the side; and how long (ms) a press pets
-  // it for at least, so a quick click does too
+  // it for at least, so a quick click does too, and how many times as fast its tail wags then
   glaer: {
     twitchEvery: [2000, 7000] as [number, number],
     twitchAngle: 12,
@@ -47,6 +47,7 @@ const layout = {
     leanMax: 20,
     leanReach: 1 / 3,
     petMin: 1000,
+    petWag: 1.5,
   },
   honeycomb: {
     rings: 3,
