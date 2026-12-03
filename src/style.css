@@ -142,6 +142,8 @@
   --glaer-pet-time: 180ms;
   /* and how long its eyes take to close (or open), and the nuzzle to start (or stop) */
   --glaer-pet-ease: 200ms;
+  /* and how long its head takes to catch up as it leans after the pointer */
+  --glaer-lean-follow: 150ms;
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
   --contact-slide: 500ms;
@@ -683,6 +685,12 @@ body {
   initial-value: 0;
 }
 
+@property --lean {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
 @property --sway {
   syntax: '<number>';
   inherits: true;
@@ -694,7 +702,9 @@ body {
 }
 
 .page-foot {
-  transition: --petting var(--glaer-pet-ease) ease-in-out;
+  transition:
+    --petting var(--glaer-pet-ease) ease-in-out,
+    --lean var(--glaer-lean-follow) ease-out;
 }
 
 .page-foot.petted {
@@ -703,7 +713,8 @@ body {
 
 .glaer-nuzzle {
   animation: glaer-sway var(--glaer-pet-time) ease-in-out infinite alternate;
-  rotate: calc(var(--petting) * var(--sway) * var(--glaer-pet-angle));
+  /* (and leaning toward the pointer: --lean, glaer.ts) */
+  rotate: calc(var(--petting) * (var(--sway) * var(--glaer-pet-angle) + var(--lean)));
 }
 
 .glaer-shut {

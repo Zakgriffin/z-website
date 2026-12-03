@@ -37,7 +37,8 @@ const layout = {
   },
   // the Glaer mark's ears: ms between one twitching and the next (at least, at most),
   // how far its free corners turn outward (degrees), and how long a twitch takes
-  glaer: { twitchEvery: [2000, 7000] as [number, number], twitchAngle: 12, twitchTime: 450 },
+  // and how far (degrees) its head leans toward the pointer at most, being pet
+  glaer: { twitchEvery: [2000, 7000] as [number, number], twitchAngle: 12, twitchTime: 450, leanMax: 20 },
   honeycomb: {
     rings: 3,
     falloff: 2,
