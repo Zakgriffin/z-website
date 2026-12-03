@@ -48,11 +48,12 @@
      middle rises and sinks --stem-bob (half its radius) */
   --stem-bob-time: 3.6s;
   --stem-bob: calc(var(--stem-circle) / 4);
-  /* once opened: the hanging stack's distance below the nav and the space between its
-     stems; a project's inset from its corner (the through-line and the nav's bottom edge,
-     the same both ways), its width, its title size, and how long it takes to fade in */
-  --hang-top: 4cqw;
-  --hang-gap: 3cqw;
+  /* a stem rising (drawing in, closing) or its head dropping onto the branch (opening):
+     how long, and how long after the one on its left each starts */
+  --stem-rise-time: 400ms;
+  --stem-stagger: 100ms;
+  /* once opened: a project's inset from the through-line, its width, its title size, and
+     how long it takes to fade in */
   --project-inset: 1.5cqw;
   --view-width: 50cqw;
   --project-title-size: calc(2 * var(--text-size));
@@ -386,29 +387,22 @@ body {
 /* The branch runs along the stems' bottom, from the through-line (the chapter's left edge) to the right page margin (its right edge). The
    stems share that span equally: one column each, a stem's line on its column's right
    edge, so they're evenly spaced from the through-line on and the last meets the margin. */
-/* The Projects part: its header, then the stems, the header's space above and below it.
-   Once opened, the stems leave the flow (they're hidden then), so the projects follow the
-   header directly. */
-/* at least a whole window tall, its header's space above included; opened, as tall as its
-   projects make it. The stems sit at the bottom of it: the room to spare goes between them
-   and the header (a column, the stems' top margin taking it up) */
+/* The Projects part: a whole window tall, its header's space above included; its header,
+   then the room below it, the stems standing at its bottom. Opened, the projects' strip
+   fills that room above the heads (the same grid cell). */
 #projects {
   position: relative;
   box-sizing: border-box;
   min-height: 100svh;
   padding-top: var(--part-header-above);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto 1fr;
 }
 
 #projects > .part-header {
   margin-bottom: calc(var(--part-header-space) - var(--stem-pop) - var(--stem-bob));
 }
 
-#projects.expanded .stems {
-  position: absolute;
-  inset: 0 0 auto 0;
-}
 
 /* Contact: its ways to reach me in a column, each an icon and its text. The column is
    centered in the chapter as a whole; inside it the rows line up on the left, so the icons
@@ -682,7 +676,9 @@ body {
      nearest content under the header) sit at least the header's space below it (the
      header's bottom margin), and lower to sit at the bottom of the part (#projects) */
   position: relative;
-  margin-top: auto;
+  grid-row: 2;
+  grid-column: 1;
+  align-self: end;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -691,34 +687,77 @@ body {
   padding-bottom: calc(var(--line-width) / 2);
 }
 
-/* shrinks toward the through-line (its left end) when the stems retract */
+/* grows out of the through-line (its left end) once the line reaches it (stems.ts) */
 .branch {
   position: absolute;
   inset: auto 0 0 0;
   height: var(--line-width);
   background: var(--line-color);
   transform-origin: left;
+  transition: scale var(--tick-grow) ease-out;
 }
 
-/* the stems wait, hidden, for the through-line to draw in as far as the branch */
-#projects.undrawn .stems {
+#projects.undrawn .branch {
+  scale: 0 1;
+}
+
+/* the stems wait, hidden, for the branch to have grown (then they rise, stems.ts) */
+#projects.undrawn .stem {
   visibility: hidden;
 }
 
-/* only the current set responds: stems before opening, hanging stems once open */
-#projects.moving .stem,
-#projects.open .stem,
-#projects:not(.open) .hang-stem {
+/* Heads down on the branch (.down: before drawing in, and opened): each line gone, its
+   name faded; each drops and rises in its turn. Opened, only the heads (on the branch)
+   take the pointer, the strip being where the rest of the stems stood. */
+.stem-line {
+  transition: height var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger));
+}
+
+#projects.down .stem-line {
+  height: 0;
+}
+
+#projects.down .stem-label {
+  opacity: 0;
+}
+
+#projects.down .stem {
   pointer-events: none;
 }
 
-/* the projects take up room only once opened */
-.project-list {
-  display: none;
+#projects.down .stem-line::before {
+  pointer-events: auto;
 }
 
-#projects.expanded .project-list {
-  display: block;
+/* the project shown: its head filled */
+.stem.selected .stem-line::before {
+  background: var(--line-color);
+}
+
+/* The projects: a strip of them side by side, a part's width each, scrolling sideways and
+   settling on one; above the heads. Shown once opened, once the heads are down. */
+.project-list {
+  grid-row: 2;
+  grid-column: 1;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-top: calc(var(--stem-pop) + var(--stem-bob));
+  margin-bottom: calc(var(--stem-circle) + var(--part-header-space));
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--view-fade),
+    visibility 0s var(--view-fade);
+}
+
+#projects.open .project-list {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity var(--view-fade) var(--stem-rise-time),
+    visibility 0s;
 }
 
 /* a stem: its name (reading upward) beside its line, the whole thing one button. The
@@ -742,11 +781,20 @@ body {
   transition: --lift var(--stem-pop-time) ease-out;
 }
 
+/* (appearing once the branch has grown under it) */
+#projects:not(.undrawn) .stem {
+  transition:
+    --lift var(--stem-pop-time) ease-out,
+    visibility 0s var(--tick-grow);
+}
+
 /* the name rides up and down with the top of its line; back from its hover color
    (stems.ts), it fades back */
 .stem-label {
   translate: 0 calc(-1 * (var(--bob) + var(--lift)));
-  transition: color var(--view-fade);
+  transition:
+    color var(--view-fade),
+    opacity var(--view-fade);
   writing-mode: vertical-rl;
   rotate: 180deg;
   /* a character's width clear of the branch (1ch is in the label's own font) */
@@ -837,99 +885,22 @@ body {
   translate: -50% -50%;
 }
 
-/* A project: one screen tall, its content right of the through-line. Projects fade in
-   once opened (and out and in around a jump between them). */
+/* a project: the strip's width, its content in from the through-line */
 .project {
-  opacity: 0;
-  transition: opacity var(--view-fade);
+  flex: none;
+  width: 100%;
   box-sizing: border-box;
-  min-height: calc(100svh - var(--nav-height));
   padding-left: var(--project-inset);
-  scroll-margin-top: var(--nav-height);
+  scroll-snap-align: start;
 }
 
 .project > * {
   width: var(--view-width);
 }
 
-#projects.shown .project {
-  opacity: 1;
-}
 
-/* The hanging stack: a zero-height holder at the top of the section that sticks below the
-   nav while the section is in view (so the stack stays put as the projects scroll past,
-   then leaves with the last), and the stack hanging off the through-line's left side.
-   While the stems move it's pinned to the window at that same spot instead, so it's
-   already where it ends up. A
-   hanging stem's line grows out left from the through-line (stems.ts animates its width; at
-   rest it's hidden) to halfway to the window's edge, where its circle sits; filled for the
-   project being viewed. */
-.hang {
-  position: sticky;
-  top: calc(var(--nav-height) + var(--hang-top));
-  height: 0;
-}
-
-#projects.moving .hang {
-  position: fixed;
-  left: var(--page-margin);
-}
-
-.hang-stack {
-  position: absolute;
-  right: 100%;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hang-gap);
-}
-
-.hang-stem {
-  all: unset;
-  position: relative;
-  width: calc(var(--page-margin) / 2);
-  height: var(--stem-circle);
-  cursor: pointer;
-}
-
-.hang-line {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 0;
-  opacity: 0;
-  height: var(--line-width);
-  translate: 0 -50%;
-  background: var(--line-color);
-}
-
-.hang-line::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: var(--stem-circle);
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  border: var(--line-width) solid var(--line-color);
-  border-radius: 50%;
-  translate: -50% -50%;
-}
-
-.hang-stem.selected .hang-line::before {
-  background: var(--line-color);
-}
-
-/* The title sticks just under the nav while its project scrolls past, with the page's
-   background so the project slides under it. It never leaves its project: the project's
-   end pushes it up (as the next one arrives), and it stays under the nav (no z-index of
-   its own, so the nav paints over it). Its padding is the space above and below it. */
 .project-title {
-  position: sticky;
-  top: var(--nav-height);
-  background: var(--page-bg);
-  padding: var(--project-inset) 0 var(--text-size);
-  margin: 0;
+  margin: 0 0 var(--text-size);
   font-weight: 400;
   font-size: var(--project-title-size);
   line-height: var(--project-title-line);

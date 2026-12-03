@@ -18,7 +18,6 @@ import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
   nameWidthOfScreen: 0.4,
-  stems: { retractSpeed: 1, stagger: 150 },
   face: { turns: 1, dragTurns: 0.5, maxSpeed: 0.1, slowdownTime: 400, fov: 30, bounds: false, forehead: 0.7 },
   thoughts: { every: 2500, shown: 5 },
   // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
@@ -148,11 +147,9 @@ projectStems(
     chapter: document.querySelector<HTMLElement>('#projects')!,
     stems: document.querySelector<HTMLElement>('#projects .stems')!,
     list: document.querySelector<HTMLElement>('#projects .project-list')!,
-    nav: document.querySelector<HTMLElement>('#top-nav')!,
     collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#work"]')),
     whenDrawnTo: track.whenDrawnTo,
   },
-  layout.stems,
   hoverDraw,
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
