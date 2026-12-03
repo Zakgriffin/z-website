@@ -75,22 +75,38 @@ export const contactFormEndpoint = ''
 // The message form: sends what's written (the sender's email, as Formspree's reply-to, and
 // the message) without leaving the page, and says how that went. A message sent shows as a
 // chat bubble where the message box was, the box and its button sliding down below it: the
-// page grows down (sent again, the next goes under the last, the box below them all).
+// page grows down (sent again, the next goes under the last, the box below them all). A
+// sent one is outlined, each in the next color along the name's gradient (MESSAGE_STEP
+// further each time); after it, a reply comes in the same way on the other side (REPLY,
+// REPLY_AFTER ms later: a stand-in, for now).
+const MESSAGE_STEP = 0.1
+const REPLY = "I'll get back to you soon!"
+const REPLY_AFTER = 800
 export function contactForm(form: HTMLFormElement, endpoint: string): void {
   const status = form.querySelector<HTMLElement>('.contact-status')!
   const send = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
   const box = form.querySelector<HTMLTextAreaElement>('textarea')!
-  const showSent = (message: string) => {
+  let sentCount = 0
+  // a bubble added above the box, the box and what's below it sliding down to make room
+  const addBubble = (text: string, kind: 'sent' | 'reply') => {
     const parts = Array.from(form.children) as HTMLElement[]
     const before = parts.map((e) => e.getBoundingClientRect().top)
     const bubble = document.createElement('p')
-    bubble.className = 'contact-bubble'
-    bubble.textContent = message
+    bubble.className = `contact-bubble ${kind}`
+    bubble.textContent = text
     box.before(bubble)
-    box.value = ''
+    if (kind === 'sent') {
+      bubble.style.setProperty('--along', String(Math.min(1, sentCount++ * MESSAGE_STEP)))
+      outline(bubble)
+    }
     const timing = { duration: cssTime(form, '--stem-rise-time'), easing: getComputedStyle(form).getPropertyValue('--stem-rise-easing') }
     parts.forEach((e, i) => e.animate([{ translate: `0 ${before[i] - e.getBoundingClientRect().top}px` }, { translate: '0 0' }], timing))
     bubble.animate([{ opacity: 0 }, { opacity: 1 }], timing)
+  }
+  const showSent = (message: string) => {
+    box.value = ''
+    addBubble(message, 'sent')
+    setTimeout(() => addBubble(REPLY, 'reply'), REPLY_AFTER)
   }
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -117,4 +133,24 @@ export function contactForm(form: HTMLFormElement, endpoint: string): void {
 const cssTime = (e: Element, name: string): number => {
   const value = getComputedStyle(e).getPropertyValue(name).trim()
   return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
+}
+
+// A sent bubble's outline: its box with the tail an angle off its bottom-right corner, drawn
+// over it in SVG (an outline can't follow a clipped shape), redrawn as it resizes. The
+// tail's size is the extra room below its text (its bottom padding less its top).
+const outline = (bubble: HTMLElement) => {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(ns, 'path')
+  svg.append(path)
+  bubble.append(svg)
+  const draw = () => {
+    const style = getComputedStyle(bubble)
+    const tail = parseFloat(style.paddingBottom) - parseFloat(style.paddingTop)
+    const w = bubble.offsetWidth
+    const h = bubble.offsetHeight
+    path.setAttribute('d', `M0 0H${w}V${h}L${w - tail} ${h - tail}H0Z`)
+  }
+  new ResizeObserver(draw).observe(bubble)
 }

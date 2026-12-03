@@ -507,24 +507,50 @@ body {
   color: var(--dim-color);
 }
 
-/* A message sent: a block in the faint gray, square-cornered, its tail an angle off its
-   bottom-right corner (--bubble-tail), set right as a sent message is */
+/* A message in the chat: square-cornered, its tail an angle off a bottom corner
+   (--bubble-tail long each way). One sent is set right, its tail on the right, outlined in
+   its color along the name's gradient (--along, contact.ts; the outline's drawn in SVG over
+   it); a reply is set left, its tail on the left, a block in the faint gray. */
 .contact-bubble {
-  --bubble-tail: var(--contact-spacing);
-  align-self: flex-end;
+  --bubble-tail: calc(var(--contact-spacing) / 2);
+  position: relative;
   max-width: 80%;
   margin: 0;
   padding: 0.6em 1em calc(0.6em + var(--bubble-tail));
-  background: var(--faint-color);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.4;
+}
+
+.contact-bubble.sent {
+  --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
+  align-self: flex-end;
+}
+
+.contact-bubble.sent svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.contact-bubble.sent path {
+  fill: none;
+  stroke: var(--along-color);
+  stroke-width: var(--line-width);
+}
+
+.contact-bubble.reply {
+  align-self: flex-start;
+  background: var(--faint-color);
   clip-path: polygon(
     0 0,
     100% 0,
-    100% 100%,
-    calc(100% - var(--bubble-tail)) calc(100% - var(--bubble-tail)),
-    0 calc(100% - var(--bubble-tail))
+    100% calc(100% - var(--bubble-tail)),
+    var(--bubble-tail) calc(100% - var(--bubble-tail)),
+    0 100%
   );
 }
 
