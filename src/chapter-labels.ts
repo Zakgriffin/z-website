@@ -24,12 +24,14 @@
 // the nav (so the page doesn't leave the first screen as soon as the chapter shows). And
 // the last chapter gets room above its content (--label-room, set on `page`; CSS puts it
 // there), just enough that scrolled to the bottom its name sticks, however short it is
-// (the page's end stays where it was below the content).
+// (the page's end stays where it was below the content). The room never shrinks while the
+// page's width stays the same: content added (a message sent) grows the page down, rather
+// than taking up the room and pulling what's above it up.
 export function chapterLabels(
   page: HTMLElement,
   chapters: HTMLElement[],
   nav: HTMLElement,
-): { current: () => HTMLElement | undefined; refresh: () => void } {
+): { current: () => HTMLElement | undefined } {
   const labels = chapters.map((chapter) => {
     const strip = document.createElement('div')
     strip.className = 'chapter-label'
@@ -47,6 +49,7 @@ export function chapterLabels(
   // each name's start (its top as placed, page coordinates) and the window height it
   // sticks at
   let where: { start: number; sticks: number }[] = []
+  let roomWidth: number | undefined // the page's width the room was worked out at
   const place = () => {
     const pageBox = page.getBoundingClientRect()
     const navBottom = nav.getBoundingClientRect().bottom
@@ -66,12 +69,15 @@ export function chapterLabels(
     })
     // room for the last name to stick: scrolled to the bottom, its start as high as it sticks
     const last = where[where.length - 1]
+    const width = pageBox.width
     if (last) {
       const room = parseFloat(page.style.getPropertyValue('--label-room')) || 0
       const pageTop = pageBox.top + scrollY
       const lowest = document.documentElement.scrollHeight - room - innerHeight // the furthest it scrolls, without the room
       const needed = Math.max(0, Math.ceil(pageTop + last.start - lowest - last.sticks))
-      if (needed !== room) page.style.setProperty('--label-room', `${needed}px`)
+      const next = width === roomWidth ? Math.max(room, needed) : needed
+      roomWidth = width
+      if (next !== room) page.style.setProperty('--label-room', `${next}px`)
     }
   }
   place()
@@ -92,7 +98,5 @@ export function chapterLabels(
     }
     return now === undefined ? undefined : chapters[now]
   }
-  // (refresh: re-place and re-measure now, for a change to the page that can't wait for
-  // the resize to be noticed)
-  return { current, refresh: place }
+  return { current }
 }

@@ -159,7 +159,7 @@ projectStems(
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo, hoverDraw)
-contactForm(document.querySelector<HTMLFormElement>('#contact .contact-form')!, contactFormEndpoint, labels.refresh)
+contactForm(document.querySelector<HTMLFormElement>('#contact .contact-form')!, contactFormEndpoint)
 for (const header of document.querySelectorAll<HTMLElement>('.part-header'))
   track.whenDrawnTo(header, () => drawBracketed(header, headerDrawing))
 const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!

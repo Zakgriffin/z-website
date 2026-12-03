@@ -441,13 +441,15 @@ body {
    stay in a line */
 /* Contact's content: the ways to reach me, and the message form beside them as wide as
    they are (two equal columns; the form adds no width of its own), together centered in
-   the chapter. Both sit at the bottom, level with the bottom of the square capping the
-   through-line, which hangs half its size below the line's end (the chapter's bottom). */
+   the chapter. They line up at the top, so the form grows down as messages are sent
+   (the page with it); the taller one's bottom is level with the bottom of the square
+   capping the through-line, which hangs half its size below the line's end (the
+   chapter's bottom). */
 .contact-body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: var(--contact-form-gap);
-  align-items: end;
+  align-items: start;
   width: fit-content;
   margin-inline: auto;
 }

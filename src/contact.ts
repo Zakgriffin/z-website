@@ -74,12 +74,9 @@ export const contactFormEndpoint = ''
 
 // The message form: sends what's written (the sender's email, as Formspree's reply-to, and
 // the message) without leaving the page, and says how that went. A message sent shows as a
-// chat bubble just above the message box, as in a chat: the box stays where it is on screen
-// (the page scrolled to keep it there), and what's above it (earlier messages, the email)
-// slides up to make room (sent again, the next goes under the last, the box below them
-// all). `relayout` re-measures what depends on the page's shape, at once, so the box's new
-// place is known before it's held.
-export function contactForm(form: HTMLFormElement, endpoint: string, relayout: () => void): void {
+// chat bubble where the message box was, the box and its button sliding down below it: the
+// page grows down (sent again, the next goes under the last, the box below them all).
+export function contactForm(form: HTMLFormElement, endpoint: string): void {
   const status = form.querySelector<HTMLElement>('.contact-status')!
   const send = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
   const box = form.querySelector<HTMLTextAreaElement>('textarea')!
@@ -89,11 +86,8 @@ export function contactForm(form: HTMLFormElement, endpoint: string, relayout: (
     const bubble = document.createElement('p')
     bubble.className = 'contact-bubble'
     bubble.textContent = message
-    const held = box.getBoundingClientRect().top
     box.before(bubble)
     box.value = ''
-    relayout()
-    scrollBy({ top: box.getBoundingClientRect().top - held, behavior: 'instant' })
     const timing = { duration: cssTime(form, '--stem-rise-time'), easing: getComputedStyle(form).getPropertyValue('--stem-rise-easing') }
     parts.forEach((e, i) => e.animate([{ translate: `0 ${before[i] - e.getBoundingClientRect().top}px` }, { translate: '0 0' }], timing))
     bubble.animate([{ opacity: 0 }, { opacity: 1 }], timing)
