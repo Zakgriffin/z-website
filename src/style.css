@@ -77,6 +77,8 @@
   --view-width: 50cqw;
   --view-fade: 300ms;
   --project-title-line: 1.2;
+  /* how long the strip takes to slide to a project (a step, a stem, letting go of the bar) */
+  --slide-time: 500ms;
   /* each chapter's name, vertical in the left gutter: its size and color */
   --chapter-label-size: calc(2 * var(--nav-text-size));
   --chapter-label-color: var(--line-color);

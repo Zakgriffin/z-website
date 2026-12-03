@@ -92,16 +92,14 @@ export function projectStems(
 
   // Dragging the bar scrolls the strip with it, the bar staying under the pointer (the bar
   // is to the branch as the view is to the strip); let go, the strip settles on the nearest
-  // project. (Snapping is off while dragging, or the strip would jump between projects.)
+  // project (slideTo, below). (Snapping is off while dragging, or the strip would jump
+  // between projects.)
   const bar = stems.querySelector<HTMLElement>('.view-bar')!
-  const snap = () => (list.style.scrollSnapType = '')
   let dragged = 0 // where the strip was grabbed, plus how far it's been dragged since
   dragToFling(bar, {
     grab: () => {
-      // (a settle still waiting to snap again mustn't, mid-drag)
-      list.removeEventListener('scrollend', snap)
+      stopSliding()
       list.style.scrollSnapType = 'none'
-      heading = undefined
       bar.classList.add('dragging')
       dragged = list.scrollLeft
     },
@@ -111,12 +109,7 @@ export function projectStems(
     },
     release: () => {
       bar.classList.remove('dragging')
-      // (snapping back on once it's there: on before, it cuts the smooth scroll short; and
-      // there already, as when dragged past an end, there's no scroll to wait for)
-      const left = projectEls[shown()].offsetLeft
-      if (Math.abs(list.scrollLeft - left) < 1) return void snap()
-      list.addEventListener('scrollend', snap, { once: true })
-      list.scrollTo({ left, behavior: 'smooth' })
+      slideTo(shown())
     },
   })
 
@@ -155,15 +148,40 @@ export function projectStems(
     return duration
   }
 
-  // Sliding the strip to a project: where it's heading is remembered till it gets there, so a
-  // step pressed again on the way goes on from there, not from the one still showing.
+  // Sliding the strip to a project, over --slide-time, easing in and out. Sent on to another
+  // on the way (a step pressed again), it goes on from where it is at the speed it's going,
+  // so the slide carries on as one; and where it's heading is remembered till it gets
+  // there, so a step pressed on the way goes on from there, not from the one still showing.
+  // (Snapping is off while it slides, or every frame's position would be snapped; it lands
+  // on a project, where snapping would put it.)
   let heading: number | undefined
+  let slide: { from: number; to: number; speed: number; start: number; duration: number } | undefined
+  let frame: number | undefined
+  const slideAt = (now: number) => {
+    const { from, to, speed, start, duration } = slide!
+    return slideCurve((now - start) / duration, from, to, speed * duration)
+  }
   const slideTo = (i: number) => {
     if (!projectEls[i]) return
     heading = i
-    list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'smooth' })
+    const now = performance.now()
+    const { at, rate } = slide ? slideAt(now) : { at: list.scrollLeft, rate: 0 }
+    const duration = cssTime(chapter, '--slide-time')
+    slide = { from: at, to: projectEls[i].offsetLeft, speed: rate / (slide?.duration ?? duration), start: now, duration }
+    list.style.scrollSnapType = 'none'
+    frame ??= requestAnimationFrame(sliding)
   }
-  list.addEventListener('scrollend', () => (heading = undefined))
+  const sliding = (now: number) => {
+    const done = now - slide!.start >= slide!.duration
+    list.scrollLeft = done ? slide!.to : slideAt(now).at
+    if (done) stopSliding()
+    else frame = requestAnimationFrame(sliding)
+  }
+  const stopSliding = () => {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = slide = heading = undefined
+    list.style.scrollSnapType = ''
+  }
 
   // The previous and next project's buttons: each steps the strip one project along. Like a
   // stem, each is in a color, whole, or not: in it while hovered, or when it has no project
@@ -463,6 +481,16 @@ const el = (tag: string, className: string, attrs: Record<string, string> = {}, 
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
   if (text !== undefined) e.textContent = text
   return e
+}
+
+// The slide's curve: from `from` to `to`, setting off at `speed` (its distance per whole
+// slide) and stopping there (a cubic: with no speed to start, it eases in and out). At `t`
+// (0 to 1) of the way through: where it is, and its speed (per whole slide).
+const slideCurve = (t: number, from: number, to: number, speed: number) => {
+  const s = Math.min(1, Math.max(0, t))
+  const at = (2 * s ** 3 - 3 * s ** 2 + 1) * from + (s ** 3 - 2 * s ** 2 + s) * speed + (-2 * s ** 3 + 3 * s ** 2) * to
+  const rate = (6 * s ** 2 - 6 * s) * from + (3 * s ** 2 - 4 * s + 1) * speed + (-6 * s ** 2 + 6 * s) * to
+  return { at, rate }
 }
 
 // A CSS time custom property (e.g. "300ms" or "0.3s") in milliseconds.
