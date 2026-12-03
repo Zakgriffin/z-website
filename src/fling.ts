@@ -1,4 +1,4 @@
-// Dragging that flings, shared by the honeycomb and the face: the pointer's movement while
+// Dragging that flings, shared by the honeycomb, the face and the projects' bar: the pointer's movement while
 // held, and on letting go, its speed and direction over its last moment of movement
 // (FLING_WINDOW) to carry on at. Let go of a still pointer and that's no speed at all.
 // What's dragged then keeps the fling's speed, except that one faster than its own top
@@ -16,17 +16,24 @@ export interface DragHandlers {
   release: (velocity: Velocity) => void // it let go, moving this fast
 }
 
-// Drag `el` with the pointer; `held()` is whether it's being dragged now.
+// Drag `el` with the pointer; `held()` is whether it's being dragged now. Pressed on `el`,
+// the drag then follows the pointer anywhere: its moves and its letting go are listened for
+// on the whole window while held (not only on `el`, nor trusting pointer capture alone),
+// so letting go off `el` still ends it. (No text gets selected along the way.)
 export function dragToFling(el: Element, on: DragHandlers): { held: () => boolean } {
   // while held: the pointer's recent positions and when
   let recent: { x: number; y: number; t: number }[] | undefined
   el.addEventListener('pointerdown', (e) => {
     const p = e as PointerEvent
+    p.preventDefault()
     recent = [{ x: p.clientX, y: p.clientY, t: p.timeStamp }]
     el.setPointerCapture(p.pointerId)
+    addEventListener('pointermove', move)
+    addEventListener('pointerup', release)
+    addEventListener('pointercancel', release)
     on.grab?.()
   })
-  el.addEventListener('pointermove', (e) => {
+  const move = (e: Event) => {
     if (!recent) return
     const p = e as PointerEvent
     const last = recent[recent.length - 1]
@@ -37,8 +44,11 @@ export function dragToFling(el: Element, on: DragHandlers): { held: () => boolea
     const samples = (passed.length ? passed : [p]).map((q) => ({ x: q.clientX, y: q.clientY, t: q.timeStamp }))
     const now = samples[samples.length - 1].t
     recent = [...recent, ...samples].filter((q) => now - q.t <= FLING_WINDOW)
-  })
+  }
   const release = (e: Event) => {
+    removeEventListener('pointermove', move)
+    removeEventListener('pointerup', release)
+    removeEventListener('pointercancel', release)
     if (!recent) return
     const t = (e as PointerEvent).timeStamp
     const window = recent.filter((q) => t - q.t <= FLING_WINDOW)
@@ -51,8 +61,6 @@ export function dragToFling(el: Element, on: DragHandlers): { held: () => boolea
         : { x: 0, y: 0 },
     )
   }
-  el.addEventListener('pointerup', release)
-  el.addEventListener('pointercancel', release)
   return { held: () => recent !== undefined }
 }
 
