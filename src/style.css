@@ -462,6 +462,8 @@ body {
    as the step buttons are, with how sending went beside it. It shows once the rows below
    have started drawing in. */
 .contact-form {
+  /* the space above and below a field's text, inside its underline */
+  --field-padding: 0.4em;
   /* (as wide as the rows, whatever's written in it: it adds no width of its own) */
   width: 0;
   min-width: 100%;
@@ -481,7 +483,7 @@ body {
 .contact-form :is(input, textarea) {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.4em 0;
+  padding: var(--field-padding) 0;
   border: none;
   border-bottom: var(--line-width) solid var(--line-color);
   background: none;
@@ -490,6 +492,13 @@ body {
   letter-spacing: inherit;
   resize: none;
   outline: none;
+}
+
+/* the message box grows down with what's written (at least its three rows), rather than
+   scrolling */
+.contact-form textarea {
+  field-sizing: content;
+  min-height: calc(3lh + 2 * var(--field-padding));
 }
 
 .contact-form :is(input, textarea)::placeholder {
