@@ -94,11 +94,12 @@ export function projectStems(
   }
   for (const link of collapseLinks) link.addEventListener('click', close)
 
-  // A stem's color: in it while hovered or selected. It spreads at an even pace (as the
-  // hover draw's spread) from where it starts, up and down the stem, as a band (--spread
-  // either side of --spread-at, a height above the branch; CSS paints it on the line, head
-  // and head alike) until it covers the whole button (the stem at its tallest); out of it,
-  // the band shrinks back the same way. It starts at the pointer, or (selected from the
+  // A stem's color: in it while hovered or selected. It spreads from where it starts, up
+  // and down the stem, over the hover draw's spread time, easing out (quick at first,
+  // slowing as it reaches the ends: spreadCurve), as a band (--spread either side of
+  // --spread-at, a height above the branch; CSS paints it on the line and head alike)
+  // until it covers the whole button (the stem at its tallest); out of it, the band
+  // shrinks back the same way. It starts at the pointer, or (selected from the
   // strip) at the head; one already part way keeps its place and turns around. The name
   // takes it letter by letter, each as the band gets to it (text-draw.ts, from the band's
   // start, level with it, so by height alone), and fades back all at once.
@@ -122,7 +123,7 @@ export function projectStems(
       spreading?.cancel()
       button.style.setProperty('--spread', `${to}px`)
       const duration = reach > 0 ? (Math.abs(to - now) / reach) * spreadTime : 0
-      spreading = button.animate([{ '--spread': `${now}px` }, { '--spread': `${to}px` }], { duration, easing: 'linear' })
+      spreading = button.animate([{ '--spread': `${now}px` }, { '--spread': `${to}px` }], { duration, easing: spreadEasing })
       lettering?.abort()
       label.style.color = ''
       if (!want) return
@@ -135,6 +136,7 @@ export function projectStems(
         to: getComputedStyle(button).getPropertyValue('--along-color'),
         from: { x: t.left + t.width / 2, y: b.bottom - at },
         reach,
+        pace: spreadCurve.when,
         outlines: false,
         signal: lettering.signal,
       })
@@ -157,6 +159,14 @@ export function projectStems(
     setTimeout(() => chapter.classList.remove('drawing'), done)
   })
 }
+
+// How a stem's color spreads over time: an ease out (quadratic), as a CSS easing (sampled)
+// for the band, and inverted (when it reaches a distance) for the letters to keep up.
+const spreadCurve = {
+  at: (t: number) => 1 - (1 - t) ** 2,
+  when: (reached: number) => 1 - Math.sqrt(1 - reached),
+}
+const spreadEasing = `linear(${Array.from({ length: 21 }, (_, k) => spreadCurve.at(k / 20)).join(', ')})`
 
 const el = (tag: string, className: string, attrs: Record<string, string> = {}, text?: string): HTMLElement => {
   const e = document.createElement(tag)

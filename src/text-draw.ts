@@ -41,6 +41,7 @@ export interface DrawOptions {
   from?: { x: number; y?: number } // start here (in the window; without a y, by x alone) and spread out, rather than left to right
   outlines?: boolean // false: no outlines traced, the letters just take the color (in their turn); for text drawn turned (outlines are laid upright)
   reach?: number // the distance (px) from `from` the spread reaches at its end (default: the farthest item's)
+  pace?: (reached: number) => number // when (0..1 of the spread) the spread reaches a fraction of its distance (default: evenly)
   signal?: AbortSignal // stop partway, putting the text back as it was
   lines?: SVGSVGElement[] // line drawings (stroked, in currentColor) recolored along with the text
 }
@@ -170,7 +171,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
     spreadFrom === undefined
       ? (i * spread) / Math.max(1, items.length - 1)
       : farthest > 0
-        ? (Math.min(away[i], farthest) / farthest) * spread
+        ? (options.pace ?? ((d: number) => d))(Math.min(away[i], farthest) / farthest) * spread
         : 0
   const timing = (delay: number, duration: number, easing: string): KeyframeAnimationOptions => ({
     delay,
