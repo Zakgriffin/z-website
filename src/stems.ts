@@ -267,42 +267,51 @@ export function projectStems(
       })
     }
 
-    let color = ''
+    let color = '' // its color: the project it goes to's, or see-through
+    let shown = '' // the color its colored layers show on top (what's showing, if any)
     let hovered = false
     const wanted = () => hovered || color === 'transparent'
-    // into its color or out of it, as it should be now
+    // its colored layers all in `c`, at once
+    const paint = (c: string) => {
+      button.style.setProperty('--under-color', c)
+      button.style.setProperty('--over-color', c)
+      place(b, middle())
+      run(b, reach(middle()), 1, true)
+      shown = c
+    }
+    // `c` spreading over what's there, from `from`
+    const spreadOver = (c: string, from: Point) => {
+      button.style.setProperty('--under-color', shown)
+      button.style.setProperty('--over-color', c)
+      place(b, from)
+      run(b, 0, 1, true)
+      run(b, reach(from), reach(from))
+      shown = c
+    }
+    // Into its color or out of it, as it should be now. Coming into it fresh, it starts at
+    // the pointer (or its middle), in its color; already part way (or all the way) in, a new
+    // color spreads over the old there. Going out of it, the colors stay as they are as
+    // they draw back (so a color it's not taking never shows).
     const colored = () => {
-      const want = wanted()
-      if (want === target(a) > 0) return
-      // a fresh spread starts at the pointer (or its middle); one still draining turns around
-      if (want && radius(a) === 0) place(a, pointer ?? middle())
-      const full = reach(centre(a))
-      run(a, want ? full : 0, full)
+      if (wanted()) {
+        if (radius(a) === 0) {
+          paint(color)
+          place(a, pointer ?? middle())
+        } else if (shown !== color) spreadOver(color, pointer ?? middle())
+        const full = reach(centre(a))
+        if (target(a) !== full) run(a, full, full)
+      } else if (target(a) > 0) run(a, 0, reach(centre(a)))
     }
     const update = (next: string, instant: boolean) => {
       if (next === color) return
+      color = next
       // (a disabled button may not hear the pointer leave: ask)
       hovered = button.matches(':hover')
       if (!hovered) pointer = undefined
-      if (!instant && target(a) > 0) {
-        // showing a color: the new one comes in over it, from the pointer (or its middle)
-        button.style.setProperty('--under-color', color)
-        button.style.setProperty('--over-color', next)
-        const from = pointer ?? middle()
-        place(b, from)
-        run(b, 0, 1, true)
-        run(b, reach(from), reach(from))
-      } else {
-        button.style.setProperty('--under-color', next)
-        button.style.setProperty('--over-color', next)
-        place(b, middle())
-        run(b, reach(middle()), 1, true)
-      }
-      color = next
-      if (instant) {
-        place(a, middle())
-        run(a, wanted() ? reach(middle()) : 0, 1, true)
-      } else colored()
+      if (!instant) return colored()
+      paint(color)
+      place(a, middle())
+      run(a, wanted() ? reach(middle()) : 0, 1, true)
     }
     button.addEventListener('pointerenter', (e) => {
       pointer = at(e)
