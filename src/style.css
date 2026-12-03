@@ -454,7 +454,8 @@ body {
   flex-direction: column;
   gap: var(--contact-spacing);
   margin-bottom: var(--contact-form-gap);
-  font-size: var(--text-size);
+  /* (the size of secondary text, as a job's description) */
+  font-size: var(--job-description-size);
   letter-spacing: var(--tracking);
   transition: opacity var(--view-fade);
 }
@@ -490,7 +491,6 @@ body {
 
 .contact-status {
   color: var(--dim-color);
-  font-size: var(--job-description-size);
 }
 
 .contact-send button {
