@@ -717,6 +717,27 @@ body {
   scale: 0 1;
 }
 
+/* Opened, a bar on the branch shows the part of the strip in view, as a scrollbar would
+   (not one to drag): as long, of the branch, as the view is of the strip, and as far along
+   (stems.ts measures it: --view-at, --view-span). The strip and the branch are the same
+   width, a stem's column each, so settled on a project it spans that stem's column, ending
+   at the stem; it takes the colors the stems have along the name's gradient (--view-along),
+   settled, the shown stem's own. */
+.branch::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(var(--view-at, 0) * 100%);
+  width: calc(var(--view-span, 0) * 100%);
+  background: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--view-along, 0) * 100%));
+  opacity: 0;
+  transition: opacity var(--view-fade);
+}
+
+#projects.open .branch::after {
+  opacity: 1;
+  transition: opacity var(--view-fade) var(--stem-rise-time);
+}
+
 /* the stems wait, hidden, for the branch to reach them; then each appears and rises
    (drawing in: its turn is when the branch's end gets to it, --at of the way along) */
 #projects.undrawn .stem {

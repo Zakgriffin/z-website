@@ -70,7 +70,24 @@ export function projectStems(
       stem.set({ selected: k === i })
     })
   const shown = () => Math.round(list.scrollLeft / Math.max(1, list.clientWidth))
-  list.addEventListener('scroll', () => select(shown()), { passive: true })
+  // where the strip is scrolled to, for the bar along the branch (CSS): how far along it the
+  // view starts, how much of it the view is, and how far through the projects (0 to 1, as
+  // the stems' --along)
+  const scrolled = () => {
+    const width = Math.max(1, list.scrollWidth)
+    chapter.style.setProperty('--view-at', String(list.scrollLeft / width))
+    chapter.style.setProperty('--view-span', String(list.clientWidth / width))
+    chapter.style.setProperty('--view-along', String(list.scrollLeft / Math.max(1, width - list.clientWidth)))
+  }
+  list.addEventListener(
+    'scroll',
+    () => {
+      select(shown())
+      scrolled()
+    },
+    { passive: true },
+  )
+  new ResizeObserver(scrolled).observe(list)
 
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = (i: number) => {
