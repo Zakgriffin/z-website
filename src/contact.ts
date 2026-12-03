@@ -68,18 +68,35 @@ export function listContactWays(
 }
 
 // Where the message form posts to: a Formspree form's URL (formspree.io, which forwards
-// each message to my inbox). Empty, the form says it isn't set up yet.
+// each message to my inbox). Empty, the form is a mock: sending only shows the message
+// as sent, nothing leaves the page.
 export const contactFormEndpoint = ''
 
 // The message form: sends what's written (the sender's email, as Formspree's reply-to, and
-// the message) without leaving the page, and says how that went.
+// the message) without leaving the page, and says how that went. A message sent shows as a
+// chat bubble where it was written, the message box and its button sliding down below it
+// (sent again, the next goes under it, the box below them all).
 export function contactForm(form: HTMLFormElement, endpoint: string): void {
   const status = form.querySelector<HTMLElement>('.contact-status')!
   const send = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  const box = form.querySelector<HTMLTextAreaElement>('textarea')!
+  const sendRow = form.querySelector<HTMLElement>('.contact-send')!
+  const showSent = (message: string) => {
+    const below = [box, sendRow]
+    const before = below.map((e) => e.getBoundingClientRect().top)
+    const bubble = document.createElement('p')
+    bubble.className = 'contact-bubble'
+    bubble.textContent = message
+    box.before(bubble)
+    box.value = ''
+    const timing = { duration: cssTime(form, '--stem-rise-time'), easing: getComputedStyle(form).getPropertyValue('--stem-rise-easing') }
+    below.forEach((e, i) => e.animate([{ translate: `0 ${before[i] - e.getBoundingClientRect().top}px` }, { translate: '0 0' }], timing))
+    bubble.animate([{ opacity: 0 }, { opacity: 1 }], timing)
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
     if (!endpoint) {
-      status.textContent = 'Not set up yet: email me below'
+      showSent(box.value)
       return
     }
     send.disabled = true
@@ -87,7 +104,7 @@ export function contactForm(form: HTMLFormElement, endpoint: string): void {
     try {
       const sent = await fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
       if (!sent.ok) throw new Error(String(sent.status))
-      form.reset()
+      showSent(box.value)
       status.textContent = 'Sent. Thanks!'
     } catch {
       status.textContent = "Couldn't send: email me below"
@@ -95,4 +112,10 @@ export function contactForm(form: HTMLFormElement, endpoint: string): void {
       send.disabled = false
     }
   })
+}
+
+// A CSS time custom property (e.g. "300ms" or "0.3s") in milliseconds.
+const cssTime = (e: Element, name: string): number => {
+  const value = getComputedStyle(e).getPropertyValue(name).trim()
+  return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
 }

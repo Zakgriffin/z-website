@@ -450,6 +450,9 @@ body {
    as the step buttons are, with how sending went beside it. It shows once the rows below
    have started drawing in. */
 .contact-form {
+  /* (as wide as the rows below, whatever's written in it: it adds no width of its own) */
+  width: 0;
+  min-width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--contact-spacing);
@@ -491,6 +494,27 @@ body {
 
 .contact-status {
   color: var(--dim-color);
+}
+
+/* A message sent: a block in the faint gray, square-cornered, its tail an angle off its
+   bottom-right corner (--bubble-tail), set right as a sent message is */
+.contact-bubble {
+  --bubble-tail: var(--contact-spacing);
+  align-self: flex-end;
+  max-width: 80%;
+  margin: 0;
+  padding: 0.6em 1em calc(0.6em + var(--bubble-tail));
+  background: var(--faint-color);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    calc(100% - var(--bubble-tail)) calc(100% - var(--bubble-tail)),
+    0 calc(100% - var(--bubble-tail))
+  );
 }
 
 .contact-send button {
