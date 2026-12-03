@@ -66,8 +66,10 @@
   --stem-bob-time: 3.6s;
   --stem-bob: calc(var(--stem-circle) / 4);
   /* a stem rising (drawing in, closing) or its head dropping onto the branch (opening):
-     how long, and how long after the one on its left each starts */
+     how long, how it eases (in and out, more than ease-in-out does: a cubic), and how long
+     after the one on its left each starts */
   --stem-rise-time: 400ms;
+  --stem-rise-easing: cubic-bezier(0.65, 0, 0.35, 1);
   --stem-stagger: 100ms;
   /* drawing in: how long the branch takes to grow out of the through-line (the stems
      rising off it as it reaches each) */
@@ -954,8 +956,8 @@ body {
   position: relative;
   pointer-events: auto;
   transition:
-    --stand var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger)),
-    --bob-amount var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger)),
+    --stand var(--stem-rise-time) var(--stem-rise-easing) calc(var(--i) * var(--stem-stagger)),
+    --bob-amount var(--stem-rise-time) var(--stem-rise-easing) calc(var(--i) * var(--stem-stagger)),
     --lift var(--stem-pop-time) ease-out;
 }
 
@@ -974,8 +976,8 @@ body {
 /* (appearing and rising as the branch reaches it) */
 #projects.drawing .stem {
   transition:
-    --stand var(--stem-rise-time) ease-in-out calc(var(--at) * var(--branch-grow-time)),
-    --bob-amount var(--stem-rise-time) ease-in-out calc(var(--at) * var(--branch-grow-time)),
+    --stand var(--stem-rise-time) var(--stem-rise-easing) calc(var(--at) * var(--branch-grow-time)),
+    --bob-amount var(--stem-rise-time) var(--stem-rise-easing) calc(var(--at) * var(--branch-grow-time)),
     --lift var(--stem-pop-time) ease-out,
     visibility 0s calc(var(--at) * var(--branch-grow-time));
 }
