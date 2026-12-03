@@ -31,6 +31,7 @@ export function projectStems(
   const { chapter, stems, list, collapseLinks, whenDrawnTo } = parts
   const branch = stems.querySelector<HTMLElement>('.branch')!
   let open = false
+  let settling: number | undefined
 
   const stemEls = projects.map((project, i) => {
     const button = el('button', 'stem', { type: 'button' })
@@ -74,17 +75,21 @@ export function projectStems(
     if (!open) {
       open = true
       for (const { button } of stemEls) button.classList.remove('bobbing')
+      select(i)
       chapter.classList.add('down', 'open')
       list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
-      select(i)
+      // once the last head is down, they pop up and down as picked without waiting turns
+      const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
+      settling = setTimeout(() => chapter.classList.add('settled'), allDown)
     } else if (shown() !== i) list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'smooth' })
     else close()
   }
   const close = () => {
     if (!open) return
     open = false
+    clearTimeout(settling)
     select(-1)
-    chapter.classList.remove('down', 'open')
+    chapter.classList.remove('down', 'open', 'settled')
   }
   for (const link of collapseLinks) link.addEventListener('click', close)
 

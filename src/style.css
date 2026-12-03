@@ -714,17 +714,27 @@ body {
   transition-delay: calc(var(--at) * var(--branch-grow-time));
 }
 
-/* Heads down (.down: before drawing in, and opened): each line short, its head halfway
-   between the branch and a project's image above it (the header's space apart), its name
-   faded; each drops and rises in its turn. Opened, only the heads (on the branch)
+/* Heads down (.down: before drawing in, and opened): each line short, its head a quarter
+   of the way from the branch up to a project's image (the header's space apart), the
+   picked project's halfway; its name faded. Each drops and rises in its turn; once down
+   (.settled, stems.ts), a head popping up or down as it's picked goes at once. Opened, only the heads (on the branch)
    take the pointer, the strip being where the rest of the stems stood. */
 .stem-line {
   transition: height var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger));
 }
 
 #projects.down .stem-line {
-  /* (from the branch's middle, where it stands, to halfway up to the image) */
-  height: calc((var(--part-header-space) + var(--line-width) / 2) / 2);
+  /* (the room: from the branch's middle, where it stands, up to the image) */
+  --heads-room: calc(var(--part-header-space) + var(--line-width) / 2);
+  height: calc(var(--heads-room) / 4);
+}
+
+#projects.down .stem.selected .stem-line {
+  height: calc(var(--heads-room) / 2);
+}
+
+#projects.settled .stem-line {
+  transition: height var(--stem-pop-time) ease-out;
 }
 
 #projects.down .stem-label {
