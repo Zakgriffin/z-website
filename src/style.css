@@ -1426,7 +1426,8 @@ body {
   grid-area: 1 / 1;
 }
 
-.about-column > .part-header {
+.about-column > .part-header,
+.skills-column > .part-header {
   align-self: start;
   text-align: left;
   margin-right: 0;
@@ -1441,8 +1442,8 @@ body {
   line-height: 1.4;
 }
 
-/* What I do's row: the honeycomb, taking the width left, and the words right of it, as
-   wide as the paragraph about me (measured: --about-measured, main.ts) and set as it is */
+/* What I do's row: the words, as wide as the paragraph about me (measured: --about-measured,
+   main.ts) and set as it is, and the honeycomb right of them, taking the width left */
 .skills {
   align-self: stretch;
   display: flex;
@@ -1450,11 +1451,13 @@ body {
   gap: var(--head-gap);
 }
 
-/* (its header at the top, level with the top of the honeycomb, set right, as headers are;
-   the words centered below it) */
+/* (its header at the top, level with the top of the honeycomb, set left, as Who am I's
+   is; the words centered below it) */
 .skills-column {
   flex: none;
   width: var(--about-measured, var(--about-width));
+  /* a margin's worth of space in from the through-line, as the paragraph about me is */
+  margin-left: var(--page-margin);
   align-self: stretch;
   display: flex;
   flex-direction: column;

@@ -178,12 +178,12 @@ export function drawHoneycomb(
     // while dragging
     const { left, top, width, height } = frameOf(patch, placed(1))
     svg.setAttribute('viewBox', `${left} ${top} ${width} ${height}`)
-    // against the box's right edge (beside its words); what width is left over is on the left
-    svg.setAttribute('preserveAspectRatio', 'xMaxYMid meet')
+    // against the box's left edge (beside its words); what width is left over is on the right
+    svg.setAttribute('preserveAspectRatio', 'xMinYMid meet')
   }
 
   // The stretch that fills the box: CSS sets its height and width (what its row leaves
-  // it), and the honeycomb is the widest that fits them at that height, against the right.
+  // it), and the honeycomb is the widest that fits them at that height, against the left.
   // (Stretching adds whole cells, so it fills the width to within a cell or two.)
   let stretch: number | undefined
   const fill = () => {
