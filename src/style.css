@@ -9,6 +9,8 @@
   --dock-time: 400ms;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
+  /* the tagline's font (loaded in index.html) */
+  --tagline-font: 'Roboto Mono';
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
   --tracking: 0.1em;
@@ -1657,6 +1659,7 @@ body {
   /* box runs from the top of the capitals to the last line's baseline, so gaps around it
      are measured from the letters */
   text-box: trim-both cap alphabetic;
+  font-family: var(--tagline-font), monospace;
   font-size: var(--text-size);
   letter-spacing: var(--tracking);
 }
