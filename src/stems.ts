@@ -154,6 +154,24 @@ export function projectStems(
     return duration
   }
 
+  // the previous and next project's buttons: step the strip one project along (dimmed, at
+  // either end, the one that can't)
+  const steps = [
+    { button: stems.querySelector<HTMLButtonElement>('.project-step.previous')!, by: -1 },
+    { button: stems.querySelector<HTMLButtonElement>('.project-step.next')!, by: 1 },
+  ]
+  for (const { button, by } of steps) {
+    button.addEventListener('click', () => {
+      const to = projectEls[shown() + by]
+      if (to) list.scrollTo({ left: to.offsetLeft, behavior: 'smooth' })
+    })
+  }
+  const stepsAt = () => {
+    for (const { button, by } of steps) button.disabled = !projectEls[shown() + by]
+  }
+  list.addEventListener('scroll', stepsAt, { passive: true })
+  stepsAt()
+
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = (i: number) => {
     if (!open) {
