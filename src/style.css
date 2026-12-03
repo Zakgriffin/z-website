@@ -141,7 +141,7 @@
   --about-width: 70cqw;
   --about-size: calc(0.8 * var(--text-size));
   /* What I do's words: how many times as wide as the paragraph about me */
-  --skills-width-of-about: 1.3;
+  --skills-width-of-about: 1.25;
   /* space between the thoughts and the face */
   --head-gap: 4cqw;
   /* space between the paragraph about me and the thoughts (it takes the width left, so this
