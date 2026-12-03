@@ -52,16 +52,17 @@ const layout = {
   },
 }
 
-// the name is drawn in once it's been sized
+// the name is drawn in once it's been sized, then the tagline under it
 const name = document.querySelector<HTMLElement>('#name')!
-fitWidth(name, layout.nameWidthOfScreen).then(() => drawText(name, layout.textDraw))
+fitWidth(name, layout.nameWidthOfScreen)
+  .then(() => drawText(name, layout.textDraw))
+  .then(() => drawText(document.querySelector<HTMLElement>('#tagline')!, layout.textDraw))
 dockName(
   document.querySelector<HTMLElement>('#name')!,
   document.querySelector<HTMLElement>('.name-dock')!,
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
-drawText(document.querySelector<HTMLElement>('#tagline')!, layout.textDraw)
 // nav items along the name's gradient, first to last (the chapter labels copy theirs)
 const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
 navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
