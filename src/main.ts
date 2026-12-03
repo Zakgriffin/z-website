@@ -53,7 +53,7 @@ const layout = {
 }
 
 // the name is drawn in once it's been sized, then the tagline under it, letter by letter
-// (no outlines traced: they're Chakra Petch's, see tools/build-glyphs.mjs)
+// (no outlines traced)
 const name = document.querySelector<HTMLElement>('#name')!
 fitWidth(name, layout.nameWidthOfScreen)
   .then(() => drawText(name, layout.textDraw))

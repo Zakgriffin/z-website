@@ -9,8 +9,8 @@
   --dock-time: 400ms;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
-  /* the tagline's font (loaded in index.html) */
-  --tagline-font: 'Roboto Mono';
+  /* the tagline's and the parts' bracketed headers' font (loaded in index.html) */
+  --mono-font: 'Roboto Mono';
   --tagline-size: calc(0.9 * var(--text-size));
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
@@ -1394,6 +1394,7 @@ body {
   /* the box is just the letters (capitals' top to baseline), so the space around it is
      measured from them */
   text-box: trim-both cap alphabetic;
+  font-family: var(--mono-font), monospace;
   font-size: var(--part-header-size);
   font-weight: normal;
   letter-spacing: var(--tracking);
@@ -1660,7 +1661,7 @@ body {
   /* box runs from the top of the capitals to the last line's baseline, so gaps around it
      are measured from the letters */
   text-box: trim-both cap alphabetic;
-  font-family: var(--tagline-font), monospace;
+  font-family: var(--mono-font), monospace;
   font-size: var(--tagline-size);
   letter-spacing: var(--tracking);
 }
