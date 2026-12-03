@@ -101,6 +101,7 @@ export function projectStems(
       // (a settle still waiting to snap again mustn't, mid-drag)
       list.removeEventListener('scrollend', snap)
       list.style.scrollSnapType = 'none'
+      heading = undefined
       bar.classList.add('dragging')
       dragged = list.scrollLeft
     },
@@ -154,6 +155,16 @@ export function projectStems(
     return duration
   }
 
+  // Sliding the strip to a project: where it's heading is remembered till it gets there, so a
+  // step pressed again on the way goes on from there, not from the one still showing.
+  let heading: number | undefined
+  const slideTo = (i: number) => {
+    if (!projectEls[i]) return
+    heading = i
+    list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'smooth' })
+  }
+  list.addEventListener('scrollend', () => (heading = undefined))
+
   // The previous and next project's buttons: each steps the strip one project along. Like a
   // stem, each is in a color, whole, or not: in it while hovered, or when it has no project
   // to go to (at either end of the strip), and then the color is see-through. The color is
@@ -162,10 +173,7 @@ export function projectStems(
   const steps = (['previous', 'next'] as const).map((name, k) => {
     const button = chapter.querySelector<HTMLButtonElement>(`.project-step.${name}`)!
     const by = k === 0 ? -1 : 1
-    button.addEventListener('click', () => {
-      const to = projectEls[shown() + by]
-      if (to) list.scrollTo({ left: to.offsetLeft, behavior: 'smooth' })
-    })
+    button.addEventListener('click', () => slideTo((heading ?? shown()) + by))
     return { button, by, ink: stepInk(button, name) }
   })
   const stepsAt = (instant = false) => {
@@ -339,7 +347,7 @@ export function projectStems(
       // once the last head is down, they pop up and down as picked without waiting turns
       const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
       settling = setTimeout(() => chapter.classList.add('settled'), allDown)
-    } else if (shown() !== i) list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'smooth' })
+    } else if (shown() !== i) slideTo(i)
     else close()
   }
   const close = () => {
