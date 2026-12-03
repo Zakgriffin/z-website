@@ -755,9 +755,10 @@ body {
   pointer-events: auto;
 }
 
-/* the project shown: its head filled */
+/* the project shown: its head filled, in its stem's own color (outline too) */
 .stem.selected .stem-line::before {
-  background: var(--line-color);
+  background: var(--along-color);
+  border-color: var(--along-color);
 }
 
 /* The projects: a strip of them side by side, a part's width each, scrolling sideways and
