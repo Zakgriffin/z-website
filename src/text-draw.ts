@@ -47,16 +47,7 @@ export interface DrawOptions {
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-type Font = { unitsPerEm: number; glyphs: Record<string, string[]> }
-const fonts: Record<string, Font> = glyphData.fonts
-
-// the outlines of the font a text is set in: the first family its font-family names
-function fontOf(style: CSSStyleDeclaration): Font {
-  const family = style.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '')
-  const font = fonts[family]
-  if (!font) throw new Error(`text-draw: no outlines for "${family}" (add it to tools/build-glyphs.mjs)`)
-  return font
-}
+const glyphs: Record<string, string[]> = glyphData.glyphs
 
 export async function drawText(el: HTMLElement, options: DrawOptions): Promise<void> {
   await document.fonts.ready
@@ -100,8 +91,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   el.classList.remove('draw-in')
 
   const style = getComputedStyle(el)
-  const font = fontOf(style)
-  const scale = parseFloat(style.fontSize) / font.unitsPerEm
+  const scale = parseFloat(style.fontSize) / glyphData.unitsPerEm
   const upper = style.textTransform === 'uppercase'
   // Text painted with a gradient (background clipped to the letters, like the name) rather
   // than a color: each letter gets its own slice of that gradient, lined up with the whole,
@@ -195,7 +185,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
     const start = startOf(i)
     // the letter's outline: its contours in font units, placed on its baseline and scaled to
     // the font size; the stroke width is divided by that scale so it ends up `strokeWidth` px
-    const contours = options.outlines === false ? [] : (font.glyphs[upper ? letter.ch.toUpperCase() : letter.ch] ?? [])
+    const contours = options.outlines === false ? [] : (glyphs[upper ? letter.ch.toUpperCase() : letter.ch] ?? [])
     const group = document.createElementNS(SVG_NS, 'g')
     const x = box.left - origin.left
     const y = box.top + baselineBelowTop - origin.top
