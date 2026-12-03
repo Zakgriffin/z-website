@@ -131,6 +131,8 @@
      cropped to it), and how long its head takes to turn on hover */
   --glaer-size: 10cqw;
   --glaer-tilt-time: 300ms;
+  /* how far past level its head leans toward "Pet me!" when that's hovered */
+  --glaer-peek-angle: 8deg;
   /* how far its tail wags either way, and how long one swing takes */
   --glaer-wag-angle: 4deg;
   --glaer-wag-time: 900ms;
@@ -659,7 +661,7 @@ body {
 /* "Pet me!" beside it, right of the fox, level with its head */
 .pet-me {
   position: absolute;
-  left: calc(50% + var(--glaer-size) / 2 + var(--contact-spacing) / 3);
+  left: calc(50% + var(--glaer-size) / 2 + var(--contact-spacing) * 2 / 3);
   top: 25%;
   font-family: var(--words-font), sans-serif;
   font-style: italic;
@@ -684,6 +686,11 @@ body {
 
 .page-foot:hover .glaer-tilt {
   rotate: 15deg;
+}
+
+/* hovering "Pet me!", it leans its head on toward it */
+.page-foot:has(.pet-me:hover) .glaer-tilt {
+  rotate: calc(15deg + var(--glaer-peek-angle));
 }
 
 /* Pressed on the head (glaer.ts sets .petted while held), it's being pet: its eyes close
