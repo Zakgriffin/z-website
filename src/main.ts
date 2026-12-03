@@ -69,7 +69,7 @@ document.querySelectorAll('p').forEach((p) => {
   const highlights = p.querySelectorAll<HTMLElement>('.highlight')
   highlights.forEach((h, i) => h.style.setProperty('--along', `${i / Math.max(1, highlights.length - 1)}`))
 })
-chapterLabels(
+const labels = chapterLabels(
   document.querySelector<HTMLElement>('#page')!,
   Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
   document.querySelector<HTMLElement>('#top-nav')!,
@@ -134,6 +134,7 @@ const track = throughLine({
   cube: document.querySelector<SVGSVGElement>('#cube')!,
   nav: document.querySelector<HTMLElement>('#top-nav')!,
   chapters: Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
+  current: labels.current,
 })
 // the parts' bracketed headers draw themselves in as the through-line reaches them: the
 // brackets, then they slide apart, then the word; all of it headerSpeed times as fast

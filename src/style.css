@@ -244,8 +244,8 @@ body {
 /* the through-line is drawn over the whole page, in page coordinates */
 #page {
   position: relative;
-  /* see #contact */
-  padding-bottom: calc(var(--page-margin) + var(--stem-circle) / 2);
+  /* see #contact; and room for the last chapter's name to stick (chapter-labels.ts) */
+  padding-bottom: calc(var(--page-margin) + var(--stem-circle) / 2 + var(--label-room, 0px));
 }
 
 /* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter

@@ -5,8 +5,9 @@
 //
 // The nav bar covers the line as it scrolls up. Where the line meets the nav's bottom
 // edge, the connector turns along that edge to the active nav item and rises to just
-// under its text. The active item is the last one whose section top has reached the nav
-// (or, scrolled to the very bottom, the last one showing); it gets the class "active".
+// under its text. The active item is the current chapter's (`current`: the one whose
+// name in the gutter has stuck, chapter-labels.ts), or, in none, the first screen's (the
+// first item); it gets the class "active".
 // When the active item changes, the turn glides to the new one over --line-glide.
 //
 // Clicking a nav item sends a pulse (a short red stretch of the line) down the line while
@@ -30,6 +31,7 @@ export interface ThroughLineParts {
   cube: SVGSVGElement // the line starts at its bottom-center corner
   nav: HTMLElement
   chapters: HTMLElement[]
+  current: () => HTMLElement | undefined // the chapter the page is in, if any
 }
 
 export interface ThroughLine {
@@ -38,7 +40,7 @@ export interface ThroughLine {
 }
 
 export function throughLine(parts: ThroughLineParts): ThroughLine {
-  const { page, line, pulse, connector, cube, nav, chapters } = parts
+  const { page, line, pulse, connector, cube, nav, chapters, current } = parts
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
   let points: Point[] = []
   // what the connector last drew, and the glide under way from an earlier item, if any
@@ -116,7 +118,8 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const origin = page.getBoundingClientRect()
     const navBottom = nav.getBoundingClientRect().bottom
     const crossX = xAt(points, navBottom - origin.top)
-    const active = activeLink(links, navBottom)
+    const chapter = current()
+    const active = chapter ? links.find((l) => l.hash === `#${chapter.id}`) : links[0]
     for (const link of links) link.classList.toggle('active', link === active)
     const drawnToNav = lengthAtY(points, navBottom - origin.top) <= drawn
     if (crossX === undefined || !active || !drawnToNav) {
@@ -279,18 +282,6 @@ export const tickX = (link: HTMLElement): number => {
 
 // The last link whose section's top has reached the nav's bottom edge. Scrolling to a
 // section can land a fraction of a pixel short, so allow up to one device pixel.
-const activeLink = (links: HTMLAnchorElement[], navBottom: number): HTMLAnchorElement | undefined => {
-  const slack = 1 / devicePixelRatio
-  // Scrolled to the very bottom, a last section too short to reach the nav would never
-  // count, so there the last one showing in the window does.
-  const atBottom = scrollY + innerHeight >= document.documentElement.scrollHeight - slack
-  const reach = atBottom ? innerHeight : navBottom + slack
-  return links.findLast((link) => {
-    const section = document.getElementById(link.hash.slice(1))
-    return section !== null && section.getBoundingClientRect().top <= reach
-  })
-}
-
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
 // A CSS time custom property (e.g. "300ms" or "0.3s") in milliseconds.
