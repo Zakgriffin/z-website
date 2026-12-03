@@ -769,19 +769,16 @@ body {
   cursor: grabbing;
 }
 
-/* Opened, the previous and next project's buttons: a square, outlined like the stems, with a
-   chevron (two lines at 45°) in it. Their bottoms are a line's width above the tallest a
-   head gets heads down (the picked one, raised); they're twice as tall as the room from
-   there to the projects' images. The next one is in the margin, right of the last stem's
-   head (a name's gap clear of it); the previous one level with it, in from the
-   through-line as far as a project's text. At either end of the strip, the one that would
-   go past it is dimmed. */
+/* Opened, the previous and next project's buttons: a square as big as a head, outlined like
+   the stems, with a chevron (two lines at 45°) in it, level with the heads down (an
+   unpicked one's middle). The next one is in the margin, right of the last stem's head (a
+   name's gap clear of it); the previous one in from the through-line as far as a project's
+   text. At either end of the strip, the one that would go past it is dimmed. */
 .project-step {
-  --low: calc(var(--heads-room) / 2 + var(--stem-pop) + var(--stem-circle) / 2);
-  --size: calc(2 * (var(--projects-space) - var(--low) - 2 * var(--line-width)));
+  --size: var(--stem-circle);
   all: unset;
   position: absolute;
-  bottom: calc(var(--line-width) / 2 + var(--low) + var(--line-width));
+  bottom: calc(var(--line-width) / 2 + var(--heads-room) / 4 - var(--size) / 2);
   width: var(--size);
   aspect-ratio: 1;
   box-sizing: border-box;
