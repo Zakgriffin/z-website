@@ -22,8 +22,9 @@
 // Two adjustments keep that right at the page's ends. The first chapter's name starts
 // lower in its chapter, by as much as it takes to stick just as the chapter's top reaches
 // the nav (so the page doesn't leave the first screen as soon as the chapter shows). And
-// the page gets room below its end (--label-room, on `page`), just enough that scrolled to
-// the bottom the last name sticks, however short its chapter.
+// the last chapter gets room above its content (--label-room, set on `page`; CSS puts it
+// there), just enough that scrolled to the bottom its name sticks, however short it is
+// (the page's end stays where it was below the content).
 export function chapterLabels(
   page: HTMLElement,
   chapters: HTMLElement[],

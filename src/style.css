@@ -244,8 +244,8 @@ body {
 /* the through-line is drawn over the whole page, in page coordinates */
 #page {
   position: relative;
-  /* see #contact; and room for the last chapter's name to stick (chapter-labels.ts) */
-  padding-bottom: calc(var(--page-margin) + var(--stem-circle) / 2 + var(--label-room, 0px));
+  /* see #contact */
+  padding-bottom: calc(var(--page-margin) + var(--stem-circle) / 2);
 }
 
 /* a chapter's name in the gutter (chapter-labels.ts places the strip beside its chapter
@@ -312,8 +312,9 @@ body {
   /* holds its children's margins: the rows' negative bottom margin (.contact-ways) must
      shrink this chapter, not pass through it to the page */
   display: flow-root;
-  /* no header, so it opens with a header's space itself */
-  padding-top: var(--part-header-space);
+  /* no header, so it opens with a header's space itself; and above its rows, room for its
+     name to stick when scrolled to the bottom (--label-room, chapter-labels.ts) */
+  padding-top: calc(var(--part-header-space) + var(--label-room, 0px));
 }
 
 /* The through-line's end (the chapter's bottom-left corner) is capped by an open square,
