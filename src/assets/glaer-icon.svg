@@ -1,0 +1,51 @@
+<svg width="90.4471" height="90.4471" viewBox="18.932 29.5529 90.4471 90.4471" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- the favicon: glaer.svg as is, its canvas the tightest square round the drawing (its
+     height, centred on it across). Copy any change to glaer.svg over. -->
+<path d="M102 120L72 72L42 120H102Z" fill="#84010E"/>
+<path d="M78 120L72 96L66 120H78Z" fill="#BE0814"/>
+<!-- the tail, wagging about where it meets the body (style.css .glaer-wag); the pivot sits at
+     the inner group's origin -->
+<g transform="translate(48 108)"><g class="glaer-wag"><g transform="translate(-48 -108)">
+<path d="M42 84L48 108L60 96L42 84Z" fill="#AC0611"/>
+<path d="M48 108L24 96L42 120L48 108Z" fill="#AC0611"/>
+<path d="M42 84L48 108L24 96L42 84Z" fill="#D81814"/>
+<path d="M42 84L24 78V96L42 84Z" fill="#2F2F2F"/>
+</g></g></g>
+<path d="M72 96L54 72L42 120L72 96Z" fill="#BE0814"/>
+<path d="M72 96H48L60 120H66L72 96Z" fill="#D81814"/>
+<path d="M72 72H54L72 108V72Z" fill="#202020"/>
+<path d="M60 120H66L69 108H54L60 120Z" fill="#570811"/>
+<path d="M72 96L90 72L102 120L72 96Z" fill="#BE0814"/>
+<path d="M72 96H96L84 120H78L72 96Z" fill="#D81814"/>
+<path d="M84 120H78L75 108H90L84 120ZM72.375 96V97.5L72 96H72.375Z" fill="#570811"/>
+<path d="M72 72H90L72 108V72Z" fill="#161616"/>
+<!-- the head, tilted: the flat head turned -15deg about its pivot. Hovered, the site turns it
+     back (style.css .glaer-tilt); the pivot sits at the inner group's origin -->
+<g transform="translate(71.8905 75.4983)"><g class="glaer-tilt"><g transform="translate(-71.8905 -75.4983)">
+<path d="M71.0908 72.0908L39.0072 68.2643L53.288 52.0144L71.0908 72.0908Z" fill="#D81814"/>
+<!-- the eyes, each squashed onto the top edge of the mask under it when blinking (style.css
+     .glaer-lid): that edge runs along the outer group's x axis -->
+<g transform="translate(71.0908 72.0908) rotate(6.801)"><g class="glaer-lid"><g transform="rotate(-6.801) translate(-71.0908 -72.0908)">
+<path d="M52.1512 70.954L74.1966 83.6819L56.3939 63.6055L52.1512 70.954Z" fill="#FFEB51"/>
+</g></g></g>
+<path d="M71.0908 72.0908L96.9628 52.7351L76.4703 45.8028L71.0908 72.0908Z" fill="#D81814"/>
+<g transform="translate(71.0908 72.0908) rotate(-36.801)"><g class="glaer-lid"><g transform="rotate(36.801) translate(-71.0908 -72.0908)">
+<path d="M86.9246 61.6365L74.1966 83.6819L79.5761 57.3939L86.9246 61.6365Z" fill="#FFEB51"/>
+</g></g></g>
+<path d="M71.0908 72.0908L39.0072 68.2643L34.7646 75.6127L74.1966 83.6819L71.0908 72.0908Z" fill="#2F2F2F"/>
+<path d="M71.0908 72.0908L96.9628 52.7351L104.311 56.9778L74.1966 83.6819L71.0908 72.0908Z" fill="#202020"/>
+<path d="M76.8864 70.5379L72.6438 77.8864L65.2953 73.6437L76.8864 70.5379Z" fill="#424242"/>
+<!-- the ears: when one twitches (glaer.ts), its corners off its base (data-base, where it meets
+     the head) turn about the base's middle, and those on it stay put, so it bends, not detaches -->
+<g class="glaer-ear" data-side="right" data-base="76.4703,45.8028 96.9628,52.7351">
+<path d="M93.8569 41.144L90.7511 29.5529L76.4703 45.8028L93.8569 41.144Z" fill="#84010E"/>
+<path d="M93.8569 41.144L96.9628 52.7351L76.4703 45.8028L93.8569 41.144Z" fill="#BE0814"/>
+</g>
+<g class="glaer-ear" data-side="left" data-base="53.288,52.0144 39.0072,68.2643">
+<path d="M35.9014 56.6732L32.7955 45.0821L53.288 52.0144L35.9014 56.6732Z" fill="#84010E"/>
+<path d="M35.9014 56.6732L39.0072 68.2643L53.288 52.0144L35.9014 56.6732Z" fill="#BE0814"/>
+</g>
+<path d="M71.0908 72.0908L53.288 52.0144L64.8791 48.9086L71.0908 72.0908Z" fill="#FE1919"/>
+<path d="M71.0908 72.0908L76.4703 45.8028L64.8792 48.9086L71.0908 72.0908Z" fill="#FF3422"/>
+</g></g></g>
+</svg>
