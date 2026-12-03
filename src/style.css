@@ -9,7 +9,8 @@
   --dock-time: 400ms;
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
-  /* the tagline's and the parts' bracketed headers' font (loaded in index.html) */
+  /* the font of the tagline, the parts' bracketed headers, and Who am I's and What I do's
+     words (loaded in index.html) */
   --mono-font: 'Roboto Mono';
   --tagline-size: calc(0.8 * var(--text-size));
   --name-color-left: #ff0000;
@@ -1435,6 +1436,7 @@ body {
 
 .about {
   align-self: center;
+  font-family: var(--mono-font), monospace;
   text-box: trim-both cap alphabetic;
   max-width: var(--about-width);
   font-size: var(--about-size);
@@ -1465,6 +1467,7 @@ body {
 
 .skills-intro {
   margin: auto 0;
+  font-family: var(--mono-font), monospace;
   font-size: var(--about-size);
   line-height: 1.4;
   text-align: justify;
