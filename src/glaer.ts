@@ -1,27 +1,66 @@
 // The Glaer mark at the bottom of the page, inlined so it can move: CSS turns its head level
 // on hover, wags its tail and blinks its eyes (style.css); here, now and then, one of its
-// ears, picked at random, twitches: a quick turn outward and back.
+// ears, picked at random, twitches outward and back.
+//
+// An ear is two triangles standing on its base (where it meets the head, marked in
+// glaer.svg). Turning the whole ear would lift its base off the head, so a twitch moves only
+// the corners off the base, turning them about the base's middle; the triangles bend to
+// follow, and the base stays put.
 import svg from './assets/glaer.svg?raw'
 
 export interface GlaerOptions {
   twitchEvery: [number, number] // ms between twitches: at least, at most (picked evenly between)
-  twitchAngle: number // degrees an ear turns outward
+  twitchAngle: number // degrees an ear's free corners turn outward
   twitchTime: number // ms a twitch takes, out and back
 }
+
+type Point = [number, number]
+
+// a triangle's corners from its path data (absolute M/L corners, as glaer.svg's are)
+const cornersOf = (d: string): Point[] => {
+  const n = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
+  const corners: Point[] = []
+  for (let i = 0; i + 1 < n.length; i += 2) corners.push([n[i], n[i + 1]])
+  return corners
+}
+const pathOf = (corners: Point[]) => `M${corners.map(([x, y]) => `${x} ${y}`).join('L')}Z`
 
 export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTime }: GlaerOptions): void {
   el.innerHTML = svg
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const ears = Array.from(el.querySelectorAll<SVGGElement>('.glaer-ear'))
+
+  const ears = Array.from(el.querySelectorAll<SVGGElement>('.glaer-ear')).map((ear) => {
+    const base = (ear.dataset.base ?? '').split(' ').map((p) => p.split(',').map(Number) as Point)
+    const pivot: Point = [(base[0][0] + base[1][0]) / 2, (base[0][1] + base[1][1]) / 2]
+    const onBase = ([x, y]: Point) => base.some(([bx, by]) => Math.hypot(x - bx, y - by) < 1e-3)
+    const paths = Array.from(ear.querySelectorAll('path')).map((path) => ({ path, corners: cornersOf(path.getAttribute('d')!) }))
+    // outward: the left ear turns anticlockwise, the right one clockwise
+    const outward = ear.dataset.side === 'left' ? -1 : 1
+    // the ear with its free corners turned by `degrees`
+    const turn = (degrees: number) => {
+      const a = (degrees * Math.PI) / 180
+      const [cos, sin] = [Math.cos(a), Math.sin(a)]
+      const moved = (p: Point): Point => {
+        if (onBase(p)) return p
+        const [dx, dy] = [p[0] - pivot[0], p[1] - pivot[1]]
+        return [pivot[0] + dx * cos - dy * sin, pivot[1] + dx * sin + dy * cos]
+      }
+      for (const { path, corners } of paths) path.setAttribute('d', pathOf(corners.map(moved)))
+    }
+    return { turn, outward }
+  })
+
+  // one twitch: out and back, easing in and out (half a sine), then the next one later
   const twitch = () => {
     const ear = ears[Math.floor(Math.random() * ears.length)]
-    // outward: the left ear turns anticlockwise, the right one clockwise
-    const angle = ear.dataset.side === 'left' ? -twitchAngle : twitchAngle
-    ear.animate([{ rotate: '0deg' }, { rotate: `${angle}deg` }, { rotate: '0deg' }], {
-      duration: twitchTime,
-      easing: 'ease-in-out',
-    })
-    later()
+    const start = performance.now()
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - start) / twitchTime)
+      ear.turn(ear.outward * twitchAngle * Math.sin(Math.PI * t) ** 2)
+      if (t < 1) requestAnimationFrame(frame)
+      else later()
+    }
+    requestAnimationFrame(frame)
   }
   const later = () => setTimeout(twitch, twitchEvery[0] + Math.random() * (twitchEvery[1] - twitchEvery[0]))
   later()
