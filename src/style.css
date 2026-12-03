@@ -918,28 +918,6 @@ body {
   scale: 0 1;
 }
 
-/* Opened, a line over the projects mirroring the branch under them: as far above them (the
-   strip's top) as the branch is below (--projects-space), out from the through-line as far
-   as the first stem stands (a stem's share of the branch), so the room they're in reads as
-   a rectangle without being closed. It grows out of the through-line as the heads drop, and
-   draws back in as they rise. */
-.projects-over {
-  grid-row: 2;
-  grid-column: 1;
-  align-self: start;
-  margin-top: calc(var(--stem-pop) + var(--stem-bob) - var(--projects-space) - var(--line-width));
-  width: calc(100% / var(--stem-count, 1));
-  height: var(--line-width);
-  background: var(--line-color);
-  transform-origin: left;
-  scale: 0 1;
-  transition: scale var(--stem-rise-time) var(--stem-rise-easing);
-}
-
-#projects.open .projects-over {
-  scale: 1 1;
-}
-
 /* Opened, a bar on the branch shows the part of the strip in view, as a scrollbar would:
    as long, of the branch, as the view is of the strip, and as far along (stems.ts measures
    it: --view-at, --view-span). The strip and the branch are the same width, a stem's column
