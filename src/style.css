@@ -140,6 +140,10 @@
      text size */
   --about-width: 70cqw;
   --about-size: calc(0.8 * var(--text-size));
+  /* the space between Who am I's and What I do's paragraphs and headers, from letters to
+     letters: a blank line's worth, as a <br><br> would leave (in the paragraphs' lines;
+     resolved where it's used) */
+  --paragraph-gap: calc(2lh - 1cap);
   /* What I do's words: how many times as wide as the paragraph about me */
   --skills-width-of-about: 1.25;
   /* space between the thoughts and the face */
@@ -1411,22 +1415,22 @@ body {
 /* Who am I's column, left of the thoughts and face, taking the width they leave; a margin's
    worth of space in from the through-line (the part's left edge). It spans the model's
    height, not its canvas's (the canvas's room above and below the model, from --face-fill,
-   is its padding): its header at the top, level with the top of the head, set left; the
-   paragraph about me centred on the model (both in one grid cell, so the header doesn't
-   push it down) */
+   is its padding): its header, set left, and the paragraphs about me as one group,
+   centred on the model, as What I do's are on the honeycomb */
 .about-column {
   flex: 1;
   align-self: stretch;
-  display: grid;
-  grid-template-rows: 1fr;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--paragraph-gap);
   margin-left: var(--page-margin);
   /* the row's gap is --head-gap; this side's is --about-gap */
   margin-right: calc(var(--about-gap) - var(--head-gap));
   padding-block: calc(var(--face-size) * (1 - var(--face-fill)) / 2);
-}
-
-.about-column > * {
-  grid-area: 1 / 1;
+  font-family: var(--mono-font), monospace;
+  font-size: var(--about-size);
+  line-height: 1.4;
 }
 
 .about-column > .part-header,
@@ -1437,12 +1441,17 @@ body {
 }
 
 .about {
-  align-self: center;
-  font-family: var(--mono-font), monospace;
-  text-box: trim-both cap alphabetic;
   max-width: var(--about-width);
-  font-size: var(--about-size);
-  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: var(--paragraph-gap);
+}
+
+/* Who am I's and What I do's paragraphs: boxes trimmed to the letters, so the gaps between
+   them (and their headers) are measured from those */
+:is(.about, .skills-column) > p {
+  margin: 0;
+  text-box: trim-both cap alphabetic;
 }
 
 /* What I do's row: the words, --skills-width-of-about times as wide as the paragraph about
@@ -1465,18 +1474,10 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  gap: var(--paragraph-gap);
   font-family: var(--mono-font), monospace;
   font-size: var(--about-size);
   line-height: 1.4;
-  /* the same space between each of them, measured from the letters (each is trimmed to
-     its capitals' top and last baseline): a blank line's worth, as a <br><br> between
-     paragraphs would leave */
-  gap: calc(2lh - 1cap);
-}
-
-.skills-column > p {
-  margin: 0;
-  text-box: trim-both cap alphabetic;
 }
 
 /* the face with its thoughts to its left, and the paragraph about me left of those, across

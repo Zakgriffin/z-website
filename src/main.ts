@@ -67,8 +67,9 @@ drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 // nav items along the name's gradient, first to last (the chapter labels copy theirs)
 const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
 navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
-// highlighted text in a paragraph, likewise: its highlights evenly along the gradient
-document.querySelectorAll('p').forEach((p) => {
+// highlighted text in a paragraph (or the paragraphs about me, as one), likewise: its
+// highlights evenly along the gradient
+document.querySelectorAll('.about, p:not(.about p)').forEach((p) => {
   const highlights = p.querySelectorAll<HTMLElement>('.highlight')
   highlights.forEach((h, i) => h.style.setProperty('--along', `${i / Math.max(1, highlights.length - 1)}`))
 })
