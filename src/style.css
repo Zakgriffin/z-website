@@ -714,15 +714,17 @@ body {
   transition-delay: calc(var(--at) * var(--branch-grow-time));
 }
 
-/* Heads down on the branch (.down: before drawing in, and opened): each line gone, its
-   name faded; each drops and rises in its turn. Opened, only the heads (on the branch)
+/* Heads down (.down: before drawing in, and opened): each line short, its head halfway
+   between the branch and a project's image above it (the header's space apart), its name
+   faded; each drops and rises in its turn. Opened, only the heads (on the branch)
    take the pointer, the strip being where the rest of the stems stood. */
 .stem-line {
   transition: height var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger));
 }
 
 #projects.down .stem-line {
-  height: 0;
+  /* (from the branch's middle, where it stands, to halfway up to the image) */
+  height: calc((var(--part-header-space) + var(--line-width) / 2) / 2);
 }
 
 #projects.down .stem-label {
