@@ -1,6 +1,8 @@
 // The Glaer mark at the bottom of the page, inlined so it can move: CSS turns its head level
 // on hover, wags its tail and blinks its eyes (style.css); here, now and then, one of its
-// ears, picked at random, twitches outward and back.
+// ears, picked at random, twitches outward and back; and held down on its head, it's being
+// pet (.petted, till the press ends wherever the pointer is then: CSS closes its eyes and
+// nuzzles its head).
 //
 // An ear is two triangles standing on its base (where it meets the head, marked in
 // glaer.svg). Turning the whole ear would lift its base off the head, so a twitch moves only
@@ -27,6 +29,20 @@ const pathOf = (corners: Point[]) => `M${corners.map(([x, y]) => `${x} ${y}`).jo
 
 export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTime }: GlaerOptions): void {
   el.innerHTML = svg
+
+  const head = el.querySelector<SVGGElement>('.glaer-tilt')!
+  const release = () => {
+    el.classList.remove('petted')
+    removeEventListener('pointerup', release)
+    removeEventListener('pointercancel', release)
+  }
+  head.addEventListener('pointerdown', (e) => {
+    e.preventDefault()
+    el.classList.add('petted')
+    addEventListener('pointerup', release)
+    addEventListener('pointercancel', release)
+  })
+
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   const ears = Array.from(el.querySelectorAll<SVGGElement>('.glaer-ear')).map((ear) => {

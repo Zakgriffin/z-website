@@ -136,6 +136,12 @@
   --glaer-wag-time: 900ms;
   /* how often it blinks (each blink takes 6% of that) */
   --glaer-blink-every: 4s;
+  /* being pet (held down on its head): how far its head nuzzles either way, and how long
+     one way takes */
+  --glaer-pet-angle: 3deg;
+  --glaer-pet-time: 180ms;
+  /* and how long its eyes take to close (or open), and the nuzzle to start (or stop) */
+  --glaer-pet-ease: 200ms;
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
   --contact-slide: 500ms;
@@ -665,6 +671,54 @@ body {
   rotate: 15deg;
 }
 
+/* Pressed on the head (glaer.ts sets .petted while held), it's being pet: its eyes close
+   and its head nuzzles side to side a little, easing into both and back out when let go
+   (nothing jumps, whenever the press starts or ends). The nuzzle is a turn of the group
+   inside the tilt's, about the same pivot: a sway that's always running, times how much
+   of it shows (--petting, 0 to 1, eased). The eyes close by a group inside each lid, so a
+   blink can still run under it. */
+@property --petting {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --sway {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.glaer-tilt {
+  cursor: pointer;
+}
+
+.page-foot {
+  transition: --petting var(--glaer-pet-ease) ease-in-out;
+}
+
+.page-foot.petted {
+  --petting: 1;
+}
+
+.glaer-nuzzle {
+  animation: glaer-sway var(--glaer-pet-time) ease-in-out infinite alternate;
+  rotate: calc(var(--petting) * var(--sway) * var(--glaer-pet-angle));
+}
+
+.glaer-shut {
+  scale: 1 calc(1 - var(--petting));
+}
+
+@keyframes glaer-sway {
+  from {
+    --sway: -1;
+  }
+  to {
+    --sway: 1;
+  }
+}
+
 /* its tail wags, always, about where it meets the body */
 .glaer-wag {
   animation: glaer-wag var(--glaer-wag-time) ease-in-out infinite alternate;
@@ -689,7 +743,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .glaer-wag,
-  .glaer-lid {
+  .glaer-lid,
+  .glaer-nuzzle {
     animation: none;
   }
 }
