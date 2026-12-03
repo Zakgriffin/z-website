@@ -16,6 +16,7 @@
 // name) or not at all; the color spreads over it and drains back (color, below).
 import type { Project } from './projects.ts'
 import { drawText, type DrawOptions } from './text-draw.ts'
+import { dragToFling } from './fling.ts'
 
 export interface ProjectsParts {
   chapter: HTMLElement // the Projects part of the Work chapter; its left edge is the through-line
@@ -89,13 +90,79 @@ export function projectStems(
   )
   new ResizeObserver(scrolled).observe(list)
 
+  // Dragging the bar scrolls the strip with it, the bar staying under the pointer (the bar
+  // is to the branch as the view is to the strip); let go, the strip settles on the nearest
+  // project. (Snapping is off while dragging, or the strip would jump between projects.)
+  const bar = stems.querySelector<HTMLElement>('.view-bar')!
+  const snap = () => (list.style.scrollSnapType = '')
+  let dragged = 0 // where the strip was grabbed, plus how far it's been dragged since
+  dragToFling(bar, {
+    grab: () => {
+      // (a settle still waiting to snap again mustn't, mid-drag)
+      list.removeEventListener('scrollend', snap)
+      list.style.scrollSnapType = 'none'
+      bar.classList.add('dragging')
+      dragged = list.scrollLeft
+    },
+    move: (dx) => {
+      dragged += (dx * list.scrollWidth) / branch.clientWidth
+      list.scrollLeft = dragged
+    },
+    release: () => {
+      bar.classList.remove('dragging')
+      // (snapping back on once it's there: on before, it cuts the smooth scroll short; and
+      // there already, as when dragged past an end, there's no scroll to wait for)
+      const left = projectEls[shown()].offsetLeft
+      if (Math.abs(list.scrollLeft - left) < 1) return void snap()
+      list.addEventListener('scrollend', snap, { once: true })
+      list.scrollTo({ left, behavior: 'smooth' })
+    },
+  })
+
+  // The bar is the shown stem's color carried on along the branch: opening, it grows out
+  // from the stem's foot (its middle) both ways once the stem's color has spread down to
+  // the branch, at the color's pace and curve; closing, it draws back in before the stem's
+  // color drains (CSS: --bar-spread, how far either side of its middle it reaches).
+  let closing: number | undefined
+  let barRun: Animation | undefined
+  const barHalf = () => (list.clientWidth / Math.max(1, list.scrollWidth)) * branch.clientWidth / 2
+  const runBar = (to: number, duration: number, easing: string, delay = 0) => {
+    const now = parseFloat(getComputedStyle(bar).getPropertyValue('--bar-spread'))
+    barRun?.cancel()
+    bar.style.setProperty('--bar-spread', `${to}px`)
+    barRun = bar.animate([{ '--bar-spread': `${now}px` }, { '--bar-spread': `${to}px` }], {
+      duration,
+      delay,
+      easing,
+      fill: 'backwards',
+    })
+  }
+  // (growing, it sets off at the speed the stem's color reaches the branch at, and eases
+  // out: no longer than the color's whole spread)
+  const growBar = (stem: (typeof stemEls)[number]) => {
+    const half = barHalf()
+    const { in: wait, speed } = stem.foot()
+    const longest = stem.timeFor(Infinity)
+    runBar(half, speed > 0 ? Math.min(longest, (spreadCurve.rate(0) * half) / speed) : longest, spreadEasing, wait)
+  }
+  // (drawing back in, it eases in, ending at the speed the stem's color then starts to drain
+  // at; returns how long it takes)
+  const shrinkBar = (stem: (typeof stemEls)[number] | undefined) => {
+    const now = parseFloat(getComputedStyle(bar).getPropertyValue('--bar-spread'))
+    const duration = stem ? stem.timeFor(now) : 0
+    runBar(0, duration, spreadEasingIn)
+    return duration
+  }
+
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = (i: number) => {
     if (!open) {
       open = true
+      clearTimeout(closing)
       select(i)
       chapter.classList.add('down', 'open')
       list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
+      growBar(stemEls[i])
       // once the last head is down, they pop up and down as picked without waiting turns
       const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
       settling = setTimeout(() => chapter.classList.add('settled'), allDown)
@@ -106,8 +173,9 @@ export function projectStems(
     if (!open) return
     open = false
     clearTimeout(settling)
-    select(-1)
     chapter.classList.remove('down', 'open', 'settled')
+    // the bar draws back into the shown stem's foot first, then the stem's color drains
+    closing = setTimeout(() => select(-1), shrinkBar(stemEls[shown()]))
   }
   for (const link of collapseLinks) link.addEventListener('click', close)
 
@@ -126,6 +194,10 @@ export function projectStems(
     const state = { hovered: false, selected: false }
     let from: number | undefined // where it starts, a height above the branch
     let spreading: Animation | undefined
+    // the band's run now: from and to what spread, over how long, from when; and how far
+    // it reaches (for its pace)
+    let run = { from: 0, to: 0, duration: 0, start: 0 }
+    let reach = 1
     const set = (change: Partial<typeof state>) => {
       const was = state.hovered || state.selected
       Object.assign(state, change)
@@ -135,12 +207,13 @@ export function projectStems(
       const now = parseFloat(getComputedStyle(button).getPropertyValue('--spread'))
       if (want && now === 0) button.style.setProperty('--spread-at', `${from ?? b.bottom - line.getBoundingClientRect().top}px`)
       const at = parseFloat(getComputedStyle(button).getPropertyValue('--spread-at'))
-      const reach = Math.max(at, b.height - at)
+      reach = Math.max(at, b.height - at)
       const to = want ? reach : 0
       spreading?.cancel()
       button.style.setProperty('--spread', `${to}px`)
       const duration = reach > 0 ? (Math.abs(to - now) / reach) * spreadTime : 0
       spreading = button.animate([{ '--spread': `${now}px` }, { '--spread': `${to}px` }], { duration, easing: spreadEasing })
+      run = { from: now, to, duration, start: performance.now() }
       lettering?.abort()
       label.style.color = ''
       if (!want) return
@@ -164,7 +237,20 @@ export function projectStems(
       from = undefined
     })
     button.addEventListener('pointerleave', () => set({ hovered: false }))
-    return { button, set }
+    // when the band, spreading, gets down to the branch (ms from now; 0 if it's there) and
+    // how fast it's going then (px/ms)
+    const foot = () => {
+      const at = parseFloat(getComputedStyle(button).getPropertyValue('--spread-at'))
+      const elapsed = performance.now() - run.start
+      const speedAt = (t: number) =>
+        run.duration > 0 && t < run.duration ? ((run.to - run.from) / run.duration) * spreadCurve.rate(t / run.duration) : 0
+      if (run.to < at || run.from >= at) return { in: 0, speed: Math.max(0, speedAt(elapsed)) }
+      const when = spreadCurve.when((at - run.from) / (run.to - run.from)) * run.duration
+      return { in: Math.max(0, when - elapsed), speed: speedAt(when) }
+    }
+    // how long the band would take to spread `distance` px, at its pace
+    const timeFor = (distance: number) => (Math.min(distance, reach) / reach) * spreadTime
+    return { button, set, foot, timeFor }
   }
 
   // Drawing in: the branch grows out of the through-line, each stem rising as it's reached.
@@ -179,11 +265,16 @@ export function projectStems(
 
 // How a stem's color spreads over time: an ease out (quadratic), as a CSS easing (sampled)
 // for the band, and inverted (when it reaches a distance) for the letters to keep up.
+// (and how fast it's going, per its whole run, at a time: the bar picks up from that)
 const spreadCurve = {
   at: (t: number) => 1 - (1 - t) ** 2,
   when: (reached: number) => 1 - Math.sqrt(1 - reached),
+  rate: (t: number) => 2 * (1 - t),
 }
-const spreadEasing = `linear(${Array.from({ length: 21 }, (_, k) => spreadCurve.at(k / 20)).join(', ')})`
+const sampled = (f: (t: number) => number) => `linear(${Array.from({ length: 21 }, (_, k) => f(k / 20)).join(', ')})`
+const spreadEasing = sampled(spreadCurve.at)
+// the same played backward: for a spread drawing back in, quick at the end as the color's at the start
+const spreadEasingIn = sampled((t) => 1 - spreadCurve.at(1 - t))
 
 const el = (tag: string, className: string, attrs: Record<string, string> = {}, text?: string): HTMLElement => {
   const e = document.createElement(tag)

@@ -53,6 +53,11 @@
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
+  /* the bar on the branch showing the projects in view: how thick it gets hovered, and how
+     tall the band around the branch is that takes the pointer for it (clear of the heads:
+     a tucked head's bottom is half a circle above the branch) */
+  --bar-thick: calc(3 * var(--line-width));
+  --bar-grab: calc(var(--stem-circle) / 2);
   /* how opaque the picked project's head's fill is */
   --head-fill: 0.3;
   /* at rest the stems bob, to show they can be clicked, each from when it's back up (a
@@ -717,25 +722,51 @@ body {
   scale: 0 1;
 }
 
-/* Opened, a bar on the branch shows the part of the strip in view, as a scrollbar would
-   (not one to drag): as long, of the branch, as the view is of the strip, and as far along
-   (stems.ts measures it: --view-at, --view-span). The strip and the branch are the same
-   width, a stem's column each, so settled on a project it spans that stem's column, ending
-   at the stem; it takes the colors the stems have along the name's gradient (--view-along),
-   settled, the shown stem's own. */
-.branch::after {
-  content: '';
+/* Opened, a bar on the branch shows the part of the strip in view, as a scrollbar would:
+   as long, of the branch, as the view is of the strip, and as far along (stems.ts measures
+   it: --view-at, --view-span). The strip and the branch are the same width, a stem's column
+   each, so settled on a project it's a column long, centered on the shown stem (cut short
+   at the branch's end). It takes the colors the stems have along the name's gradient
+   (--view-along), settled, the shown stem's own. It's that stem's color carried on: it
+   reaches --bar-spread either side of its middle (stems.ts grows it out of the stem's foot
+   and draws it back in), at most half its length. Hovered (or dragged: stems.ts scrolls the
+   strip with it) it thickens. The box is the bar with room above and below to take the
+   pointer (--bar-grab tall), centered on the branch; the bar is drawn in it (::before). */
+.view-bar {
+  --middle: calc((var(--view-at, 0) + var(--view-span, 0)) * 100%);
+  --reach: min(var(--bar-spread), var(--view-span, 0) * 50%);
   position: absolute;
-  inset: 0 auto 0 calc(var(--view-at, 0) * 100%);
-  width: calc(var(--view-span, 0) * 100%);
-  background: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--view-along, 0) * 100%));
-  opacity: 0;
-  transition: opacity var(--view-fade);
+  left: calc(var(--middle) - var(--reach));
+  width: calc(min(var(--middle) + var(--reach), 100%) - var(--middle) + var(--reach));
+  bottom: calc(var(--line-width) / 2 - var(--bar-grab) / 2);
+  height: var(--bar-grab);
+  z-index: 1;
+  cursor: grab;
 }
 
-#projects.open .branch::after {
-  opacity: 1;
-  transition: opacity var(--view-fade) var(--stem-rise-time);
+@property --bar-spread {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.view-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin-block: auto;
+  height: var(--line-width);
+  background: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--view-along, 0) * 100%));
+  transition: height var(--stem-pop-time) ease-out;
+}
+
+.view-bar:hover::before,
+.view-bar.dragging::before {
+  height: var(--bar-thick);
+}
+
+.view-bar.dragging {
+  cursor: grabbing;
 }
 
 /* the stems wait, hidden, for the branch to reach them; then each appears and rises
