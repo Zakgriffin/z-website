@@ -125,6 +125,9 @@
   --about-size: calc(0.9 * var(--text-size));
   /* space between the thoughts and the face */
   --head-gap: 4cqw;
+  /* space between the paragraph about me and the thoughts (it takes the width left, so this
+     sets how wide it is) */
+  --about-gap: 2.5cqw;
   /* the thoughts beside the face (unlit ones in --dim-color): their spacing, how far short
      of the lit one's text the line out to it stops, how long they take to scroll up a line,
      and their text size */
@@ -1019,6 +1022,8 @@ body {
   display: flex;
   flex-direction: column;
   margin-left: var(--page-margin);
+  /* the row's gap is --head-gap; this side's is --about-gap */
+  margin-right: calc(var(--about-gap) - var(--head-gap));
   padding-block: calc(var(--face-size) * (1 - var(--face-fill)) / 2);
 }
 
