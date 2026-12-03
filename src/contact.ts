@@ -84,9 +84,18 @@ export const contactFormEndpoint = ''
 const MESSAGE_STEP = 0.3
 const REPLY = "I'll get back to you soon!"
 const REPLY_AFTER = 800
-export function contactForm(form: HTMLFormElement, endpoint: string): void {
+export function contactForm(form: HTMLFormElement, endpoint: string, hoverDraw: DrawOptions, sectionAlong: string): void {
   const status = form.querySelector<HTMLElement>('.contact-status')!
   const send = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  // hovered, the send button takes the Contact section's color as a row does its own
+  send.style.setProperty('--along', sectionAlong)
+  drawColorOnHover(
+    send,
+    send.querySelector('span')!,
+    () => getComputedStyle(send).getPropertyValue('--along-color'),
+    hoverDraw,
+    [send.querySelector('svg')!],
+  )
   const box = form.querySelector<HTMLTextAreaElement>('textarea')!
   let sentCount = 0
   // a bubble added above the box, the box and what's below it sliding down to make room

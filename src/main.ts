@@ -159,7 +159,12 @@ projectStems(
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo, hoverDraw)
-contactForm(document.querySelector<HTMLFormElement>('#contact .contact-form')!, contactFormEndpoint)
+contactForm(
+  document.querySelector<HTMLFormElement>('#contact .contact-form')!,
+  contactFormEndpoint,
+  hoverDraw,
+  document.querySelector<HTMLElement>('#top-nav a[href="#contact"]')!.style.getPropertyValue('--along'),
+)
 for (const header of document.querySelectorAll<HTMLElement>('.part-header'))
   track.whenDrawnTo(header, () => drawBracketed(header, headerDrawing))
 const lineEnd = document.querySelector<SVGSVGElement>('.line-end')!

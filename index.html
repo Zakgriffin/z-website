@@ -118,17 +118,17 @@
       </section>
       <section id="contact" class="chapter" aria-label="Contact">
         <div class="contact-body">
-          <!-- a row per way to reach me (filled in by contact.ts), and beside them, a message
-               straight to me (sent by contact.ts) -->
-          <div class="contact-ways"></div>
+          <!-- a message straight to me (sent by contact.ts) -->
           <form class="contact-form">
             <input type="email" name="email" placeholder="Your email" aria-label="Your email" required autocomplete="email" />
             <textarea name="message" placeholder="Message" aria-label="Message" rows="3" required></textarea>
             <div class="contact-send">
               <span class="contact-status" role="status"></span>
-              <button type="submit">Send</button>
+              <button type="submit"><span>Send</span><svg aria-hidden="true"><rect width="100%" height="100%" /></svg></button>
             </div>
           </form>
+          <!-- a row per way to reach me (filled in by contact.ts) -->
+          <div class="contact-ways"></div>
         </div>
         <!-- the open square capping the through-line's end: two halves, from the middle of
              its top edge (where the line comes in) round each side to the middle of its bottom -->
