@@ -136,8 +136,8 @@
   /* the space between the Me section's two parts (their headers sit inside their rows,
      not above them) */
   --me-parts-gap: calc(3 * var(--part-header-space));
-  /* the paragraph about me left of the thoughts and face: the most it's as wide, and its
-     text size */
+  /* Who am I's words left of the thoughts and face: the most they're as wide; and the text
+     size of both Who am I's and What I do's words */
   --about-width: 70cqw;
   --about-size: calc(0.8 * var(--text-size));
   /* the space between Who am I's and What I do's paragraphs and headers, from letters to
@@ -1412,50 +1412,47 @@ body {
   display: inline-block;
 }
 
-/* Who am I's column, left of the thoughts and face, taking the width they leave; a margin's
-   worth of space in from the through-line (the part's left edge). It spans the model's
-   height, not its canvas's (the canvas's room above and below the model, from --face-fill,
-   is its padding): its header, set left, and the paragraphs about me as one group,
-   centred on the model, as What I do's are on the honeycomb */
-.about-column {
-  flex: 1;
+/* Who am I's and What I do's words: a column of the part's header, set left, and its
+   paragraphs, as one group centred in the column's height, the same space between each
+   (measured from the letters: each is trimmed to its capitals' top and last baseline); a
+   margin's worth of space in from the through-line (the part's left edge) */
+.part-words {
   align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--paragraph-gap);
   margin-left: var(--page-margin);
-  /* the row's gap is --head-gap; this side's is --about-gap */
-  margin-right: calc(var(--about-gap) - var(--head-gap));
-  padding-block: calc(var(--face-size) * (1 - var(--face-fill)) / 2);
   font-family: var(--mono-font), monospace;
   font-size: var(--about-size);
   line-height: 1.4;
 }
 
-.about-column > .part-header,
-.skills-column > .part-header {
+.part-words > .part-header {
   align-self: start;
   text-align: left;
   margin-right: 0;
 }
 
-.about {
-  max-width: var(--about-width);
-  display: flex;
-  flex-direction: column;
-  gap: var(--paragraph-gap);
-}
-
-/* Who am I's and What I do's paragraphs: boxes trimmed to the letters, so the gaps between
-   them (and their headers) are measured from those */
-:is(.about, .skills-column) > p {
+.part-words > p {
   margin: 0;
   text-box: trim-both cap alphabetic;
 }
 
-/* What I do's row: the words, --skills-width-of-about times as wide as the paragraph about
-   me (measured: --about-measured, main.ts) and set as it is, and the honeycomb right of them, taking the width left */
+/* Who am I's, left of the thoughts and face, taking the width they leave (at most
+   --about-width). It spans the model's height, not its canvas's (the canvas's room above
+   and below the model, from --face-fill, is its padding), so its words centre on the model */
+.about-column {
+  flex: 1;
+  max-width: var(--about-width);
+  /* the row's gap is --head-gap; this side's is --about-gap */
+  margin-right: calc(var(--about-gap) - var(--head-gap));
+  padding-block: calc(var(--face-size) * (1 - var(--face-fill)) / 2);
+}
+
+/* What I do's row: its words, --skills-width-of-about times as wide as Who am I's
+   (measured: --about-measured, main.ts), and the honeycomb right of them, taking the width
+   left; the words centre on the honeycomb */
 .skills {
   align-self: stretch;
   display: flex;
@@ -1463,21 +1460,9 @@ body {
   gap: var(--head-gap);
 }
 
-/* (its header and its paragraphs as one group, centred on the honeycomb, the header set
-   left, as Who am I's is) */
 .skills-column {
   flex: none;
   width: calc(var(--skills-width-of-about) * var(--about-measured, var(--about-width)));
-  /* a margin's worth of space in from the through-line, as the paragraph about me is */
-  margin-left: var(--page-margin);
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--paragraph-gap);
-  font-family: var(--mono-font), monospace;
-  font-size: var(--about-size);
-  line-height: 1.4;
 }
 
 /* the face with its thoughts to its left, and the paragraph about me left of those, across

@@ -67,9 +67,8 @@ drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 // nav items along the name's gradient, first to last (the chapter labels copy theirs)
 const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
 navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
-// highlighted text in a paragraph (or the paragraphs about me, as one), likewise: its
-// highlights evenly along the gradient
-document.querySelectorAll('.about, p:not(.about p)').forEach((p) => {
+// highlighted text in a paragraph, likewise: its highlights evenly along the gradient
+document.querySelectorAll('p').forEach((p) => {
   const highlights = p.querySelectorAll<HTMLElement>('.highlight')
   highlights.forEach((h, i) => h.style.setProperty('--along', `${i / Math.max(1, highlights.length - 1)}`))
 })
@@ -81,7 +80,7 @@ const labels = chapterLabels(
 drawHoneycomb(document.querySelector<SVGSVGElement>('#honeycomb')!, [...software, ...hardware], layout.honeycomb)
 // The thought line, which starts at the face's forehead once the face is drawn. Each step
 // of the thoughts lights the next highlight in the paragraph beside them, one at a time.
-const aboutHighlights = Array.from(document.querySelectorAll<HTMLElement>('.about .highlight'))
+const aboutHighlights = Array.from(document.querySelectorAll<HTMLElement>('.about-column .highlight'))
 let litHighlight = 0
 aboutHighlights[litHighlight]?.classList.add('lit')
 const thoughts = thoughtLine(
@@ -106,11 +105,10 @@ const thoughts = thoughtLine(
   new ResizeObserver(size).observe(document.documentElement)
   document.fonts.ready.then(size)
 }
-// The words beside the honeycomb are as wide as the paragraph about me, which takes
-// whatever width the thoughts and face leave it: measured as it changes (--about-measured,
-// on #me).
+// What I do's words are as wide as Who am I's, which take whatever width the thoughts and
+// face leave them: measured as it changes (--about-measured, on #me).
 {
-  const about = document.querySelector<HTMLElement>('.about')!
+  const about = document.querySelector<HTMLElement>('.about-column')!
   const section = document.querySelector<HTMLElement>('#me')!
   new ResizeObserver(() => {
     section.style.setProperty('--about-measured', `${about.getBoundingClientRect().width}px`)
