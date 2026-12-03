@@ -465,6 +465,11 @@ body {
   transition: opacity var(--view-fade);
 }
 
+/* (its parts keep their own heights while the form's eases: never squeezed to fit it) */
+.contact-form > * {
+  flex-shrink: 0;
+}
+
 .contact-body:has(.contact-ways.undrawn) .contact-form {
   opacity: 0;
 }
@@ -494,6 +499,15 @@ body {
 .contact-form textarea {
   field-sizing: content;
   min-height: calc(3lh + 2 * var(--field-padding));
+}
+
+/* (autofilled, the browser paints the field its own color and sets its text's, which CSS
+   can't override outright: holding the background back with an endless transition keeps
+   it see-through, and the text is put back to ours) */
+.contact-form input:is(:autofill, :-webkit-autofill) {
+  -webkit-text-fill-color: var(--line-color);
+  caret-color: var(--line-color);
+  transition: background-color 100000s 0s;
 }
 
 .contact-form :is(input, textarea)::placeholder {

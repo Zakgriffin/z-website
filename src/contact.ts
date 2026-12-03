@@ -11,7 +11,7 @@ import email from './assets/contact/email.svg?raw'
 import github from './assets/contact/github.svg?raw'
 import linkedin from './assets/contact/linkedin.svg?raw'
 import { drawColorOnHover, type DrawOptions } from './text-draw.ts'
-import { circleInk } from './ink.ts'
+import { circleInk, spreadEasing } from './ink.ts'
 
 export interface ContactWay {
   icon: string // the icon's SVG markup (inlined, so it takes the text color)
@@ -96,25 +96,56 @@ export function contactForm(form: HTMLFormElement, endpoint: string, hoverDraw: 
   const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
   circleInk(send, send.querySelector('svg')!, 'send', spreadTime).update(sectionColor(), true)
   const box = form.querySelector<HTMLTextAreaElement>('textarea')!
+  // Whatever changes the form's shape (a bubble added, the box growing or shrinking with what's
+  // written in it) eases there, on the stems' rise: each part from where it was, the form
+  // from its height (so the page, the through-line and its end square follow smoothly), and,
+  // when it's not being typed in, the box from its height (held short while typed in, the
+  // browser would scroll its text, and the page, to keep the cursor in view; then the box
+  // grows at once and what's below it eases out, so it gets going at once however fast the
+  // keys come: each restarts it). `measure` takes where things are on screen
+  // before a change (mid-ease, where the ease has them); `ease` cancels the eases under way
+  // and runs new ones from there to where things now sit.
+  let easing: Animation[] = []
+  const measure = () => ({
+    tops: new Map((Array.from(form.children) as HTMLElement[]).map((e) => [e, e.getBoundingClientRect().top])),
+    form: form.offsetHeight,
+    box: box.offsetHeight,
+  })
+  const ease = (from: ReturnType<typeof measure>, typing = false) => {
+    for (const a of easing) a.cancel()
+    const curve = typing ? spreadEasing : getComputedStyle(form).getPropertyValue('--stem-rise-easing')
+    const timing = { duration: cssTime(form, '--stem-rise-time'), easing: curve }
+    const easeBox = !typing
+    const to = measure()
+    easing = [
+      form.animate([{ height: `${from.form}px` }, { height: `${to.form}px` }], timing),
+      ...(easeBox ? [box.animate([{ height: `${from.box}px` }, { height: `${to.box}px` }], timing)] : []),
+      ...[...to.tops].flatMap(([e, top]) => {
+        const was = from.tops.get(e)
+        return was === undefined ? [] : [e.animate([{ translate: `0 ${was - top}px` }, { translate: '0 0' }], timing)]
+      }),
+    ]
+    return timing
+  }
+  // (typed into: measured just before the keystroke lands, eased after it)
+  let typed: ReturnType<typeof measure> | undefined
+  box.addEventListener('beforeinput', () => (typed = measure()))
+  box.addEventListener('input', () => typed && ease(typed, true))
+
   let sentCount = 0
-  // a bubble added above the box, the box and what's below it sliding down to make room
+  // a bubble added above the box (and, sent, the box emptied), the rest easing to make room
   const addBubble = (text: string, kind: 'sent' | 'reply', along: number) => {
-    const parts = Array.from(form.children) as HTMLElement[]
-    const before = parts.map((e) => e.getBoundingClientRect().top)
-    const height = form.offsetHeight
+    const from = measure()
     const bubble = document.createElement('p')
     bubble.className = `contact-bubble ${kind}`
     bubble.textContent = text
     bubble.style.setProperty('--along', String(along))
     box.before(bubble)
+    if (kind === 'sent') box.value = ''
     outline(bubble, kind === 'sent' ? 'right' : 'left')
-    const timing = { duration: cssTime(form, '--stem-rise-time'), easing: getComputedStyle(form).getPropertyValue('--stem-rise-easing') }
-    form.animate([{ height: `${height}px` }, { height: `${form.offsetHeight}px` }], timing)
-    parts.forEach((e, i) => e.animate([{ translate: `0 ${before[i] - e.getBoundingClientRect().top}px` }, { translate: '0 0' }], timing))
-    bubble.animate([{ opacity: 0 }, { opacity: 1 }], timing)
+    bubble.animate([{ opacity: 0 }, { opacity: 1 }], ease(from))
   }
   const showSent = (message: string) => {
-    box.value = ''
     // (along and back: 0 to 1, then back to 0, and so on)
     const travelled = (sentCount++ * MESSAGE_STEP) % 2
     const along = travelled <= 1 ? travelled : 2 - travelled
