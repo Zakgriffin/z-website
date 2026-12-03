@@ -1454,8 +1454,8 @@ body {
   gap: var(--head-gap);
 }
 
-/* (its header at the top, level with the top of the honeycomb, set left, as Who am I's
-   is; the words centered below it) */
+/* (its header and its paragraphs as one group, centred on the honeycomb, the header set
+   left, as Who am I's is) */
 .skills-column {
   flex: none;
   width: calc(var(--skills-width-of-about) * var(--about-measured, var(--about-width)));
@@ -1464,13 +1464,19 @@ body {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-}
-
-.skills-intro {
-  margin: auto 0;
+  justify-content: center;
   font-family: var(--mono-font), monospace;
   font-size: var(--about-size);
   line-height: 1.4;
+  /* the same space between each of them, measured from the letters (each is trimmed to
+     its capitals' top and last baseline): a blank line's worth, as a <br><br> between
+     paragraphs would leave */
+  gap: calc(2lh - 1cap);
+}
+
+.skills-column > p {
+  margin: 0;
+  text-box: trim-both cap alphabetic;
 }
 
 /* the face with its thoughts to its left, and the paragraph about me left of those, across
