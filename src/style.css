@@ -10,8 +10,11 @@
   /* the name's font; Electrolize was the first pick, both are loaded in index.html */
   --name-font: var(--font);
   /* the font of the tagline, the parts' bracketed headers, and Who am I's and What I do's
-     words (loaded in index.html) */
-  --mono-font: 'Roboto Mono';
+     words (these were Roboto Mono; Chakra Petch again, now, as the rest is) */
+  --words-font: var(--font);
+  /* their text sizes scaled by this, picked by eye to look about as big as they did in
+     Roboto Mono (between matching its x-height, 1.06, and its width, 1.34) */
+  --words-scale: 1.13;
   --tagline-size: calc(0.8 * var(--text-size));
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
@@ -89,8 +92,9 @@
   /* each chapter's name, vertical in the left gutter: its size and color */
   --chapter-label-size: calc(2 * var(--nav-text-size));
   --chapter-label-color: var(--line-color);
-  /* the Me section's honeycomb height (it's stretched sideways to fill the width its row
-     leaves it) */
+  /* the Me section's honeycomb height, roughly: it fills the width its row leaves it
+     exactly, stretched sideways by whole cells to the shape nearest this tall (honeycomb.ts),
+     and is as tall as that shape then is */
   --honeycomb-height: 32cqw;
   /* the Me section's face scan, square: until measured; main.ts sets it on #me to span from
      under the Me nav item's tick to the right margin */
@@ -437,6 +441,12 @@ body {
   padding-top: var(--part-header-above);
   display: grid;
   grid-template-rows: auto 1fr;
+}
+
+/* the Work chapter's headers, a margin's worth of space in from the through-line, as the
+   Me section's words are */
+.work-part > .part-header {
+  margin-left: var(--page-margin);
 }
 
 #projects > .part-header {
@@ -1375,9 +1385,9 @@ body {
   align-items: center;
 }
 
-/* a part of the Me section: the full width, its content centered, its header centered over
-   it (.part-header is shared with the Work chapter's parts; each draws itself in once the
-   through-line reaches it, main.ts) */
+/* a part of the Me section: the full width, its content centered (.part-header is shared
+   with the Work chapter's parts; each draws itself in once the through-line reaches it,
+   main.ts) */
 .me-part {
   align-self: stretch;
   display: flex;
@@ -1392,17 +1402,15 @@ body {
 }
 
 .part-header {
-  /* against its part's right edge (in the Me section's flex column, and as a block in
-     Work's); letter spacing also adds space after the last letter, taken back so the
-     closing bracket meets the margin */
-  align-self: flex-end;
-  text-align: right;
-  margin: 0 calc(-1 * var(--tracking)) 0 0;
+  /* set left (its brackets open rightward from there: bracket-header.ts) */
+  align-self: start;
+  text-align: left;
+  margin: 0;
   /* the box is just the letters (capitals' top to baseline), so the space around it is
      measured from them */
   text-box: trim-both cap alphabetic;
-  font-family: var(--mono-font), monospace;
-  font-size: var(--part-header-size);
+  font-family: var(--words-font), sans-serif;
+  font-size: calc(var(--words-scale) * var(--part-header-size));
   font-weight: normal;
   letter-spacing: var(--tracking);
 }
@@ -1423,15 +1431,9 @@ body {
   justify-content: center;
   gap: var(--paragraph-gap);
   margin-left: var(--page-margin);
-  font-family: var(--mono-font), monospace;
-  font-size: var(--about-size);
+  font-family: var(--words-font), sans-serif;
+  font-size: calc(var(--words-scale) * var(--about-size));
   line-height: 1.4;
-}
-
-.part-words > .part-header {
-  align-self: start;
-  text-align: left;
-  margin-right: 0;
 }
 
 .part-words > p {
@@ -1451,13 +1453,14 @@ body {
 }
 
 /* What I do's row: its words, --skills-width-of-about times as wide as Who am I's
-   (measured: --about-measured, main.ts), and the honeycomb right of them, taking the width
-   left; the words centre on the honeycomb */
+   (measured: --about-measured, main.ts), and the honeycomb right of them, from a gap after
+   the words to the right margin; the words centre on the honeycomb */
 .skills {
   align-self: stretch;
   display: flex;
   align-items: center;
-  gap: var(--head-gap);
+  /* as far from its words as Who am I's words are from the thoughts */
+  gap: var(--about-gap);
 }
 
 .skills-column {
@@ -1546,8 +1549,15 @@ body {
   cursor: grabbing;
 }
 
+/* (its height is the patch's, at the width it fills: the SVG's own, from its viewBox) */
+@property --honeycomb-target {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 #honeycomb {
-  height: var(--honeycomb-height);
+  --honeycomb-target: var(--honeycomb-height);
   flex: 1;
   min-width: 0;
   /* a hexagon about to vanish at the edge can reach a hair past the frame */
@@ -1658,8 +1668,8 @@ body {
   /* box runs from the top of the capitals to the last line's baseline, so gaps around it
      are measured from the letters */
   text-box: trim-both cap alphabetic;
-  font-family: var(--mono-font), monospace;
-  font-size: var(--tagline-size);
+  font-family: var(--words-font), sans-serif;
+  font-size: calc(var(--words-scale) * var(--tagline-size));
   letter-spacing: var(--tracking);
 }
 

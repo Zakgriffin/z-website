@@ -177,24 +177,26 @@ export function drawHoneycomb(
     // the frame is where the wrap edge is drawn (everything stays inside it), and stays put
     // while dragging
     const { left, top, width, height } = frameOf(patch, placed(1))
+    // (the SVG's height follows from it: CSS leaves it auto, so it's the frame's shape at
+    // the width the SVG fills)
     svg.setAttribute('viewBox', `${left} ${top} ${width} ${height}`)
-    // against the box's left edge (beside its words); what width is left over is on the right
-    svg.setAttribute('preserveAspectRatio', 'xMinYMid meet')
   }
 
-  // The stretch that fills the box: CSS sets its height and width (what its row leaves
-  // it), and the honeycomb is the widest that fits them at that height, against the left.
-  // (Stretching adds whole cells, so it fills the width to within a cell or two.)
+  // The stretch that fills the box: CSS sets its width (what its row leaves it) and the
+  // height it should be about (--honeycomb-target), and the honeycomb is stretched by
+  // whole cells to the shape nearest that, filling the width exactly; its height follows.
   let stretch: number | undefined
   const fill = () => {
-    const box = svg.getBoundingClientRect()
-    if (!box.width || !box.height) return
-    const fits = (s: number) => {
-      const { width, height } = frameOf(makePatch(rings, s), 1)
-      return width / height <= box.width / box.height
+    const width = svg.getBoundingClientRect().width
+    const target = parseFloat(getComputedStyle(svg).getPropertyValue('--honeycomb-target'))
+    if (!width || !target) return
+    // how far a stretch's shape is from the wanted one (as a ratio, either way)
+    const off = (s: number) => {
+      const frame = frameOf(makePatch(rings, s), 1)
+      return Math.abs(Math.log(frame.width / frame.height / (width / target)))
     }
     let wanted = 0
-    while (fits(wanted + 1)) wanted++
+    while (off(wanted + 1) < off(wanted)) wanted++
     if (wanted !== stretch) {
       stretch = wanted
       build(stretch)
