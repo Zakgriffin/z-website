@@ -132,7 +132,7 @@ export function projectStems(
       const timing = { duration: spreadTime, easing: 'linear', fill: 'both' } as const
       const anims = [
         line.animate([{ '--spread': '0px' }, { '--spread': `${reach}px` }], timing),
-        line.animate([{ borderColor: 'var(--line-color)' }, { borderColor: color }], {
+        line.animate([{ borderColor: getComputedStyle(line, '::before').borderColor }, { borderColor: color }], {
           pseudoElement: '::before',
           delay: along(to(circle)),
           duration: hoverDraw.fill,
@@ -152,7 +152,11 @@ export function projectStems(
       if (!inking) return
       inking.stop.abort()
       label.style.color = ''
-      for (const a of inking.anims) a.reverse()
+      // drained back, they come off, leaving the stem to its own colors (a picked head's)
+      for (const a of inking.anims) {
+        a.reverse()
+        a.finished.then(() => a.cancel(), () => {})
+      }
     })
   }
 
