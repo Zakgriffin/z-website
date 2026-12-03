@@ -782,7 +782,9 @@ body {
    the stems, with a chevron (two lines at 45°) in it, beside the strip and level with its
    middle (the image's: the same cell and margins as the strip). The next one is centered in
    the right margin (the strip ends at it), --step-gap clear of the image; the previous one
-   that far in from the through-line (and a project's text that far past it, .project). At either end of the strip, the one that would go past it is dimmed. */
+   that far in from the through-line (and a project's text that far past it, .project). At
+   either end of the strip, the one that would go past it is see-through (its color,
+   stems.ts). */
 .project-step {
   all: unset;
   grid-row: 2;
@@ -817,18 +819,22 @@ body {
   overflow: visible;
 }
 
-/* (the lines: the groups drawn, not the mask's shapes) */
-.project-step svg > g > :is(rect, path) {
+/* Its lines (a square and the chevron), white, and twice more in color (stems.ts: the
+   color they had and the one coming in over it, each shown inside a circle grown from
+   the pointer; transparent for a button with no project to go to) */
+.project-step .lines > * {
   fill: none;
   stroke: var(--line-color);
   stroke-width: var(--line-width);
   vector-effect: non-scaling-stroke;
 }
 
-/* hovered, the color of the project it goes to (--along, stems.ts) spreads over it from the
-   pointer (the colored copy, shown inside a circle grown from there) */
-.project-step .ink :is(rect, path) {
-  stroke: var(--along-color);
+.project-step .lines.under > * {
+  stroke: var(--under-color);
+}
+
+.project-step .lines.over > * {
+  stroke: var(--over-color);
 }
 
 #projects.open .project-step {
@@ -840,13 +846,7 @@ body {
 }
 
 #projects.open .project-step:disabled {
-  opacity: 0.3;
   cursor: default;
-}
-
-/* (no project to color it after) */
-.project-step:disabled .ink {
-  display: none;
 }
 
 /* the stems wait, hidden, for the branch to reach them; then each appears and rises
