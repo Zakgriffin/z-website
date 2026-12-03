@@ -13,8 +13,10 @@
   --name-color-right: #ff9900;
   --tracking: 0.1em;
   --line-color: #ffffff;
-  /* the one gray: secondary text (unlit thoughts, job descriptions) and the hexagons' outlines */
+  /* the one gray: secondary text (unlit thoughts, job descriptions), and faded (the
+     hexagons' outlines, the projects' stand-in images) */
   --dim-color: #9a9a9a;
+  --faint-color: color-mix(in srgb, var(--dim-color) 30%, transparent);
   /* line widths scale with the page but are rounded up to whole pixels, so a line never
      straddles a pixel by a fraction */
   --line-width: round(up, 0.1cqw, 1px);
@@ -962,10 +964,11 @@ body {
   line-height: 1.4;
 }
 
-/* a stand-in until the real images: a block in the description's gray */
+/* a stand-in until the real images: a block in the description's gray, faded as the
+   hexagons' outlines are */
 .project-image {
   aspect-ratio: 16 / 9;
-  background: var(--dim-color);
+  background: var(--faint-color);
 }
 
 /* the honeycomb and the face side by side, evenly spaced */
@@ -1174,8 +1177,7 @@ body {
    hexagon is scaled), hollow; icons and labels in the line's color */
 #honeycomb polygon {
   fill: none;
-  /* the one gray, faded */
-  stroke: color-mix(in srgb, var(--dim-color) 30%, transparent);
+  stroke: var(--faint-color);
   stroke-width: var(--line-width);
   vector-effect: non-scaling-stroke;
 }
