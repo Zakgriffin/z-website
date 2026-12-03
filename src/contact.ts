@@ -79,9 +79,9 @@ export const contactFormEndpoint = ''
 // page grows down (sent again, the next goes under the last, the box below them all), at
 // the pace the bubbles slide (the form's height eases there, so the page, the through-line
 // and its end square follow smoothly). Each exchange takes the next color along the
-// name's gradient (MESSAGE_STEP further each time): a sent message is outlined in gray; the
-// reply after it comes in the same way on the other side, outlined in that color (REPLY,
-// REPLY_AFTER ms later: a stand-in, for now).
+// name's gradient (MESSAGE_STEP further each time, turning back at either end): a sent
+// message is outlined in gray; the reply after it comes in the same way on the other side,
+// outlined in that color (REPLY, REPLY_AFTER ms later: a stand-in, for now).
 const MESSAGE_STEP = 0.3
 const REPLY = "I'll get back to you soon!"
 const REPLY_AFTER = 800
@@ -115,7 +115,9 @@ export function contactForm(form: HTMLFormElement, endpoint: string, hoverDraw: 
   }
   const showSent = (message: string) => {
     box.value = ''
-    const along = Math.min(1, sentCount++ * MESSAGE_STEP)
+    // (along and back: 0 to 1, then back to 0, and so on)
+    const travelled = (sentCount++ * MESSAGE_STEP) % 2
+    const along = travelled <= 1 ? travelled : 2 - travelled
     addBubble(message, 'sent', along)
     setTimeout(() => addBubble(REPLY, 'reply', along), REPLY_AFTER)
   }
