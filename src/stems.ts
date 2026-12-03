@@ -104,15 +104,22 @@ export function projectStems(
       const p = { x: e.clientX, y: e.clientY }
       const l = line.getBoundingClientRect()
       const t = label.getBoundingClientRect()
-      // the circle as high as it can be (raised, at the top of its bob): its button is
-      // sized to hold it there (CSS), so it's that box's top less its radius. The line
-      // rises as it's hovered, so the spread must reach that high, not just where it is.
+      // The circle: where it is, or standing, where the hover is raising it to (its top now,
+      // up by the raise still to come; the bob's few pixels aside); heads down, it stays.
+      // The line can rise as high as the circle can go (raised, at the top of its bob: its
+      // button is sized to hold it there, CSS, so that box's top less its radius), so its
+      // spread must reach that high, not just where it is now.
       const radius = parseFloat(getComputedStyle(line, '::before').width) / 2
-      const circle = { x: l.left + l.width / 2, y: button.getBoundingClientRect().top + radius }
+      const x = l.left + l.width / 2
+      const down = chapter.classList.contains('down')
+      const style = getComputedStyle(button)
+      const toCome = down ? 0 : parseFloat(style.getPropertyValue('--stem-pop')) - parseFloat(style.getPropertyValue('--lift'))
+      const circle = { x, y: l.top - toCome }
+      const highest = { x, y: down ? l.top : button.getBoundingClientRect().top + radius }
       const to = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y)
       const reach = Math.max(
-        to({ x: circle.x, y: l.bottom }),
-        to(circle),
+        to({ x, y: l.bottom }),
+        to(highest),
         ...[t.left, t.right].flatMap((x) => [t.top, t.bottom].map((y) => to({ x, y }))),
       )
       const along = (d: number) => (reach > 0 ? (Math.min(d, reach) / reach) * spreadTime : 0)

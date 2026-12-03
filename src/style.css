@@ -873,6 +873,13 @@ body {
   initial-value: 0px;
 }
 
+/* (registered so stems.ts reads it back in px) */
+@property --stem-pop {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --lift {
   syntax: '<length>';
   inherits: true;
