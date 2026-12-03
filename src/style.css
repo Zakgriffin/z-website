@@ -119,8 +119,6 @@
   --contact-icon-size: 2.5cqw;
   --contact-icon-gap: 1.5cqw;
   --contact-spacing: 1.5cqw;
-  /* the message form above them: the space between it and them */
-  --contact-form-gap: var(--part-header-space);
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
   --contact-slide: 500ms;
@@ -453,7 +451,11 @@ body {
   /* (as wide as the rows, whatever's written in it: it adds no width of its own) */
   width: 0;
   min-width: 100%;
-  margin-bottom: var(--contact-form-gap);
+  /* the send button's padding above and below its word, and so its height; the space
+     between it and the message box above, and between it and the rows below, is that */
+  --send-padding: 0.3em;
+  --send-height: calc(1lh + 2 * var(--send-padding));
+  margin-bottom: var(--send-height);
   display: flex;
   flex-direction: column;
   gap: var(--contact-spacing);
@@ -465,6 +467,12 @@ body {
 
 .contact-body:has(.contact-ways.undrawn) .contact-form {
   opacity: 0;
+}
+
+/* its opening line, over the fields, at the contact rows' size */
+.contact-prompt {
+  margin: 0;
+  font-size: var(--text-size);
 }
 
 .contact-form :is(input, textarea) {
@@ -493,6 +501,8 @@ body {
 }
 
 .contact-send {
+  /* (its height clear of the message box: the form's gap, and the rest) */
+  margin-top: calc(var(--send-height) - var(--contact-spacing));
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -553,7 +563,7 @@ body {
 .contact-send button {
   all: unset;
   position: relative;
-  padding: 0.3em 1em;
+  padding: var(--send-padding) 1em;
   color: var(--line-color);
   cursor: pointer;
   transition: color var(--view-fade);
