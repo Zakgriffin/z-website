@@ -75,11 +75,13 @@ export const contactFormEndpoint = ''
 // The message form: sends what's written (the sender's email, as Formspree's reply-to, and
 // the message) without leaving the page, and says how that went. A message sent shows as a
 // chat bubble where the message box was, the box and its button sliding down below it: the
-// page grows down (sent again, the next goes under the last, the box below them all). A
-// sent one is outlined, each in the next color along the name's gradient (MESSAGE_STEP
-// further each time); after it, a reply comes in the same way on the other side (REPLY,
+// page grows down (sent again, the next goes under the last, the box below them all), at
+// the pace the bubbles slide (the form's height eases there, so the page, the through-line
+// and its end square follow smoothly). Each exchange takes the next color along the
+// name's gradient (MESSAGE_STEP further each time): a sent message is a block in it; the
+// reply after it comes in the same way on the other side, outlined in it (REPLY,
 // REPLY_AFTER ms later: a stand-in, for now).
-const MESSAGE_STEP = 0.1
+const MESSAGE_STEP = 0.3
 const REPLY = "I'll get back to you soon!"
 const REPLY_AFTER = 800
 export function contactForm(form: HTMLFormElement, endpoint: string): void {
@@ -88,25 +90,26 @@ export function contactForm(form: HTMLFormElement, endpoint: string): void {
   const box = form.querySelector<HTMLTextAreaElement>('textarea')!
   let sentCount = 0
   // a bubble added above the box, the box and what's below it sliding down to make room
-  const addBubble = (text: string, kind: 'sent' | 'reply') => {
+  const addBubble = (text: string, kind: 'sent' | 'reply', along: number) => {
     const parts = Array.from(form.children) as HTMLElement[]
     const before = parts.map((e) => e.getBoundingClientRect().top)
+    const height = form.offsetHeight
     const bubble = document.createElement('p')
     bubble.className = `contact-bubble ${kind}`
     bubble.textContent = text
+    bubble.style.setProperty('--along', String(along))
     box.before(bubble)
-    if (kind === 'sent') {
-      bubble.style.setProperty('--along', String(Math.min(1, sentCount++ * MESSAGE_STEP)))
-      outline(bubble)
-    }
+    if (kind === 'reply') outline(bubble)
     const timing = { duration: cssTime(form, '--stem-rise-time'), easing: getComputedStyle(form).getPropertyValue('--stem-rise-easing') }
+    form.animate([{ height: `${height}px` }, { height: `${form.offsetHeight}px` }], timing)
     parts.forEach((e, i) => e.animate([{ translate: `0 ${before[i] - e.getBoundingClientRect().top}px` }, { translate: '0 0' }], timing))
     bubble.animate([{ opacity: 0 }, { opacity: 1 }], timing)
   }
   const showSent = (message: string) => {
     box.value = ''
-    addBubble(message, 'sent')
-    setTimeout(() => addBubble(REPLY, 'reply'), REPLY_AFTER)
+    const along = Math.min(1, sentCount++ * MESSAGE_STEP)
+    addBubble(message, 'sent', along)
+    setTimeout(() => addBubble(REPLY, 'reply', along), REPLY_AFTER)
   }
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -135,7 +138,7 @@ const cssTime = (e: Element, name: string): number => {
   return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
 }
 
-// A sent bubble's outline: its box with the tail an angle off its bottom-right corner, drawn
+// A reply bubble's outline: its box with the tail an angle off its bottom-left corner, drawn
 // over it in SVG (an outline can't follow a clipped shape), redrawn as it resizes. The
 // tail's size is the extra room below its text (its bottom padding less its top).
 const outline = (bubble: HTMLElement) => {
@@ -150,7 +153,7 @@ const outline = (bubble: HTMLElement) => {
     const tail = parseFloat(style.paddingBottom) - parseFloat(style.paddingTop)
     const w = bubble.offsetWidth
     const h = bubble.offsetHeight
-    path.setAttribute('d', `M0 0H${w}V${h}L${w - tail} ${h - tail}H0Z`)
+    path.setAttribute('d', `M0 0H${w}V${h - tail}H${tail}L0 ${h}Z`)
   }
   new ResizeObserver(draw).observe(bubble)
 }

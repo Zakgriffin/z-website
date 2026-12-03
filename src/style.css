@@ -508,26 +508,40 @@ body {
 }
 
 /* A message in the chat: square-cornered, its tail an angle off a bottom corner
-   (--bubble-tail long each way). One sent is set right, its tail on the right, outlined in
-   its color along the name's gradient (--along, contact.ts; the outline's drawn in SVG over
-   it); a reply is set left, its tail on the left, a block in the faint gray. */
+   (--bubble-tail long each way), its text a little smaller than the form's, in its
+   exchange's color along the name's gradient (--along, contact.ts). One sent is set right,
+   its tail on the right, a block in that color; the reply is set left, its tail on the
+   left, outlined in it (the outline's drawn in SVG over it). */
 .contact-bubble {
   --bubble-tail: calc(var(--contact-spacing) / 2);
+  --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
   position: relative;
   max-width: 80%;
   margin: 0;
   padding: 0.6em 1em calc(0.6em + var(--bubble-tail));
+  font-size: 0.9em;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.4;
 }
 
 .contact-bubble.sent {
-  --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
   align-self: flex-end;
+  background: var(--along-color);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    calc(100% - var(--bubble-tail)) calc(100% - var(--bubble-tail)),
+    0 calc(100% - var(--bubble-tail))
+  );
 }
 
-.contact-bubble.sent svg {
+.contact-bubble.reply {
+  align-self: flex-start;
+}
+
+.contact-bubble.reply svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -536,22 +550,10 @@ body {
   pointer-events: none;
 }
 
-.contact-bubble.sent path {
+.contact-bubble.reply path {
   fill: none;
   stroke: var(--along-color);
   stroke-width: var(--line-width);
-}
-
-.contact-bubble.reply {
-  align-self: flex-start;
-  background: var(--faint-color);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - var(--bubble-tail)),
-    var(--bubble-tail) calc(100% - var(--bubble-tail)),
-    0 100%
-  );
 }
 
 .contact-send button {
