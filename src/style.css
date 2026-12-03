@@ -134,6 +134,8 @@
   /* how far its tail wags either way, and how long one swing takes */
   --glaer-wag-angle: 4deg;
   --glaer-wag-time: 900ms;
+  /* how often it blinks (each blink takes 4% of that) */
+  --glaer-blink-every: 4s;
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
   --contact-slide: 500ms;
@@ -668,8 +670,26 @@ body {
   animation: glaer-wag var(--glaer-wag-time) ease-in-out infinite alternate;
 }
 
+/* and it blinks now and then: each eye squashes down onto the mask's edge under it, as if
+   a lid closed over it, and opens again */
+.glaer-lid {
+  animation: glaer-blink var(--glaer-blink-every) ease-in-out infinite;
+}
+
+@keyframes glaer-blink {
+  0%,
+  96%,
+  100% {
+    scale: 1 1;
+  }
+  98% {
+    scale: 1 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .glaer-wag {
+  .glaer-wag,
+  .glaer-lid {
     animation: none;
   }
 }
