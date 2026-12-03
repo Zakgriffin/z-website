@@ -15,7 +15,7 @@
 // A stem is in its color when it's hovered or it's the project shown, whole (line, head and
 // name) or not at all; the color spreads over it and drains back (color, below).
 import type { Project } from './projects.ts'
-import type { DrawOptions } from './text-draw.ts'
+import { drawText, type DrawOptions } from './text-draw.ts'
 
 export interface ProjectsParts {
   chapter: HTMLElement // the Projects part of the Work chapter; its left edge is the through-line
@@ -49,7 +49,7 @@ export function projectStems(
     // (each stands at the right edge of its share of the branch)
     button.style.setProperty('--at', String((i + 1) / projects.length))
     button.style.setProperty('--along', `${i / Math.max(1, projects.length - 1)}`)
-    return color(button, line)
+    return color(button, label, line)
   })
 
   const projectEls = projects.map((project) => {
@@ -97,11 +97,14 @@ export function projectStems(
   // A stem's color: in it while hovered or selected. It spreads at an even pace (as the
   // hover draw's spread) from where it starts, up and down the stem, as a band (--spread
   // either side of --spread-at, a height above the branch; CSS paints it on the line, head
-  // and name alike) until it covers the whole button (the stem at its tallest); out of it,
+  // and head alike) until it covers the whole button (the stem at its tallest); out of it,
   // the band shrinks back the same way. It starts at the pointer, or (selected from the
-  // strip) at the head; one already part way keeps its place and turns around.
-  function color(button: HTMLElement, line: HTMLElement) {
-    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace)
+  // strip) at the head; one already part way keeps its place and turns around. The name
+  // takes it letter by letter, each as the band gets to it (text-draw.ts, from the band's
+  // start, level with it, so by height alone), and fades back all at once.
+  function color(button: HTMLElement, label: HTMLElement, line: HTMLElement) {
+    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
+    let lettering: AbortController | undefined
     const state = { hovered: false, selected: false }
     let from: number | undefined // where it starts, a height above the branch
     let spreading: Animation | undefined
@@ -120,6 +123,21 @@ export function projectStems(
       button.style.setProperty('--spread', `${to}px`)
       const duration = reach > 0 ? (Math.abs(to - now) / reach) * spreadTime : 0
       spreading = button.animate([{ '--spread': `${now}px` }, { '--spread': `${to}px` }], { duration, easing: 'linear' })
+      lettering?.abort()
+      label.style.color = ''
+      if (!want) return
+      lettering = new AbortController()
+      const t = label.getBoundingClientRect()
+      drawText(label, {
+        ...hoverDraw,
+        trace: 0,
+        total: spreadTime + hoverDraw.fill,
+        to: getComputedStyle(button).getPropertyValue('--along-color'),
+        from: { x: t.left + t.width / 2, y: b.bottom - at },
+        reach,
+        outlines: false,
+        signal: lettering.signal,
+      })
     }
     button.addEventListener('pointerenter', (e) => {
       from = button.getBoundingClientRect().bottom - e.clientY
