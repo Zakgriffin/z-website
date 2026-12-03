@@ -175,10 +175,10 @@ document.fonts.ready.then(() =>
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('loading'))),
 )
 
-// DEBUG (temporary): the space bar toggles faint fills on the sections and parts, and
-// outlines round the head's parts (CSS, .debug), instead of scrolling the page; off at first
+// DEBUG (temporary): Ctrl+Shift+D toggles faint fills on the sections and parts, and
+// outlines round the head's parts (CSS, .debug); off at first
 addEventListener('keydown', (e) => {
-  if (e.code !== 'Space' || e.repeat) return
+  if (e.code !== 'KeyD' || !e.ctrlKey || !e.shiftKey || e.repeat) return
   e.preventDefault()
   document.documentElement.classList.toggle('debug')
 })
