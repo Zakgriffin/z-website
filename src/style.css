@@ -1495,10 +1495,9 @@ body {
    grid cell, so it's as wide as the widest, right-aligned, and each is moved down to its
    slot (--slot lines from the top). Those outside the window are faded out. */
 .thoughts {
-  /* the space between thoughts, solved so the window is as tall as the paragraph about me
-     beside it (its height measured: --about-height, main.ts), both cap top to last baseline.
-     Set here, not on :root, where the measured height and --shown aren't */
-  --thought-spacing: calc((var(--about-height) - var(--shown) * 1cap) / (var(--shown) - 1));
+  /* the space between thoughts, from letters to letters: a blank line's worth, as between
+     paragraphs (in the thoughts' own lines) */
+  --thought-spacing: var(--paragraph-gap);
   --row: calc(1cap + var(--thought-spacing));
   margin: 0;
   padding: 0;

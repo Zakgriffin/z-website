@@ -107,15 +107,13 @@ const thoughts = thoughtLine(
   document.fonts.ready.then(size)
 }
 // The words beside the honeycomb are as wide as the paragraph about me, which takes
-// whatever width the thoughts and face leave it, and the thoughts' window is as tall as it:
-// measured as it changes (--about-measured, --about-height, on #me).
+// whatever width the thoughts and face leave it: measured as it changes (--about-measured,
+// on #me).
 {
   const about = document.querySelector<HTMLElement>('.about')!
   const section = document.querySelector<HTMLElement>('#me')!
   new ResizeObserver(() => {
-    const r = about.getBoundingClientRect()
-    section.style.setProperty('--about-measured', `${r.width}px`)
-    section.style.setProperty('--about-height', `${r.height}px`)
+    section.style.setProperty('--about-measured', `${about.getBoundingClientRect().width}px`)
   }).observe(about)
 }
 // The face (and three.js, which draws it) loads only once the Me section is nearly in view.
