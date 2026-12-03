@@ -34,6 +34,8 @@ export function projectStems(
 ): void {
   const { chapter, stems, list, collapseLinks, whenDrawnTo } = parts
   const branch = stems.querySelector<HTMLElement>('.branch')!
+  // (how many, for CSS: a stem's share of the branch)
+  chapter.style.setProperty('--stem-count', String(projects.length))
   let open = false
   let settling: number | undefined
 
