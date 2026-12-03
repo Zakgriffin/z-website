@@ -8,11 +8,14 @@
 //
 // Drawing in: hidden until the through-line reaches the branch; then the branch grows out
 // of the line, and each stem appears and rises off it as the branch's end gets to it, one
-// sweep (CSS, .drawing; --at, how far along the branch it stands). At rest each stem bobs, from
-// the moment it's up (CSS, .bobbing). The motion itself is CSS: .down sets the heads on the
+// sweep (CSS, .drawing; --at, how far along the branch it stands). Standing, each stem bobs,
+// from the moment it first stood (CSS). The motion itself is CSS: .down sets the heads on the
 // branch, each stem's rise and drop --stem-stagger after the one on its left (--i).
+//
+// A stem is in its color when it's hovered or it's the project shown, whole (line, head and
+// name) or not at all; the color spreads over it and drains back (color, below).
 import type { Project } from './projects.ts'
-import { drawText, type DrawOptions } from './text-draw.ts'
+import type { DrawOptions } from './text-draw.ts'
 
 export interface ProjectsParts {
   chapter: HTMLElement // the Projects part of the Work chapter; its left edge is the through-line
@@ -46,12 +49,7 @@ export function projectStems(
     // (each stands at the right edge of its share of the branch)
     button.style.setProperty('--at', String((i + 1) / projects.length))
     button.style.setProperty('--along', `${i / Math.max(1, projects.length - 1)}`)
-    inkOnHover(button, label, line)
-    // once it's up (its rise over), it bobs, starting from rest
-    line.addEventListener('transitionend', (e) => {
-      if (e.propertyName === 'height' && !chapter.classList.contains('down')) button.classList.add('bobbing')
-    })
-    return { button, label, line }
+    return color(button, line)
   })
 
   const projectEls = projects.map((project) => {
@@ -65,8 +63,12 @@ export function projectStems(
     return article
   })
 
-  // the project shown: its head filled
-  const select = (i: number) => stemEls.forEach(({ button }, k) => button.classList.toggle('selected', k === i))
+  // the project shown: its head filled, and in its color
+  const select = (i: number) =>
+    stemEls.forEach((stem, k) => {
+      stem.button.classList.toggle('selected', k === i)
+      stem.set({ selected: k === i })
+    })
   const shown = () => Math.round(list.scrollLeft / Math.max(1, list.clientWidth))
   list.addEventListener('scroll', () => select(shown()), { passive: true })
 
@@ -74,7 +76,6 @@ export function projectStems(
   const pick = (i: number) => {
     if (!open) {
       open = true
-      for (const { button } of stemEls) button.classList.remove('bobbing')
       select(i)
       chapter.classList.add('down', 'open')
       list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
@@ -93,71 +94,40 @@ export function projectStems(
   }
   for (const link of collapseLinks) link.addEventListener('click', close)
 
-  // Hovering a stem spreads its color (--along-color, CSS) over it from the pointer, at
-  // an even pace, reaching its farthest point (the name's end, or the circle) as hoverDraw's
-  // spread ends: up and down its line (--spread either side of --spread-at, its height above
-  // the line's foot, CSS), its circle as the spread gets there, and its name letter by
-  // letter as it gets to each (text-draw.ts). Leaving drains it back the way it
-  // came (the line's and circle's animations played backward) and fades the name back.
-  function inkOnHover(button: HTMLElement, label: HTMLElement, line: HTMLElement) {
-    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
-    let inking: { stop: AbortController; anims: Animation[] } | undefined
+  // A stem's color: in it while hovered or selected. It spreads at an even pace (as the
+  // hover draw's spread) from where it starts, up and down the stem, as a band (--spread
+  // either side of --spread-at, a height above the branch; CSS paints it on the line, head
+  // and name alike) until it covers the whole button (the stem at its tallest); out of it,
+  // the band shrinks back the same way. It starts at the pointer, or (selected from the
+  // strip) at the head; one already part way keeps its place and turns around.
+  function color(button: HTMLElement, line: HTMLElement) {
+    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace)
+    const state = { hovered: false, selected: false }
+    let from: number | undefined // where it starts, a height above the branch
+    let spreading: Animation | undefined
+    const set = (change: Partial<typeof state>) => {
+      const was = state.hovered || state.selected
+      Object.assign(state, change)
+      const want = state.hovered || state.selected
+      if (want === was) return
+      const b = button.getBoundingClientRect()
+      const now = parseFloat(getComputedStyle(button).getPropertyValue('--spread'))
+      if (want && now === 0) button.style.setProperty('--spread-at', `${from ?? b.bottom - line.getBoundingClientRect().top}px`)
+      const at = parseFloat(getComputedStyle(button).getPropertyValue('--spread-at'))
+      const reach = Math.max(at, b.height - at)
+      const to = want ? reach : 0
+      spreading?.cancel()
+      button.style.setProperty('--spread', `${to}px`)
+      const duration = reach > 0 ? (Math.abs(to - now) / reach) * spreadTime : 0
+      spreading = button.animate([{ '--spread': `${now}px` }, { '--spread': `${to}px` }], { duration, easing: 'linear' })
+    }
     button.addEventListener('pointerenter', (e) => {
-      inking?.stop.abort()
-      for (const a of inking?.anims ?? []) a.cancel()
-      const color = getComputedStyle(button).getPropertyValue('--along-color')
-      const p = { x: e.clientX, y: e.clientY }
-      const l = line.getBoundingClientRect()
-      const t = label.getBoundingClientRect()
-      // The circle: where it is, or standing, where the hover is raising it to (its top now,
-      // up by the raise still to come; the bob's few pixels aside); heads down, it stays.
-      // The line can rise as high as the circle can go (raised, at the top of its bob: its
-      // button is sized to hold it there, CSS, so that box's top less its radius), so its
-      // spread must reach that high, not just where it is now.
-      const radius = parseFloat(getComputedStyle(line, '::before').width) / 2
-      const x = l.left + l.width / 2
-      const down = chapter.classList.contains('down')
-      const style = getComputedStyle(button)
-      const toCome = down ? 0 : parseFloat(style.getPropertyValue('--stem-pop')) - parseFloat(style.getPropertyValue('--lift'))
-      const circle = { x, y: l.top - toCome }
-      const highest = { x, y: down ? l.top : button.getBoundingClientRect().top + radius }
-      const to = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y)
-      const reach = Math.max(
-        to({ x, y: l.bottom }),
-        to(highest),
-        ...[t.left, t.right].flatMap((x) => [t.top, t.bottom].map((y) => to({ x, y }))),
-      )
-      const along = (d: number) => (reach > 0 ? (Math.min(d, reach) / reach) * spreadTime : 0)
-      line.style.setProperty('--spread-at', `${l.bottom - p.y}px`)
-      const timing = { duration: spreadTime, easing: 'linear', fill: 'both' } as const
-      const anims = [
-        line.animate([{ '--spread': '0px' }, { '--spread': `${reach}px` }], timing),
-        line.animate([{ borderColor: getComputedStyle(line, '::before').borderColor }, { borderColor: color }], {
-          pseudoElement: '::before',
-          delay: along(to(circle)),
-          duration: hoverDraw.fill,
-          easing: 'ease-out',
-          fill: 'both',
-        }),
-      ]
-      const stop = new AbortController()
-      inking = { stop, anims }
-      // (a name reads upward, turned: outlines would be laid upright, so it just takes the
-      // color, each letter as the spread reaches it)
-      // (no trace: its letters take their turns over the same spreadTime the line does)
-      const draw = { ...hoverDraw, trace: 0, total: spreadTime + hoverDraw.fill }
-      drawText(label, { ...draw, to: color, from: p, reach, outlines: false, signal: stop.signal })
+      from = button.getBoundingClientRect().bottom - e.clientY
+      set({ hovered: true })
+      from = undefined
     })
-    button.addEventListener('pointerleave', () => {
-      if (!inking) return
-      inking.stop.abort()
-      label.style.color = ''
-      // drained back, they come off, leaving the stem to its own colors (a picked head's)
-      for (const a of inking.anims) {
-        a.reverse()
-        a.finished.then(() => a.cancel(), () => {})
-      }
-    })
+    button.addEventListener('pointerleave', () => set({ hovered: false }))
+    return { button, set }
   }
 
   // Drawing in: the branch grows out of the through-line, each stem rising as it's reached.

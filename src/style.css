@@ -721,48 +721,31 @@ body {
   visibility: hidden;
 }
 
-#projects.drawing .stem-line,
-#projects.drawing .stem-label {
-  transition-delay: calc(var(--at) * var(--branch-grow-time));
+/* Heads down (.down: before drawing in, and opened): each head a quarter of the way from
+   the branch up to a project's image (the header's space apart), the picked project's
+   halfway; still (no bob); its name faded. Each drops and rises in its turn; once down
+   (.settled, stems.ts), a head popping up or down as it's picked goes at once. Its hover
+   area is trimmed to the head's column, as tall as the picked head raised (so the strip,
+   above, has the room the rest of the stem stood in). */
+#projects.down .stem {
+  --stand: calc(var(--heads-room) / 4);
+  --bob-amount: 0;
+  clip-path: inset(calc(100% - var(--heads-room) / 2 - var(--stem-pop) - var(--stem-circle) / 2) 0 0
+      calc(100% - var(--stem-circle)));
 }
 
-/* Heads down (.down: before drawing in, and opened): each line short, its head a quarter
-   of the way from the branch up to a project's image (the header's space apart), the
-   picked project's halfway; its name faded. Each drops and rises in its turn; once down
-   (.settled, stems.ts), a head popping up or down as it's picked goes at once. Opened, only the heads (on the branch)
-   take the pointer, the strip being where the rest of the stems stood. */
-.stem-line {
-  transition: height var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger));
+#projects.down .stem.selected {
+  --stand: calc(var(--heads-room) / 2);
 }
 
-#projects.down .stem-line {
-  height: calc(var(--heads-room) / 4);
-}
-
-#projects.down .stem.selected .stem-line {
-  height: calc(var(--heads-room) / 2);
-}
-
-#projects.settled .stem-line {
-  transition: height var(--stem-pop-time) ease-out;
+#projects.settled .stem {
+  transition:
+    --stand var(--stem-pop-time) ease-out,
+    --lift var(--stem-pop-time) ease-out;
 }
 
 #projects.down .stem-label {
   opacity: 0;
-}
-
-#projects.down .stem {
-  pointer-events: none;
-}
-
-#projects.down .stem-line::before {
-  pointer-events: auto;
-}
-
-/* the project shown: its head filled, in its stem's own color (outline too) */
-.stem.selected .stem-line::before {
-  background: var(--along-color);
-  border-color: var(--along-color);
 }
 
 /* The projects: a strip of them side by side, a part's width each, scrolling sideways and
@@ -794,10 +777,17 @@ body {
     visibility 0s;
 }
 
-/* a stem: its name (reading upward) beside its line, the whole thing one button. The
-   button is a fixed box around the stem at its tallest (raised, at the top of its bob),
-   circle included, so the hover area doesn't move as the stem rises (no flicker at its top
-   edge). */
+/* A stem: its name (reading upward) beside its line, the circle (its head) on top, the
+   whole thing one button. The button is a fixed box around the stem at its tallest
+   (standing, raised, at the top of its bob), so its hover area never moves (heads down,
+   it's trimmed, above).
+
+   Where the head is, as a height above the branch (the circle's middle), is one sum:
+   where it stands (--stand: up, or heads down), plus its bob (--bob, scaled by
+   --bob-amount: 1 standing, 0 heads down, so rising and dropping take the bob up and
+   put it down smoothly), plus how far hover raises it (--lift). The line runs up to the
+   head's bottom, and the name rides with the bob and the raise, so all three move as one.
+   Standing and dropping, each takes its turn (--i); the raise eases on its own. */
 .stem {
   all: unset;
   display: flex;
@@ -810,63 +800,41 @@ body {
   padding-right: calc(var(--stem-circle) / 2 - var(--line-width) / 2);
   /* ...and the line still centered on the column edge, as the through-line is on its edge */
   margin-right: calc(-1 * var(--stem-circle) / 2);
-  /* where it is in its bob, and how far hover raises it, for its line and name (below) */
+  --stand: var(--stem-height);
+  --bob-amount: 1;
   --lift: 0px;
-  transition: --lift var(--stem-pop-time) ease-out;
+  --head: calc(var(--stand) + var(--bob) * var(--bob-amount) + var(--lift));
+  clip-path: inset(0);
+  transition:
+    --stand var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger)),
+    --bob-amount var(--stem-rise-time) ease-in-out calc(var(--i) * var(--stem-stagger)),
+    --lift var(--stem-pop-time) ease-out;
 }
 
-/* (appearing as the branch reaches it) */
+.stem:hover,
+.stem:focus-visible {
+  --lift: var(--stem-pop);
+}
+
+/* (appearing and rising as the branch reaches it) */
 #projects.drawing .stem {
   transition:
+    --stand var(--stem-rise-time) ease-in-out calc(var(--at) * var(--branch-grow-time)),
+    --bob-amount var(--stem-rise-time) ease-in-out calc(var(--at) * var(--branch-grow-time)),
     --lift var(--stem-pop-time) ease-out,
     visibility 0s calc(var(--at) * var(--branch-grow-time));
 }
 
-/* the name rides up and down with the top of its line; back from its hover color
-   (stems.ts), it fades back */
-.stem-label {
-  translate: 0 calc(-1 * (var(--bob) + var(--lift)));
-  transition:
-    color var(--view-fade),
-    opacity var(--view-fade);
-  writing-mode: vertical-rl;
-  rotate: 180deg;
-  /* a character's width clear of the branch (1ch is in the label's own font) */
-  margin-bottom: 1ch;
-  white-space: nowrap;
-  font-size: var(--text-size);
-  letter-spacing: var(--tracking);
+#projects.drawing .stem-label {
+  transition-delay: calc(var(--at) * var(--branch-grow-time));
 }
 
-/* Its height: the stem's, plus where it is in its bob, plus how far it's raised by hover.
-   The raise eases in and out on its own (--lift) and the bob carries on under it, so
-   lowering it lands wherever the bob has got to. */
-.stem-line {
-  position: relative;
-  width: var(--line-width);
-  height: calc(var(--stem-height) + var(--bob) + var(--lift));
-  /* white, but for its hover color spread --spread either side of --spread-at (from its
-     foot up, stems.ts); none to begin with */
-  --spread: 0px;
-  --spread-at: 0px;
-  background: linear-gradient(
-    to top,
-    var(--line-color) calc(var(--spread-at) - var(--spread)),
-    var(--along-color) calc(var(--spread-at) - var(--spread)),
-    var(--along-color) calc(var(--spread-at) + var(--spread)),
-    var(--line-color) calc(var(--spread-at) + var(--spread))
-  );
-}
-
-@property --spread {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-/* bobbing from rest: up, back, down, back (easing out to each turn, in from it) */
-.stem.bobbing {
-  animation: stem-bob var(--stem-bob-time) infinite;
+/* The bob: up, back, down, back (easing out to each turn, in from it), over and over from
+   the moment the stem first stands (drawing in), whatever happens after; heads down, it
+   still runs, but at no size (--bob-amount) */
+#projects:not(.undrawn) .stem {
+  animation: stem-bob var(--stem-bob-time) calc(var(--at) * var(--branch-grow-time) + var(--stem-rise-time))
+    infinite;
 }
 
 @keyframes stem-bob {
@@ -888,17 +856,91 @@ body {
   }
 }
 
+/* Its color: white, but for a band of its hover color (--along-color) --spread either
+   side of --spread-at, a height above the branch (stems.ts spreads it from the pointer,
+   or the head, out over the whole stem, and back). The line, the circle and the name
+   each paint the one band, measured from the branch (--from: how far above it each
+   one's bottom is), so the color crosses from line to head exactly where they meet. */
+.stem-line,
+.stem-line::before,
+.stem-label {
+  --band: linear-gradient(
+    var(--up, to top),
+    var(--line-color) calc(var(--spread-at) - var(--spread) - var(--from)),
+    var(--along-color) 0 calc(var(--spread-at) + var(--spread) - var(--from)),
+    var(--line-color) 0
+  );
+}
+
+/* the name, beside the line from a character's width clear of the branch (1ch is in its
+   own font), riding the bob and the raise. Its letters show the band (turned, its box's
+   top is its bottom) */
+.stem-label {
+  --from: calc(1ch + var(--bob) * var(--bob-amount) + var(--lift));
+  --up: to bottom;
+  translate: 0 calc(-1 * (var(--bob) * var(--bob-amount) + var(--lift)));
+  margin-bottom: 1ch;
+  background: var(--band);
+  background-clip: text;
+  color: transparent;
+  transition: opacity var(--view-fade);
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+  font-size: var(--text-size);
+  letter-spacing: var(--tracking);
+}
+
+/* the line, from the branch up to the head's bottom */
+.stem-line {
+  --from: 0px;
+  position: relative;
+  width: var(--line-width);
+  height: calc(var(--head) - var(--stem-circle) / 2);
+  background: var(--band);
+}
+
+/* the head: an open circle sitting on the line's end; the project shown has it filled */
+.stem-line::before {
+  --from: calc(var(--head) - var(--stem-circle) / 2);
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% -100%;
+  width: var(--stem-circle);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: var(--line-width) solid transparent;
+  border-radius: 50%;
+  background: var(--band) border-box;
+  /* only the ring (the border-box less its inside) */
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0) border-box;
+}
+
+.stem.selected .stem-line::before {
+  mask: none;
+}
+
+/* (registered: to be transitioned and animated, and read back in px by stems.ts) */
+@property --stand {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --bob {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
 
-/* (registered so stems.ts reads it back in px) */
-@property --stem-pop {
-  syntax: '<length>';
+@property --bob-amount {
+  syntax: '<number>';
   inherits: true;
-  initial-value: 0px;
+  initial-value: 0;
 }
 
 @property --lift {
@@ -907,23 +949,20 @@ body {
   initial-value: 0px;
 }
 
-.stem:hover,
-.stem:focus-visible {
-  --lift: var(--stem-pop);
+@property --stem-pop {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
-/* the open circle on top of the line, centered on the line's end */
-.stem-line::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: var(--stem-circle);
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  border: var(--line-width) solid var(--line-color);
-  border-radius: 50%;
-  translate: -50% -50%;
+@property --spread {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.stem {
+  --spread-at: 0px;
 }
 
 /* a project: the strip's width, its content in from the through-line: its title over its
