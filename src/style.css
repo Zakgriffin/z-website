@@ -773,8 +773,8 @@ body {
    the stems, with a chevron (two lines at 45°) in it, beside the strip and level with its
    middle (the image's: the same cell and margins as the strip). The previous one is in from
    the through-line as far as a project's text was (--project-inset; the text is further in
-   to make room for it, .project); the next one as far past the image's right edge, in the
-   margin. At either end of the strip, the one that would go past it is dimmed. */
+   to make room for it, .project); the next one centered in the right margin (the strip
+   ends at it). At either end of the strip, the one that would go past it is dimmed. */
 .project-step {
   --size: var(--stem-circle);
   all: unset;
@@ -802,7 +802,7 @@ body {
 
 .project-step.next {
   justify-self: end;
-  margin-right: calc(-1 * (var(--project-inset) + var(--size)));
+  margin-right: calc(-1 * (var(--page-margin) + var(--size)) / 2);
 }
 
 .project-step svg {
