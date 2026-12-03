@@ -7,7 +7,8 @@
 // Projects part moves, so the page never scrolls.
 //
 // Drawing in: hidden until the through-line reaches the branch; then the branch grows out
-// of the line, and the stems rise off it as they do on closing. At rest each stem bobs, from
+// of the line, and each stem appears and rises off it as the branch's end gets to it, one
+// sweep (CSS, .drawing; --at, how far along the branch it stands). At rest each stem bobs, from
 // the moment it's up (CSS, .bobbing). The motion itself is CSS: .down sets the heads on the
 // branch, each stem's rise and drop --stem-stagger after the one on its left (--i).
 import type { Project } from './projects.ts'
@@ -41,6 +42,8 @@ export function projectStems(
     // its place from the left (for its turn rising and dropping) and along the name's
     // gradient, first to last (for its hover color): CSS
     button.style.setProperty('--i', String(i))
+    // (each stands at the right edge of its share of the branch)
+    button.style.setProperty('--at', String((i + 1) / projects.length))
     button.style.setProperty('--along', `${i / Math.max(1, projects.length - 1)}`)
     inkOnHover(button, label, line)
     // once it's up (its rise over), it bobs, starting from rest
@@ -141,11 +144,13 @@ export function projectStems(
     })
   }
 
-  // Drawing in: the branch grows out of the through-line, then the stems rise off it.
+  // Drawing in: the branch grows out of the through-line, each stem rising as it's reached.
   chapter.classList.add('undrawn', 'down')
   whenDrawnTo(branch, () => {
-    chapter.classList.remove('undrawn')
-    setTimeout(() => chapter.classList.remove('down'), cssTime(chapter, '--tick-grow'))
+    chapter.classList.add('drawing')
+    chapter.classList.remove('undrawn', 'down')
+    const done = cssTime(chapter, '--branch-grow-time') + cssTime(chapter, '--stem-rise-time')
+    setTimeout(() => chapter.classList.remove('drawing'), done)
   })
 }
 

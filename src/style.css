@@ -52,6 +52,9 @@
      how long, and how long after the one on its left each starts */
   --stem-rise-time: 400ms;
   --stem-stagger: 100ms;
+  /* drawing in: how long the branch takes to grow out of the through-line (the stems
+     rising off it as it reaches each) */
+  --branch-grow-time: 900ms;
   /* once opened: a project's inset from the through-line, its width, its title size, and
      how long it takes to fade in */
   --project-inset: 1.5cqw;
@@ -687,23 +690,30 @@ body {
   padding-bottom: calc(var(--line-width) / 2);
 }
 
-/* grows out of the through-line (its left end) once the line reaches it (stems.ts) */
+/* grows out of the through-line (its left end) once the line reaches it (stems.ts), at an
+   even pace, so a stem rises (below) as its end gets there */
 .branch {
   position: absolute;
   inset: auto 0 0 0;
   height: var(--line-width);
   background: var(--line-color);
   transform-origin: left;
-  transition: scale var(--tick-grow) ease-out;
+  transition: scale var(--branch-grow-time) linear;
 }
 
 #projects.undrawn .branch {
   scale: 0 1;
 }
 
-/* the stems wait, hidden, for the branch to have grown (then they rise, stems.ts) */
+/* the stems wait, hidden, for the branch to reach them; then each appears and rises
+   (drawing in: its turn is when the branch's end gets to it, --at of the way along) */
 #projects.undrawn .stem {
   visibility: hidden;
+}
+
+#projects.drawing .stem-line,
+#projects.drawing .stem-label {
+  transition-delay: calc(var(--at) * var(--branch-grow-time));
 }
 
 /* Heads down on the branch (.down: before drawing in, and opened): each line gone, its
@@ -781,11 +791,11 @@ body {
   transition: --lift var(--stem-pop-time) ease-out;
 }
 
-/* (appearing once the branch has grown under it) */
-#projects:not(.undrawn) .stem {
+/* (appearing as the branch reaches it) */
+#projects.drawing .stem {
   transition:
     --lift var(--stem-pop-time) ease-out,
-    visibility 0s var(--tick-grow);
+    visibility 0s calc(var(--at) * var(--branch-grow-time));
 }
 
 /* the name rides up and down with the top of its line; back from its hover color
