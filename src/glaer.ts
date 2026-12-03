@@ -3,8 +3,8 @@
 // ears, picked at random, twitches outward and back; and held down on its head, it's being
 // pet (.petted, till the press ends wherever the pointer is then: CSS closes its eyes and
 // nuzzles its head), and its head leans toward the pointer as it moves, as if keeping the
-// top of its head under the hand (--lean: the pointer's angle from straight up, seen from
-// the head's pivot, at most `leanMax` either way).
+// top of its head under the hand (--lean: by how far across the pointer is from the head's
+// pivot, sideways only, leanMax once it's half the head's width away).
 //
 // An ear is two triangles standing on its base (where it meets the head, marked in
 // glaer.svg). Turning the whole ear would lift its base off the head, so a twitch moves only
@@ -16,7 +16,7 @@ export interface GlaerOptions {
   twitchEvery: [number, number] // ms between twitches: at least, at most (picked evenly between)
   twitchAngle: number // degrees an ear's free corners turn outward
   twitchTime: number // ms a twitch takes, out and back
-  leanMax: number // degrees the head leans toward the pointer at most, being pet
+  leanMax: number // degrees the head leans toward the pointer at most (half its width away), being pet
 }
 
 type Point = [number, number]
@@ -38,8 +38,8 @@ export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTim
   const pivotGroup = head.parentNode as SVGGElement
   const lean = (e: PointerEvent) => {
     const pivot = new DOMPoint(0, 0).matrixTransform(pivotGroup.getScreenCTM()!)
-    const degrees = (Math.atan2(e.clientX - pivot.x, pivot.y - e.clientY) * 180) / Math.PI
-    el.style.setProperty('--lean', `${Math.max(-leanMax, Math.min(leanMax, degrees))}deg`)
+    const across = (e.clientX - pivot.x) / (head.getBoundingClientRect().width / 2)
+    el.style.setProperty('--lean', `${Math.max(-1, Math.min(1, across)) * leanMax}deg`)
   }
   const release = () => {
     el.classList.remove('petted')
