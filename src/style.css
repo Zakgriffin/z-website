@@ -53,6 +53,8 @@
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
+  /* how opaque the picked project's head's fill is */
+  --head-fill: 0.5;
   /* at rest the stems bob, to show they can be clicked, each from when it's back up (a
      ripple leftward, stems.ts): one bob (up, down, back) takes --stem-bob-time; its circle's
      middle rises and sinks --stem-bob (half its radius) */
@@ -938,9 +940,11 @@ body {
     linear-gradient(#000 0 0) border-box;
 }
 
-/* ...and, the project shown, filled: in the color where it's reached, see-through elsewhere */
+/* ...and, the project shown, filled: in the color where it's reached, see-through elsewhere;
+   the fill itself half see-through (--head-fill) */
 .stem.selected .stem-line::after {
   --off: transparent;
+  opacity: var(--head-fill);
 }
 
 /* (registered: to be transitioned and animated, and read back in px by stems.ts) */
