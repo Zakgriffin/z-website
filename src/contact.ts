@@ -22,8 +22,8 @@ export interface ContactWay {
 export const contactWays: ContactWay[] = [
   { icon: phone, label: '(908) 300-1705', href: 'tel:+19083001705' },
   { icon: email, label: 'zakgriffin1209@gmail.com', href: 'mailto:zakgriffin1209@gmail.com' },
-  { icon: github, label: 'github.com/Zakgriffin', href: 'https://github.com/Zakgriffin' },
   { icon: linkedin, label: 'linkedin.com/in/zakgriffin', href: 'https://www.linkedin.com/in/zakgriffin' },
+  { icon: github, label: 'github.com/Zakgriffin', href: 'https://github.com/Zakgriffin' },
 ]
 
 // Hovering a row draws a color in over its text and icon together, as a job's name does on
