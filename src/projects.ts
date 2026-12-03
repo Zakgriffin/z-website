@@ -9,11 +9,11 @@ const placeholder =
   'An example description of the project: what it is, what problem it solves, and how it was built. Real text to come.'
 
 export const projects: Project[] = [
-  { name: 'Optibolt', description: placeholder },
-  { name: 'VMMX', description: placeholder },
-  { name: 'Pixel Pane', description: placeholder },
-  { name: 'TI Racing Car', description: placeholder },
-  { name: 'Tree Multiplier Unit', description: placeholder },
-  { name: 'Table Topple', description: placeholder },
   { name: 'ZarchOS', description: placeholder },
+  { name: 'Table Topple', description: placeholder },
+  { name: 'Tree Multiplier Unit', description: placeholder },
+  { name: 'TI Racing Car', description: placeholder },
+  { name: 'Pixel Pane', description: placeholder },
+  { name: 'VMMX', description: placeholder },
+  { name: 'Optibolt', description: placeholder },
 ]
