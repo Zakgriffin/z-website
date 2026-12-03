@@ -128,11 +128,10 @@
   /* space between the paragraph about me and the thoughts (it takes the width left, so this
      sets how wide it is) */
   --about-gap: 2.5cqw;
-  /* the thoughts beside the face (unlit ones in --dim-color): their spacing, how far short
+  /* the thoughts beside the face (unlit ones in --dim-color): how far short
      of the lit one's text the line out to it stops, how long they take to scroll up a line,
      and their text size */
   --thought-size: calc(0.8 * var(--text-size));
-  --thought-spacing: 1cqw;
   --thought-gap: 0.75cqw;
   --thought-glide: 300ms;
   --cube-size: 12cqw;
@@ -1040,6 +1039,7 @@ body {
 
 .about {
   align-self: center;
+  text-box: trim-both cap alphabetic;
   max-width: var(--about-width);
   font-size: var(--about-size);
   text-align: justify;
@@ -1087,7 +1087,11 @@ body {
    grid cell, so it's as wide as the widest, right-aligned, and each is moved down to its
    slot (--slot lines from the top). Those outside the window are faded out. */
 .thoughts {
-  --row: calc(1lh + var(--thought-spacing));
+  /* the space between thoughts, solved so the window is as tall as the paragraph about me
+     beside it (its height measured: --about-height, main.ts), both cap top to last baseline.
+     Set here, not on :root, where the measured height and --shown aren't */
+  --thought-spacing: calc((var(--about-height) - var(--shown) * 1cap) / (var(--shown) - 1));
+  --row: calc(1cap + var(--thought-spacing));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1105,6 +1109,7 @@ body {
 
 .thoughts li {
   grid-area: 1 / 1;
+  text-box: trim-both cap alphabetic;
   white-space: nowrap;
   translate: 0 calc(var(--slot) * var(--row));
   opacity: 0;
