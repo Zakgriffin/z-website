@@ -1015,26 +1015,31 @@ body {
    worth of space in from the through-line (the part's left edge). It spans the model's
    height, not its canvas's (the canvas's room above and below the model, from --face-fill,
    is its padding): its header at the top, level with the top of the head, set left; the
-   paragraph about me at the bottom, level with the bottom of the model */
+   paragraph about me centred on the model (both in one grid cell, so the header doesn't
+   push it down) */
 .about-column {
   flex: 1;
   align-self: stretch;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: 1fr;
   margin-left: var(--page-margin);
   /* the row's gap is --head-gap; this side's is --about-gap */
   margin-right: calc(var(--about-gap) - var(--head-gap));
   padding-block: calc(var(--face-size) * (1 - var(--face-fill)) / 2);
 }
 
+.about-column > * {
+  grid-area: 1 / 1;
+}
+
 .about-column > .part-header {
-  align-self: flex-start;
+  align-self: start;
   text-align: left;
   margin-right: 0;
 }
 
 .about {
-  margin: auto 0 0;
+  align-self: center;
   max-width: var(--about-width);
   font-size: var(--about-size);
   text-align: justify;
