@@ -29,7 +29,7 @@ export function chapterLabels(
   page: HTMLElement,
   chapters: HTMLElement[],
   nav: HTMLElement,
-): { current: () => HTMLElement | undefined } {
+): { current: () => HTMLElement | undefined; refresh: () => void } {
   const labels = chapters.map((chapter) => {
     const strip = document.createElement('div')
     strip.className = 'chapter-label'
@@ -92,5 +92,7 @@ export function chapterLabels(
     }
     return now === undefined ? undefined : chapters[now]
   }
-  return { current }
+  // (refresh: re-place and re-measure now, for a change to the page that can't wait for
+  // the resize to be noticed)
+  return { current, refresh: place }
 }

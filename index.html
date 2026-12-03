@@ -118,7 +118,9 @@
       </section>
       <section id="contact" class="chapter" aria-label="Contact">
         <div class="contact-body">
-          <!-- a message straight to me (sent by contact.ts) -->
+          <!-- a row per way to reach me (filled in by contact.ts), and beside them, a message
+               straight to me (sent by contact.ts) -->
+          <div class="contact-ways"></div>
           <form class="contact-form">
             <input type="email" name="email" placeholder="Your email" aria-label="Your email" required autocomplete="email" />
             <textarea name="message" placeholder="Message" aria-label="Message" rows="3" required></textarea>
@@ -127,8 +129,6 @@
               <button type="submit">Send</button>
             </div>
           </form>
-          <!-- a row per way to reach me (filled in by contact.ts) -->
-          <div class="contact-ways"></div>
         </div>
         <!-- the open square capping the through-line's end: two halves, from the middle of
              its top edge (where the line comes in) round each side to the middle of its bottom -->
