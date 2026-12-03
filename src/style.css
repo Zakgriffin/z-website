@@ -127,9 +127,9 @@
   --contact-icon-size: 2.5cqw;
   --contact-icon-gap: 1.5cqw;
   --contact-spacing: 1.5cqw;
-  /* the Glaer mark under the contact rows: its width, and how long its head takes to turn
-     on hover */
-  --glaer-size: 18cqw;
+  /* the Glaer mark under the contact rows: the fox's width (its drawing's: glaer.svg is
+     cropped to it), and how long its head takes to turn on hover */
+  --glaer-size: 10cqw;
   --glaer-tilt-time: 300ms;
   /* how far its tail wags either way, and how long one swing takes */
   --glaer-wag-angle: 4deg;
@@ -648,11 +648,24 @@ body {
    them, and its bottom level with the bottom of the square capping the through-line, which
    hangs half its size below the line's end (the chapter's bottom) */
 .page-foot {
+  position: relative;
   /* (set here, not on :root: --stem-circle isn't set there) */
   --glaer-space: calc((var(--page-margin) + var(--stem-circle) / 2) / 2);
   margin: var(--glaer-space) 0 calc(-0.5 * var(--stem-circle));
   display: flex;
   justify-content: center;
+}
+
+/* "Pet me!" beside it, right of the fox, level with its head */
+.pet-me {
+  position: absolute;
+  left: calc(50% + var(--glaer-size) / 2 + var(--contact-spacing) / 3);
+  top: 25%;
+  font-family: var(--words-font), sans-serif;
+  font-style: italic;
+  font-size: calc(0.75 * var(--words-scale) * var(--about-size));
+  color: var(--dim-color);
+  white-space: nowrap;
 }
 
 .page-foot svg {

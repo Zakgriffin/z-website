@@ -34,7 +34,7 @@ const cornersOf = (d: string): Point[] => {
 const pathOf = (corners: Point[]) => `M${corners.map(([x, y]) => `${x} ${y}`).join('L')}Z`
 
 export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTime, leanMax, leanReach, petMin }: GlaerOptions): void {
-  el.innerHTML = svg
+  el.insertAdjacentHTML('afterbegin', svg)
 
   const head = el.querySelector<SVGGElement>('.glaer-tilt')!
   // the head's pivot is the origin of the group the tilt sits in
