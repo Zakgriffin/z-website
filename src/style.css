@@ -129,7 +129,7 @@
   --contact-spacing: 1.5cqw;
   /* the Glaer mark under the contact rows: its width, and how long its head takes to turn
      on hover */
-  --glaer-size: 12cqw;
+  --glaer-size: 18cqw;
   --glaer-tilt-time: 300ms;
   /* how far its tail wags either way, and how long one swing takes */
   --glaer-wag-angle: 4deg;
