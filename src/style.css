@@ -894,17 +894,25 @@ body {
   translate: -50% -50%;
 }
 
-/* a project: the strip's width, its content in from the through-line */
+/* a project: the strip's width, its content in from the through-line: its title over its
+   description on the left, its image on the right (--view-width wide), its top level with
+   the title's */
 .project {
   flex: none;
   width: 100%;
   box-sizing: border-box;
   padding-left: var(--project-inset);
   scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--view-width);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--head-gap);
+  align-items: start;
 }
 
-.project > * {
-  width: var(--view-width);
+.project-image {
+  grid-column: 2;
+  grid-row: 1 / -1;
 }
 
 
