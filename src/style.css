@@ -39,7 +39,12 @@
   /* Work > Projects: stems rising off a branch of the through-line. Their height, the circle on
      top, the gap between a name and its stem, and how far a stem rises when hovered */
   --stem-height: 20cqw;
-  --stem-circle: 1.5cqw;
+  /* the circle: as wide as a stem is tall with its head down (a quarter of the room between
+     the branch and an opened project, --heads-room), so its radius is half that */
+  --stem-circle: calc(var(--heads-room) / 4);
+  /* the room between the branch's middle (where a stem stands) and an opened project's
+     image above it: the header's space, from the branch's top */
+  --heads-room: calc(var(--part-header-space) + var(--line-width) / 2);
   --stem-label-gap: 0.5cqw;
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
@@ -724,8 +729,6 @@ body {
 }
 
 #projects.down .stem-line {
-  /* (the room: from the branch's middle, where it stands, up to the image) */
-  --heads-room: calc(var(--part-header-space) + var(--line-width) / 2);
   height: calc(var(--heads-room) / 4);
 }
 
