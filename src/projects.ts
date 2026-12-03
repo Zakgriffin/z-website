@@ -11,9 +11,9 @@ const placeholder =
 export const projects: Project[] = [
   { name: 'Optibolt', description: placeholder },
   { name: 'VMMX', description: placeholder },
-  { name: 'Chaos Dashboard', description: placeholder },
-  { name: 'Robotics Diagrams', description: placeholder },
-  { name: 'Acoustic Haptics', description: placeholder },
-  { name: 'Placeholder One', description: placeholder },
-  { name: 'Placeholder Two', description: placeholder },
+  { name: 'Pixel Pane', description: placeholder },
+  { name: 'TI Racing Car', description: placeholder },
+  { name: 'Tree Multiplier Unit', description: placeholder },
+  { name: 'Table Topple', description: placeholder },
+  { name: 'ZarchOS', description: placeholder },
 ]

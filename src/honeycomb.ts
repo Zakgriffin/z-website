@@ -44,6 +44,7 @@ export interface HoneycombOptions {
   falloff: number // how sharply size drops toward the edge (2: gently from the middle)
   gap: number // share of each hexagon's size left as space around it
   contentFit: number // share of the largest square in the hexagon an icon or label fills
+  iconFit: number // share of that square an icon fills (a label fills it all)
   hoverBoost: number // extra size right under the pointer (0.1 = 10% larger)
   hoverReach: number // how many cells away the swell fades to nothing
   hoverTime: number // ms for the swell to (mostly) follow the pointer in, out and around
@@ -73,7 +74,7 @@ const axial = (q: number, r: number): Vec => ({ x: SQRT3 * (q + r / 2), y: 1.5 *
 export function drawHoneycomb(
   svg: SVGSVGElement,
   items: HoneycombItem[],
-  { rings, falloff, gap, contentFit, hoverBoost, hoverReach, hoverTime, driftAngle, driftSpeed, maxSpeed, slowdownTime, showcaseEvery, showcaseCount }: HoneycombOptions,
+  { rings, falloff, gap, contentFit, iconFit, hoverBoost, hoverReach, hoverTime, driftAngle, driftSpeed, maxSpeed, slowdownTime, showcaseEvery, showcaseCount }: HoneycombOptions,
 ): void {
   // size along a line out from the center, and its integral (how far out it is drawn),
   // both in steps of t (the line's length to the wrap edge)
@@ -114,10 +115,11 @@ export function drawHoneycomb(
       if (item.logo) {
         const image = document.createElementNS(SVG_NS, 'image')
         image.setAttribute('href', item.logo)
-        image.setAttribute('x', `${-contentSide / 2}`)
-        image.setAttribute('y', `${-contentSide / 2}`)
-        image.setAttribute('width', `${contentSide}`)
-        image.setAttribute('height', `${contentSide}`)
+        const side = contentSide * iconFit
+        image.setAttribute('x', `${-side / 2}`)
+        image.setAttribute('y', `${-side / 2}`)
+        image.setAttribute('width', `${side}`)
+        image.setAttribute('height', `${side}`)
         if (item.whiten) image.classList.add('whiten')
         group.append(image)
         group.classList.add('has-logo')

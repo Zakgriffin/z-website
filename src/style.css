@@ -123,7 +123,7 @@
      one row each next row starts coming in */
   --contact-slide: 500ms;
   --contact-stagger: 150ms;
-  /* the parts' bracketed headers ([Who am I], [What I Do], ...): size, and space below */
+  /* the parts' bracketed headers ([Who am I], [What I do], ...): size, and space below */
   --part-header-size: calc(1.5 * var(--text-size));
   /* the space below a part's bracketed header and above it, from its letters to the
      nearest content showing on each side */
@@ -1437,7 +1437,7 @@ body {
   line-height: 1.4;
 }
 
-/* What I Do's row: the honeycomb, taking the width left, and the words right of it, as
+/* What I do's row: the honeycomb, taking the width left, and the words right of it, as
    wide as the paragraph about me (measured: --about-measured, main.ts) and set as it is */
 .skills {
   align-self: stretch;

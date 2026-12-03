@@ -39,6 +39,7 @@ const layout = {
     falloff: 2,
     gap: 0.12,
     contentFit: 1,
+    iconFit: 0.75,
     hoverBoost: 0.12,
     hoverReach: 1.5,
     hoverTime: 80,
