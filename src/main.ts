@@ -4,7 +4,7 @@ import { drawCube } from './cube.ts'
 import { throughLine, tickX } from './through-line.ts'
 import { drawHoneycomb } from './honeycomb.ts'
 import { software, hardware } from './skills.ts'
-import glaer from './assets/glaer.svg?raw'
+import { drawGlaer } from './glaer.ts'
 import { projectStems } from './stems.ts'
 import { projects } from './projects.ts'
 import { worms } from './worms.ts'
@@ -35,6 +35,9 @@ const layout = {
     run: [0.02, 0.08] as [number, number],
     turns: [3, 8] as [number, number],
   },
+  // the Glaer mark's ears: ms between one twitching and the next (at least, at most),
+  // how far one turns outward (degrees), and how long a twitch takes
+  glaer: { twitchEvery: [2000, 7000] as [number, number], twitchAngle: 12, twitchTime: 250 },
   honeycomb: {
     rings: 3,
     falloff: 2,
@@ -65,8 +68,7 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
-// the Glaer mark at the bottom, inline so CSS can turn its head
-document.querySelector<HTMLElement>('.page-foot')!.innerHTML = glaer
+drawGlaer(document.querySelector<HTMLElement>('.page-foot')!, layout.glaer)
 // nav items along the name's gradient, first to last (the chapter labels copy theirs)
 const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
 navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
