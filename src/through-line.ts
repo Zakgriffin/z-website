@@ -55,6 +55,9 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const c = cube.getBoundingClientRect()
     const start = local(c.left + c.width / 2, c.bottom)
 
+    // (drawn all the way, it stays drawn all the way however the page reshapes: content
+    // added at the end mustn't leave the line short of it)
+    const wasWhole = points.length > 1 && reached > 0 && reached >= line.getTotalLength() - 1 / devicePixelRatio
     points = [start]
     for (const chapter of chapters) {
       const r = chapter.getBoundingClientRect()
@@ -65,6 +68,10 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     }
     line.setAttribute('d', pathData(points))
     for (const path of pulse.querySelectorAll('path')) path.setAttribute('d', pathData(points))
+    if (wasWhole) {
+      reached = drawn = line.getTotalLength()
+      line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
+    }
     reveal()
     connect()
   }
