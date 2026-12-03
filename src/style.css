@@ -389,13 +389,12 @@ body {
 /* The branch runs along the stems' bottom, from the through-line (the chapter's left edge) to the right page margin (its right edge). The
    stems share that span equally: one column each, a stem's line on its column's right
    edge, so they're evenly spaced from the through-line on and the last meets the margin. */
-/* The Projects part: a whole window tall, its header's space above included; its header,
-   then the room below it, the stems standing at its bottom. Opened, the projects' strip
-   fills that room above the heads (the same grid cell). */
+/* The Projects part: its header, then the room below it, the stems standing at its
+   bottom. Opened, the projects' strip fills that room above the heads (the same grid
+   cell). The room is as tall as the stems or the strip, whichever is taller (the strip
+   keeps its room while hidden, so opening moves nothing). */
 #projects {
   position: relative;
-  box-sizing: border-box;
-  min-height: 100svh;
   padding-top: var(--part-header-above);
   display: grid;
   grid-template-rows: auto 1fr;
@@ -752,8 +751,11 @@ body {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
+  /* the header's space from the header to its top (the header's margin, less the stems'
+     hover room, plus that room here), and the same again from its bottom (a project's
+     image) to the branch below it */
   margin-top: calc(var(--stem-pop) + var(--stem-bob));
-  margin-bottom: calc(var(--stem-circle) + var(--part-header-space));
+  margin-bottom: calc(var(--part-header-space) + var(--line-width));
   visibility: hidden;
   opacity: 0;
   transition:
