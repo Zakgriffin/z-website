@@ -558,8 +558,9 @@ body {
   stroke: var(--along-color);
 }
 
-/* the send button: its word in an outline (SVG, so hovering can draw its color in over
-   both, as over a contact row: contact.ts, in the Contact section's color) */
+/* the send button: its word in an outline (SVG). Hovered, the Contact section's color is
+   drawn in over its word as over a contact row's, and spreads over its outline from the
+   pointer as over a step button's (contact.ts) */
 .contact-send button {
   all: unset;
   position: relative;
@@ -576,13 +577,6 @@ body {
   height: 100%;
   overflow: visible;
   transition: color var(--view-fade);
-}
-
-.contact-send button rect {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--line-width);
-  vector-effect: non-scaling-stroke;
 }
 
 .contact-send button:disabled {
@@ -1001,21 +995,22 @@ body {
   overflow: visible;
 }
 
-/* Its lines (a square and the chevron), white, and twice more in color (stems.ts: the
-   color they had and the one coming in over it, each shown inside a circle grown from
-   the pointer; transparent for a button with no project to go to) */
-.project-step .lines > * {
+/* A line drawing colored in by a spreading circle (ink.ts: a step button's square and
+   chevron, the send button's outline): its lines in its own color, and twice more in color
+   (the color they had and the one coming in over it, each shown inside a circle grown from
+   the pointer) */
+.ink-lines > * {
   fill: none;
-  stroke: var(--line-color);
+  stroke: currentColor;
   stroke-width: var(--line-width);
   vector-effect: non-scaling-stroke;
 }
 
-.project-step .lines.under > * {
+.ink-lines.under > * {
   stroke: var(--under-color);
 }
 
-.project-step .lines.over > * {
+.ink-lines.over > * {
   stroke: var(--over-color);
 }
 

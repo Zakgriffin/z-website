@@ -11,6 +11,7 @@ import email from './assets/contact/email.svg?raw'
 import github from './assets/contact/github.svg?raw'
 import linkedin from './assets/contact/linkedin.svg?raw'
 import { drawColorOnHover, type DrawOptions } from './text-draw.ts'
+import { circleInk } from './ink.ts'
 
 export interface ContactWay {
   icon: string // the icon's SVG markup (inlined, so it takes the text color)
@@ -87,15 +88,13 @@ const REPLY_AFTER = 800
 export function contactForm(form: HTMLFormElement, endpoint: string, hoverDraw: DrawOptions, sectionAlong: string): void {
   const status = form.querySelector<HTMLElement>('.contact-status')!
   const send = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
-  // hovered, the send button takes the Contact section's color as a row does its own
+  // hovered, the send button takes the Contact section's color: its word as a row's does,
+  // its outline spreading from the pointer
   send.style.setProperty('--along', sectionAlong)
-  drawColorOnHover(
-    send,
-    send.querySelector('span')!,
-    () => getComputedStyle(send).getPropertyValue('--along-color'),
-    hoverDraw,
-    [send.querySelector('svg')!],
-  )
+  const sectionColor = () => getComputedStyle(send).getPropertyValue('--along-color')
+  drawColorOnHover(send, send.querySelector('span')!, sectionColor, hoverDraw)
+  const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
+  circleInk(send, send.querySelector('svg')!, 'send', spreadTime).update(sectionColor(), true)
   const box = form.querySelector<HTMLTextAreaElement>('textarea')!
   let sentCount = 0
   // a bubble added above the box, the box and what's below it sliding down to make room

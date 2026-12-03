@@ -17,6 +17,7 @@
 import type { Project } from './projects.ts'
 import { drawText, type DrawOptions } from './text-draw.ts'
 import { dragToFling } from './fling.ts'
+import { circleInk, spreadCurve, spreadEasing, spreadEasingIn } from './ink.ts'
 
 export interface ProjectsParts {
   chapter: HTMLElement // the Projects part of the Work chapter; its left edge is the through-line
@@ -195,7 +196,8 @@ export function projectStems(
     const button = chapter.querySelector<HTMLButtonElement>(`.project-step.${name}`)!
     const by = k === 0 ? -1 : 1
     button.addEventListener('click', () => slideTo((heading ?? shown()) + by))
-    return { button, by, ink: stepInk(button, name) }
+    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
+    return { button, by, ink: circleInk(button, button.querySelector('svg')!, name, spreadTime) }
   })
   const stepsAt = (instant = false) => {
     for (const { button, by, ink } of steps) {
@@ -208,153 +210,6 @@ export function projectStems(
   list.addEventListener('scroll', () => stepsAt(), { passive: true })
   stepsAt(true)
 
-  // A step button's lines (its chevron, and a square drawn around it) in three layers: white,
-  // and twice in color (CSS: --under-color, --over-color). Its color spreads as a stem's does
-  // (the same time and curve), from the pointer (or, untouched, its middle), as a circle
-  // grown out to its farthest corner (a): inside it the colored lines show and the white
-  // ones don't (so none shows at the colored lines' soft edges); out of the color, the
-  // circle shrinks back. A new color comes in the same way over the old (under), inside a
-  // second circle (b). It's colored while hovered, or when its color is see-through (it has
-  // nowhere to go), whatever the pointer does.
-  function stepInk(button: HTMLButtonElement, name: string) {
-    const svg = button.querySelector('svg')!
-    const chevron = svg.querySelector('path')!
-    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
-    const make = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string> = {}) => {
-      const e = document.createElementNS('http://www.w3.org/2000/svg', tag)
-      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
-      return e
-    }
-    const size = svg.viewBox.baseVal
-    const lines = (className: string) => {
-      const g = make('g', { class: `lines ${className}`.trim() })
-      g.append(make('rect', { width: String(size.width), height: String(size.height) }), chevron.cloneNode())
-      return g
-    }
-    // a circle twice over: clipping to its inside, and masking its inside out
-    const pad = { x: String(-size.width / 2), y: String(-size.height / 2), width: String(size.width * 2), height: String(size.height * 2) }
-    const circle = (id: string) => {
-      const inside = make('circle', { r: '0' })
-      const clip = make('clipPath', { id: `${name}-${id}-in` })
-      clip.append(inside)
-      const outside = make('circle', { r: '0', fill: 'black' })
-      const mask = make('mask', { id: `${name}-${id}-out`, maskUnits: 'userSpaceOnUse', ...pad })
-      mask.append(make('rect', { ...pad, fill: 'white' }), outside)
-      svg.append(clip, mask)
-      return { circles: [inside, outside], in: `url(#${name}-${id}-in)`, out: `url(#${name}-${id}-out)`, running: [] as Animation[] }
-    }
-    type Circle = ReturnType<typeof circle>
-    const a = circle('a')
-    const b = circle('b')
-    const white = lines('')
-    white.setAttribute('mask', a.out)
-    const under = lines('under')
-    under.setAttribute('mask', b.out)
-    const over = lines('over')
-    over.setAttribute('clip-path', b.in)
-    const insideA = (g: SVGElement) => {
-      const holder = make('g', { 'clip-path': a.in })
-      holder.append(g)
-      return holder
-    }
-    chevron.remove()
-    svg.append(white, insideA(under), insideA(over))
-
-    type Point = { x: number; y: number }
-    // where the pointer is (in the drawing's units), while it's over the button
-    let pointer: Point | undefined
-    const units = () => size.width / Math.max(1, svg.getBoundingClientRect().width)
-    const at = (e: PointerEvent): Point => {
-      const box = svg.getBoundingClientRect()
-      return { x: (e.clientX - box.left) * units(), y: (e.clientY - box.top) * units() }
-    }
-    const middle = (): Point => ({ x: size.width / 2, y: size.height / 2 })
-    // (out to its corners' outer edges, the lines being stroked about the square's edges, and
-    // a pixel past them for their soft edge)
-    const reach = (from: Point) => {
-      const out = (parseFloat(getComputedStyle(white.firstElementChild!).strokeWidth) / 2 + 1) * units()
-      const corners = [-out, size.width + out].flatMap((x) => [-out, size.height + out].map((y) => ({ x, y })))
-      return Math.max(...corners.map((c) => Math.hypot(c.x - from.x, c.y - from.y)))
-    }
-    const radius = (c: Circle) => parseFloat(getComputedStyle(c.circles[0]).r) || 0
-    const target = (c: Circle) => Number(c.circles[0].getAttribute('r'))
-    const centre = (c: Circle): Point => ({ x: Number(c.circles[0].getAttribute('cx')), y: Number(c.circles[0].getAttribute('cy')) })
-    const place = (c: Circle, from: Point) => {
-      for (const e of c.circles) {
-        e.setAttribute('cx', String(from.x))
-        e.setAttribute('cy', String(from.y))
-      }
-    }
-    // grow or shrink a circle to `to` (at once, or at the color's pace across `full`)
-    const run = (c: Circle, to: number, full: number, instant = false) => {
-      const now = radius(c)
-      for (const r of c.running) r.cancel()
-      const duration = instant || full <= 0 ? 0 : (Math.abs(to - now) / full) * spreadTime
-      c.running = c.circles.map((e) => {
-        e.setAttribute('r', String(to))
-        return e.animate([{ r: `${now}px` }, { r: `${to}px` }], { duration, easing: spreadEasing })
-      })
-    }
-
-    let color = '' // its color: the project it goes to's, or see-through
-    let shown = '' // the color its colored layers show on top (what's showing, if any)
-    let hovered = false
-    const wanted = () => hovered || color === 'transparent'
-    // its colored layers all in `c`, at once
-    const paint = (c: string) => {
-      button.style.setProperty('--under-color', c)
-      button.style.setProperty('--over-color', c)
-      place(b, middle())
-      run(b, reach(middle()), 1, true)
-      shown = c
-    }
-    // `c` spreading over what's there, from `from`
-    const spreadOver = (c: string, from: Point) => {
-      button.style.setProperty('--under-color', shown)
-      button.style.setProperty('--over-color', c)
-      place(b, from)
-      run(b, 0, 1, true)
-      run(b, reach(from), reach(from))
-      shown = c
-    }
-    // Into its color or out of it, as it should be now. Coming into it fresh, it starts at
-    // the pointer (or its middle), in its color; already part way (or all the way) in, a new
-    // color spreads over the old there. Going out of it, the colors stay as they are as
-    // they draw back (so a color it's not taking never shows).
-    const colored = () => {
-      if (wanted()) {
-        if (radius(a) === 0) {
-          paint(color)
-          place(a, pointer ?? middle())
-        } else if (shown !== color) spreadOver(color, pointer ?? middle())
-        const full = reach(centre(a))
-        if (target(a) !== full) run(a, full, full)
-      } else if (target(a) > 0) run(a, 0, reach(centre(a)))
-    }
-    const update = (next: string, instant: boolean) => {
-      if (next === color) return
-      color = next
-      // (a disabled button may not hear the pointer leave: ask)
-      hovered = button.matches(':hover')
-      if (!hovered) pointer = undefined
-      if (!instant) return colored()
-      paint(color)
-      place(a, middle())
-      run(a, wanted() ? reach(middle()) : 0, 1, true)
-    }
-    button.addEventListener('pointerenter', (e) => {
-      pointer = at(e)
-      hovered = true
-      colored()
-    })
-    button.addEventListener('pointermove', (e) => (pointer = at(e)))
-    button.addEventListener('pointerleave', () => {
-      pointer = undefined
-      hovered = false
-      colored()
-    })
-    return { update }
-  }
 
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = (i: number) => {
@@ -464,19 +319,6 @@ export function projectStems(
     setTimeout(() => chapter.classList.remove('drawing'), done)
   })
 }
-
-// How a stem's color spreads over time: an ease out (quadratic), as a CSS easing (sampled)
-// for the band, and inverted (when it reaches a distance) for the letters to keep up.
-// (and how fast it's going, per its whole run, at a time: the bar picks up from that)
-const spreadCurve = {
-  at: (t: number) => 1 - (1 - t) ** 2,
-  when: (reached: number) => 1 - Math.sqrt(1 - reached),
-  rate: (t: number) => 2 * (1 - t),
-}
-const sampled = (f: (t: number) => number) => `linear(${Array.from({ length: 21 }, (_, k) => f(k / 20)).join(', ')})`
-const spreadEasing = sampled(spreadCurve.at)
-// the same played backward: for a spread drawing back in, quick at the end as the color's at the start
-const spreadEasingIn = sampled((t) => 1 - spreadCurve.at(1 - t))
 
 const el = (tag: string, className: string, attrs: Record<string, string> = {}, text?: string): HTMLElement => {
   const e = document.createElement(tag)
