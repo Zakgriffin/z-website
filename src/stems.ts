@@ -202,9 +202,10 @@ export function projectStems(
       const box = svg.getBoundingClientRect()
       const units = svg.viewBox.baseVal.width / box.width
       const at = { x: (e.clientX - box.left) * units, y: (e.clientY - box.top) * units }
-      // (to its corners' outer edges: the lines are stroked about the square's edges)
+      // (to its corners' outer edges, the lines being stroked about the square's edges, and a
+      // pixel past them for their soft edge)
       const size = svg.viewBox.baseVal
-      const out = (parseFloat(getComputedStyle(svg.querySelector('rect')!).strokeWidth) / 2) * units
+      const out = (parseFloat(getComputedStyle(svg.querySelector('svg > g > rect')!).strokeWidth) / 2 + 1) * units
       const corners = [-out, size.width + out].flatMap((x) => [-out, size.height + out].map((y) => ({ x, y })))
       reach = Math.max(...corners.map((c) => Math.hypot(c.x - at.x, c.y - at.y)))
       // a fresh spread starts at the pointer; one still draining turns around where it is

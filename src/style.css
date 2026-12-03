@@ -817,7 +817,8 @@ body {
   overflow: visible;
 }
 
-.project-step :is(rect, path) {
+/* (the lines: the groups drawn, not the mask's shapes) */
+.project-step svg > g > :is(rect, path) {
   fill: none;
   stroke: var(--line-color);
   stroke-width: var(--line-width);
