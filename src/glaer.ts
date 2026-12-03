@@ -1,7 +1,8 @@
 // The Glaer mark at the bottom of the page, inlined so it can move: CSS turns its head level
 // on hover, wags its tail and blinks its eyes (style.css); here, now and then, one of its
 // ears, picked at random, twitches outward and back; and held down on its head, it's being
-// pet (.petted, till the press ends wherever the pointer is then: CSS closes its eyes and
+// pet (.petted, till the press ends wherever the pointer is then, and for at least `petMin`
+// from its start, so a quick click pets it too: CSS closes its eyes and
 // nuzzles its head), and its head leans toward the pointer as it moves, as if keeping the
 // top of its head under the hand (--lean: by how far across the pointer is from the head's
 // pivot, sideways only, leanMax once it's leanReach of the head's width away).
@@ -18,6 +19,7 @@ export interface GlaerOptions {
   twitchTime: number // ms a twitch takes, out and back
   leanMax: number // degrees the head leans toward the pointer at most, being pet
   leanReach: number // share of the head's width to the side the pointer is when it leans the most
+  petMin: number // ms a press pets it for at least, however quick
 }
 
 type Point = [number, number]
@@ -31,7 +33,7 @@ const cornersOf = (d: string): Point[] => {
 }
 const pathOf = (corners: Point[]) => `M${corners.map(([x, y]) => `${x} ${y}`).join('L')}Z`
 
-export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTime, leanMax, leanReach }: GlaerOptions): void {
+export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTime, leanMax, leanReach, petMin }: GlaerOptions): void {
   el.innerHTML = svg
 
   const head = el.querySelector<SVGGElement>('.glaer-tilt')!
@@ -42,14 +44,24 @@ export function drawGlaer(el: HTMLElement, { twitchEvery, twitchAngle, twitchTim
     const across = (e.clientX - pivot.x) / (head.getBoundingClientRect().width * leanReach)
     el.style.setProperty('--lean', `${Math.max(-1, Math.min(1, across)) * leanMax}deg`)
   }
+  // when the press started, and the end of the petting after a quick one, waiting
+  let pressedAt = 0
+  let ending: number | undefined
   const release = () => {
-    el.classList.remove('petted')
-    removeEventListener('pointermove', lean)
     removeEventListener('pointerup', release)
     removeEventListener('pointercancel', release)
+    ending = setTimeout(
+      () => {
+        el.classList.remove('petted')
+        removeEventListener('pointermove', lean)
+      },
+      Math.max(0, pressedAt + petMin - performance.now()),
+    )
   }
   head.addEventListener('pointerdown', (e) => {
     e.preventDefault()
+    clearTimeout(ending)
+    pressedAt = performance.now()
     el.classList.add('petted')
     lean(e)
     addEventListener('pointermove', lean)
