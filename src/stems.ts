@@ -157,8 +157,8 @@ export function projectStems(
   // the previous and next project's buttons: step the strip one project along (dimmed, at
   // either end, the one that can't)
   const steps = [
-    { button: stems.querySelector<HTMLButtonElement>('.project-step.previous')!, by: -1 },
-    { button: stems.querySelector<HTMLButtonElement>('.project-step.next')!, by: 1 },
+    { button: chapter.querySelector<HTMLButtonElement>('.project-step.previous')!, by: -1 },
+    { button: chapter.querySelector<HTMLButtonElement>('.project-step.next')!, by: 1 },
   ]
   for (const { button, by } of steps) {
     button.addEventListener('click', () => {
