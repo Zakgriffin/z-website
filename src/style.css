@@ -131,6 +131,9 @@
      on hover */
   --glaer-size: 12cqw;
   --glaer-tilt-time: 300ms;
+  /* how far its tail wags either way, and how long one swing takes */
+  --glaer-wag-angle: 4deg;
+  --glaer-wag-time: 900ms;
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
   --contact-slide: 500ms;
@@ -646,6 +649,8 @@ body {
   width: var(--glaer-size);
   height: auto;
   display: block;
+  /* (the tail swings a little past the drawing's edges) */
+  overflow: visible;
 }
 
 /* the fox's head (glaer.svg): drawn tilted; hovered, it turns back level about its pivot
@@ -656,6 +661,26 @@ body {
 
 .page-foot:hover .glaer-tilt {
   rotate: 15deg;
+}
+
+/* its tail wags, always, about where it meets the body */
+.glaer-wag {
+  animation: glaer-wag var(--glaer-wag-time) ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glaer-wag {
+    animation: none;
+  }
+}
+
+@keyframes glaer-wag {
+  from {
+    rotate: calc(-1 * var(--glaer-wag-angle));
+  }
+  to {
+    rotate: var(--glaer-wag-angle);
+  }
 }
 
 .contact-way {

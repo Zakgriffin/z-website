@@ -1,13 +1,17 @@
 <svg width="144" height="90.4471" viewBox="0 29.5529 144 90.4471" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M102 120L72 72L42 120H102Z" fill="#84010E"/>
 <path d="M78 120L72 96L66 120H78Z" fill="#BE0814"/>
+<!-- the tail, wagging about where it meets the body (style.css .glaer-wag); the pivot sits at
+     the inner group's origin -->
+<g transform="translate(48 108)"><g class="glaer-wag"><g transform="translate(-48 -108)">
 <path d="M42 84L48 108L60 96L42 84Z" fill="#AC0611"/>
 <path d="M48 108L24 96L42 120L48 108Z" fill="#AC0611"/>
 <path d="M42 84L48 108L24 96L42 84Z" fill="#D81814"/>
+<path d="M42 84L24 78V96L42 84Z" fill="#2F2F2F"/>
+</g></g></g>
 <path d="M72 96L54 72L42 120L72 96Z" fill="#BE0814"/>
 <path d="M72 96H48L60 120H66L72 96Z" fill="#D81814"/>
 <path d="M72 72H54L72 108V72Z" fill="#202020"/>
-<path d="M42 84L24 78V96L42 84Z" fill="#2F2F2F"/>
 <path d="M60 120H66L69 108H54L60 120Z" fill="#570811"/>
 <path d="M72 96L90 72L102 120L72 96Z" fill="#BE0814"/>
 <path d="M72 96H96L84 120H78L72 96Z" fill="#D81814"/>
