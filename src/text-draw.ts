@@ -110,7 +110,9 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   // class makes it relative only if nothing else positions it (CSS), never overriding a
   // position it has or takes while drawing (the name docking into the nav turns fixed)
   el.classList.add('text-drawing')
-  el.append(svg)
+  // first, not last: on the last line, an absolutely positioned child at its end stops
+  // Chrome trimming that line (text-box: trim-end), so the text grew taller while drawing
+  el.prepend(svg)
   const origin = svg.getBoundingClientRect()
   let stroke = color
   if (gradient) {
@@ -150,7 +152,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   // it can't move any of them.
   const marker = document.createElement('span')
   marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
-  svg.before(marker)
+  el.append(marker)
   const boxes = letters.map((l) => l.span.getBoundingClientRect())
   const baselineBelowTop = boxes.length ? marker.getBoundingClientRect().bottom - boxes[boxes.length - 1].top : 0
   marker.remove()
