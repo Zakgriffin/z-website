@@ -72,9 +72,8 @@
   /* drawing in: how long the branch takes to grow out of the through-line (the stems
      rising off it as it reaches each) */
   --branch-grow-time: 900ms;
-  /* once opened: a project's inset from the through-line, its width, how long things take
-     to fade in, and its title's line height (its title and description sized as a job's) */
-  --project-inset: 1.5cqw;
+  /* once opened: a project's image's width, how long things take to fade in, and its
+     title's line height (its title and description sized as a job's) */
   --view-width: 50cqw;
   --view-fade: 300ms;
   --project-title-line: 1.2;
@@ -413,6 +412,11 @@ body {
    cell). The room is as tall as the stems or the strip, whichever is taller (the strip
    keeps its room while hidden, so opening moves nothing). */
 #projects {
+  /* the step buttons (a head's size) and the space either side of one: the next one is
+     centered in the right margin, and the previous one keeps the same space from the
+     through-line, and the text the same again past it */
+  --step-size: var(--stem-circle);
+  --step-gap: calc((var(--page-margin) - var(--step-size)) / 2);
   position: relative;
   padding-top: var(--part-header-above);
   display: grid;
@@ -771,19 +775,17 @@ body {
 
 /* Opened, the previous and next project's buttons: a square as big as a head, outlined like
    the stems, with a chevron (two lines at 45°) in it, beside the strip and level with its
-   middle (the image's: the same cell and margins as the strip). The previous one is in from
-   the through-line as far as a project's text was (--project-inset; the text is further in
-   to make room for it, .project); the next one centered in the right margin (the strip
-   ends at it). At either end of the strip, the one that would go past it is dimmed. */
+   middle (the image's: the same cell and margins as the strip). The next one is centered in
+   the right margin (the strip ends at it), --step-gap clear of the image; the previous one
+   that far in from the through-line (and a project's text that far past it, .project). At either end of the strip, the one that would go past it is dimmed. */
 .project-step {
-  --size: var(--stem-circle);
   all: unset;
   grid-row: 2;
   grid-column: 1;
   align-self: center;
   margin-top: calc(var(--stem-pop) + var(--stem-bob));
   margin-bottom: calc(var(--projects-space) + var(--line-width));
-  width: var(--size);
+  width: var(--step-size);
   aspect-ratio: 1;
   box-sizing: border-box;
   border: var(--line-width) solid var(--line-color);
@@ -797,12 +799,12 @@ body {
 
 .project-step.previous {
   justify-self: start;
-  margin-left: var(--project-inset);
+  margin-left: var(--step-gap);
 }
 
 .project-step.next {
   justify-self: end;
-  margin-right: calc(-1 * (var(--page-margin) + var(--size)) / 2);
+  margin-right: calc(-1 * (var(--step-size) + var(--step-gap)));
 }
 
 .project-step svg {
@@ -1109,9 +1111,8 @@ body {
   flex: none;
   width: 100%;
   box-sizing: border-box;
-  /* in past the previous project's button (in from the through-line by --project-inset) and
-     as far again */
-  padding-left: calc(2 * var(--project-inset) + var(--stem-circle));
+  /* in past the previous project's button, --step-gap clear of it (#projects) */
+  padding-left: calc(2 * var(--step-gap) + var(--step-size));
   scroll-snap-align: start;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--view-width);
