@@ -127,8 +127,10 @@
   --contact-icon-size: 2.5cqw;
   --contact-icon-gap: 1.5cqw;
   --contact-spacing: 1.5cqw;
-  /* the Glaer mark under the contact rows: its width */
+  /* the Glaer mark under the contact rows: its width, and how long its head takes to turn
+     on hover */
   --glaer-size: 12cqw;
+  --glaer-tilt-time: 300ms;
   /* how long the icons take to slide from the middle to their places, and how long after
      one row each next row starts coming in */
   --contact-slide: 500ms;
@@ -640,10 +642,20 @@ body {
   justify-content: center;
 }
 
-.page-foot img {
+.page-foot svg {
   width: var(--glaer-size);
   height: auto;
   display: block;
+}
+
+/* the fox's head (glaer.svg): drawn tilted; hovered, it turns back level about its pivot
+   (the group's origin) */
+.glaer-tilt {
+  transition: rotate var(--glaer-tilt-time) ease-in-out;
+}
+
+.page-foot:hover .glaer-tilt {
+  rotate: 15deg;
 }
 
 .contact-way {

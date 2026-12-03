@@ -4,6 +4,7 @@ import { drawCube } from './cube.ts'
 import { throughLine, tickX } from './through-line.ts'
 import { drawHoneycomb } from './honeycomb.ts'
 import { software, hardware } from './skills.ts'
+import glaer from './assets/glaer.svg?raw'
 import { projectStems } from './stems.ts'
 import { projects } from './projects.ts'
 import { worms } from './worms.ts'
@@ -64,6 +65,8 @@ dockName(
   document.querySelector<HTMLElement>('#top-nav')!,
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
+// the Glaer mark at the bottom, inline so CSS can turn its head
+document.querySelector<HTMLElement>('.page-foot')!.innerHTML = glaer
 // nav items along the name's gradient, first to last (the chapter labels copy theirs)
 const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
 navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))

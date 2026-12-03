@@ -13,6 +13,9 @@
 <path d="M72 96H96L84 120H78L72 96Z" fill="#D81814"/>
 <path d="M84 120H78L75 108H90L84 120ZM72.375 96V97.5L72 96H72.375Z" fill="#570811"/>
 <path d="M72 72H90L72 108V72Z" fill="#161616"/>
+<!-- the head, tilted: the flat head turned -15deg about its pivot. Hovered, the site turns it
+     back (style.css .glaer-tilt); the pivot sits at the inner group's origin -->
+<g transform="translate(71.8905 75.4983)"><g class="glaer-tilt"><g transform="translate(-71.8905 -75.4983)">
 <path d="M71.0908 72.0908L39.0072 68.2643L53.288 52.0144L71.0908 72.0908Z" fill="#D81814"/>
 <path d="M52.1512 70.954L74.1966 83.6819L56.3939 63.6055L52.1512 70.954Z" fill="#FFEB51"/>
 <path d="M71.0908 72.0908L96.9628 52.7351L76.4703 45.8028L71.0908 72.0908Z" fill="#D81814"/>
@@ -26,4 +29,5 @@
 <path d="M35.9014 56.6732L39.0072 68.2643L53.288 52.0144L35.9014 56.6732Z" fill="#BE0814"/>
 <path d="M71.0908 72.0908L53.288 52.0144L64.8791 48.9086L71.0908 72.0908Z" fill="#FE1919"/>
 <path d="M71.0908 72.0908L76.4703 45.8028L64.8792 48.9086L71.0908 72.0908Z" fill="#FF3422"/>
+</g></g></g>
 </svg>
