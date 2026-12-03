@@ -641,7 +641,7 @@ body {
    hangs half its size below the line's end (the chapter's bottom) */
 .page-foot {
   /* (set here, not on :root: --stem-circle isn't set there) */
-  --glaer-space: calc((var(--page-margin) + var(--stem-circle) / 2) / 4);
+  --glaer-space: calc((var(--page-margin) + var(--stem-circle) / 2) / 2);
   margin: var(--glaer-space) 0 calc(-0.5 * var(--stem-circle));
   display: flex;
   justify-content: center;
