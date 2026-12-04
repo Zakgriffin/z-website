@@ -15,7 +15,8 @@
 // to where the rules' left ends will be (the first rule lies along that edge, so the run
 // and it meet as one line); then it runs down
 // from there, past the rules' left ends as they stretch to it, to the last one. Closing,
-// the same backward. The active item is the current chapter's (`current`: the one whose
+// the same backward. Where it isn't turned to the button (the first screen), that line
+// beside the rules still draws down in the second step, on its own. The active item is the current chapter's (`current`: the one whose
 // name in the gutter has stuck, chapter-labels.ts), or, in none, the first screen's (the
 // first item); it gets the class "active".
 // When what it turns to changes, the turn glides there over --line-glide, the tick rising or
@@ -158,8 +159,29 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const active = chapter ? links.find((l) => l.hash === `#${chapter.id}`) : links[0]
     for (const link of links) link.classList.toggle('active', link === active)
     const drawnToNav = lengthAtY(points, edge - origin.top) <= drawn
+    // The menu open (narrow layout), the line beside its rules: from the nav's bottom edge
+    // (where the first rule lies) down past the rules' left ends to the last one's,
+    // drawing down as they stretch (the menu's second step). Turned to the menu button, the
+    // connector itself becomes it (below); turned elsewhere or to nothing (the first
+    // screen), it's drawn on its own.
+    const folded = menu?.checkVisibility() ?? false
+    const rulesLeft = () =>
+      menu!.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).getPropertyValue('--menu-width'))
+    // (the last rule is level with the last item's middle)
+    const lastRule = () => {
+      const last = links[links.length - 1].getBoundingClientRect()
+      return last.top + last.height / 2
+    }
+    const beside = () => {
+      if (!folded || menuAt <= 1) return ''
+      const left = rulesLeft()
+      return pathData([
+        { x: left, y: edge },
+        { x: left, y: edge + (lastRule() - edge) * easeInOut(menuAt - 1) },
+      ])
+    }
     if (crossX === undefined || !active || !drawnToNav) {
-      connector.setAttribute('d', '')
+      connector.setAttribute('d', beside())
       shown = glide = undefined
       return
     }
@@ -174,7 +196,6 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     // the Home item (straight above it) where the items show. So, as there, once the line's
     // jog has passed under the nav, the run along the edge is the jog itself, until it
     // glides on to a chapter's.
-    const folded = menu?.checkVisibility() ?? false
     const marker = folded ? (chapter ? menu! : undefined) : active
     const aim: Aim = marker
       ? { x: tickX(marker), top: navBottom - (navBottom - marker.getBoundingClientRect().bottom) * tickReach }
@@ -210,15 +231,12 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     // down beside it
     let turnX = targetX
     let endY = tickTop
-    if (marker && marker === menu && menuAt > 0) {
-      const rulesLeft = menu.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).getPropertyValue('--menu-width'))
-      // (the last rule is level with the last item's middle)
-      const last = links[links.length - 1].getBoundingClientRect()
-      const lastRule = last.top + last.height / 2
+    const intoMenu = marker !== undefined && marker === menu
+    if (intoMenu && menuAt > 0) {
       const tick = edge - tickTop
-      const back = easeInOut(Math.min(1, menuAt)) * (tick + targetX - rulesLeft)
+      const back = easeInOut(Math.min(1, menuAt)) * (tick + targetX - rulesLeft())
       turnX = targetX - Math.max(0, back - tick)
-      endY = menuAt < 1 ? tickTop + Math.min(tick, back) : edge + (lastRule - edge) * easeInOut(menuAt - 1)
+      endY = menuAt < 1 ? tickTop + Math.min(tick, back) : edge + (lastRule() - edge) * easeInOut(menuAt - 1)
     }
     connector.setAttribute(
       'd',
@@ -228,7 +246,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
         { x, y: edge },
         { x: turnX, y: edge },
         { x: turnX, y: endY },
-      ]),
+      ]) + (intoMenu ? '' : ` ${beside()}`),
     )
   }
 
