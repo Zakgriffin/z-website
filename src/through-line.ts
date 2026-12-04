@@ -5,7 +5,13 @@
 //
 // The nav bar covers the line as it scrolls up. Where the line meets the nav's bottom
 // edge, the connector turns along that edge to the active nav item and rises to just
-// under its text (or, folded into its menu button, narrow layout, to under the button). The active item is the current chapter's (`current`: the one whose
+// under its text (or, folded into its menu button, narrow layout, to under the button).
+// As that menu opens (`menuOpened`), its rules moving down and then stretching left (CSS),
+// the connector follows in two steps of the same times and curve: its tick sinks back to
+// the edge as its run along it draws back to where the rules' left ends will be (the
+// first rule lies along that edge, so the run and it meet as one line); then it runs down
+// from there, past the rules' left ends as they stretch to it, to the last one. Closing,
+// the same backward. The active item is the current chapter's (`current`: the one whose
 // name in the gutter has stuck, chapter-labels.ts), or, in none, the first screen's (the
 // first item); it gets the class "active".
 // When the active item changes, the turn glides to the new one over --line-glide.
@@ -37,6 +43,8 @@ export interface ThroughLineParts {
 export interface ThroughLine {
   // calls `then` once, when the drawn line reaches the height of `el`'s middle
   whenDrawnTo: (el: Element, then: () => void) => void
+  // the nav's menu (narrow layout) has started opening, or closing
+  menuOpened: (open: boolean) => void
 }
 
 export function throughLine(parts: ThroughLineParts): ThroughLine {
@@ -166,15 +174,42 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const overlap = parseFloat(getComputedStyle(connector).strokeWidth)
     // the tick rises this share of the way from the nav's bottom edge to the item's text
     const tickReach = parseFloat(getComputedStyle(connector).getPropertyValue('--tick-reach'))
+    const tickTop = navBottom - (navBottom - target.bottom) * tickReach
+    // where the run along the edge turns, and where the line from there ends: the tick, or,
+    // the menu opening, sinking as the run draws back, then the line on down beside it
+    let turnX = targetX
+    let endY = tickTop
+    if (marker === menu && menuAt > 0) {
+      const sink = easeInOut(Math.min(1, menuAt))
+      const drop = easeInOut(Math.max(0, menuAt - 1))
+      const rulesLeft = menu.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).getPropertyValue('--menu-width'))
+      const lastRule = links[links.length - 1].getBoundingClientRect().top
+      turnX = targetX + (rulesLeft - targetX) * sink
+      endY = sink < 1 ? tickTop + (navBottom - tickTop) * sink : navBottom + (lastRule - navBottom) * drop
+    }
     connector.setAttribute(
       'd',
       pathData([
         { x, y: navBottom + overlap },
         { x, y: navBottom },
-        { x: targetX, y: navBottom },
-        { x: targetX, y: navBottom - (navBottom - target.bottom) * tickReach },
+        { x: turnX, y: navBottom },
+        { x: turnX, y: endY },
       ]),
     )
+  }
+
+  // The menu's opening: 0 closed, 1 once its rules are down, 2 once they've stretched; it
+  // moves toward `menuTo` one step per --menu-time (each step eased, above).
+  let menuAt = 0
+  let menuTo = 0
+  let menuLast: number | undefined
+  const menuFrame = (now: number) => {
+    const step = Math.max(0, now - menuLast!) / cssTime(nav, '--menu-time')
+    menuLast = now
+    menuAt = menuTo > menuAt ? Math.min(menuTo, menuAt + step) : Math.max(menuTo, menuAt - step)
+    connect()
+    if (menuAt !== menuTo) requestAnimationFrame(menuFrame)
+    else menuLast = undefined
   }
 
   // Distance along the line to where it crosses the pulse's riding height.
@@ -237,6 +272,13 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     whenDrawnTo: (el, then) => {
       waiting.push({ el, then })
       callReached()
+    },
+    menuOpened: (open) => {
+      menuTo = open ? 2 : 0
+      if (menuLast === undefined && menuAt !== menuTo) {
+        menuLast = performance.now()
+        requestAnimationFrame(menuFrame)
+      }
     },
   }
 }

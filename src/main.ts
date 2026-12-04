@@ -88,7 +88,6 @@ navLinks.forEach((link, i) => {
   link.style.setProperty('--along', `${i / (navLinks.length - 1)}`)
   link.style.setProperty('--item', String(i))
 })
-navMenu(document.querySelector<HTMLElement>('#top-nav')!, document.querySelector<HTMLButtonElement>('#top-nav .nav-menu')!)
 // highlighted text in a paragraph, likewise: its highlights evenly along the gradient
 document.querySelectorAll('p').forEach((p) => {
   const highlights = p.querySelectorAll<HTMLElement>('.highlight')
@@ -159,6 +158,12 @@ const track = throughLine({
   chapters: Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
   current: labels.current,
 })
+// the narrow layout's menu button; the connector folds down beside it as it opens
+navMenu(
+  document.querySelector<HTMLElement>('#top-nav')!,
+  document.querySelector<HTMLButtonElement>('#top-nav .nav-menu')!,
+  track.menuOpened,
+)
 // the parts' bracketed headers draw themselves in as the through-line reaches them: the
 // brackets, then they slide apart, then the word; all of it headerSpeed times as fast
 const { total, trace, fill } = layout.textDraw

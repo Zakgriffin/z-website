@@ -406,13 +406,12 @@ body {
     width var(--menu-time) var(--stem-rise-easing) var(--menu-time);
 }
 
-/* (the connector's tick, under the button, gives way to the open menu) */
-#nav-connector {
-  transition: opacity var(--menu-time);
-}
-
-:root.narrow:has(#top-nav.open) #nav-connector {
-  opacity: 0;
+/* (registered so script reads it back resolved to px: the connector folds down beside the
+   rules' left ends, through-line.ts; its curve, --stem-rise-easing, is the one it eases by) */
+@property --menu-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
 /* (the chapter labels light up the same way, with their nav item's --along; a lit
