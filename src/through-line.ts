@@ -7,9 +7,10 @@
 // edge, the connector turns along that edge to the active nav item and rises to just
 // under its text (or, folded into its menu button, narrow layout, to under the button).
 // As that menu opens (`menuOpened`), its rules moving down and then stretching left (CSS),
-// the connector follows in two steps of the same times and curve: its tick sinks back to
-// the edge as its run along it draws back to where the rules' left ends will be (the
-// first rule lies along that edge, so the run and it meet as one line); then it runs down
+// the connector follows in two steps of the same times and curve: it draws back along
+// itself as one line, its tick sinking back to the edge and then its run along the edge
+// to where the rules' left ends will be (the first rule lies along that edge, so the run
+// and it meet as one line); then it runs down
 // from there, past the rules' left ends as they stretch to it, to the last one. Closing,
 // the same backward. The active item is the current chapter's (`current`: the one whose
 // name in the gutter has stuck, chapter-labels.ts), or, in none, the first screen's (the
@@ -176,16 +177,17 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const tickReach = parseFloat(getComputedStyle(connector).getPropertyValue('--tick-reach'))
     const tickTop = navBottom - (navBottom - target.bottom) * tickReach
     // where the run along the edge turns, and where the line from there ends: the tick, or,
-    // the menu opening, sinking as the run draws back, then the line on down beside it
+    // the menu opening, the line drawn back along itself (the tick, then the run), then on
+    // down beside it
     let turnX = targetX
     let endY = tickTop
     if (marker === menu && menuAt > 0) {
-      const sink = easeInOut(Math.min(1, menuAt))
-      const drop = easeInOut(Math.max(0, menuAt - 1))
       const rulesLeft = menu.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).getPropertyValue('--menu-width'))
       const lastRule = links[links.length - 1].getBoundingClientRect().top
-      turnX = targetX + (rulesLeft - targetX) * sink
-      endY = sink < 1 ? tickTop + (navBottom - tickTop) * sink : navBottom + (lastRule - navBottom) * drop
+      const tick = navBottom - tickTop
+      const back = easeInOut(Math.min(1, menuAt)) * (tick + targetX - rulesLeft)
+      turnX = targetX - Math.max(0, back - tick)
+      endY = menuAt < 1 ? tickTop + Math.min(tick, back) : navBottom + (lastRule - navBottom) * easeInOut(menuAt - 1)
     }
     connector.setAttribute(
       'd',

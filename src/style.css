@@ -193,6 +193,9 @@
   /* the narrow layout's menu (#top-nav): how long each of its two steps takes, opening or
      closing (its lines moving down, then stretching left; back, the other way round) */
   --menu-time: 300ms;
+  /* opening, how long after the rule (and the item) above it each next one starts
+     stretching (and fading in) */
+  --menu-stagger: 80ms;
 }
 
 /* The narrow layout (portrait screens, phones: index.html sets the class): everything
@@ -341,13 +344,13 @@ body {
     visibility 0s var(--menu-time);
 }
 
-/* (opening, they fade in once the rules are down, as they stretch) */
+/* (opening, they fade in once the rules are down, as they stretch, each in its turn) */
 :root.narrow #top-nav.open a {
   visibility: visible;
   opacity: 1;
   transition:
     color var(--line-glide),
-    opacity var(--menu-time) var(--menu-time),
+    opacity var(--menu-time) calc(var(--menu-time) + var(--item) * var(--menu-stagger)),
     visibility 0s;
 }
 
@@ -397,13 +400,13 @@ body {
 }
 
 /* opened: each on the edge between the item above it and the next, --menu-width long to
-   the margin; down first, then stretching left */
+   the margin; down first, then stretching left, each in its turn */
 :root.narrow #top-nav.open .nav-menu span {
   top: calc((var(--rule) + 1) * var(--nav-height) - (var(--nav-height) - var(--menu-size)) / 2);
   width: var(--menu-width);
   transition:
     top var(--menu-time) var(--stem-rise-easing),
-    width var(--menu-time) var(--stem-rise-easing) var(--menu-time);
+    width var(--menu-time) var(--stem-rise-easing) calc(var(--menu-time) + var(--rule) * var(--menu-stagger));
 }
 
 /* (registered so script reads it back resolved to px: the connector folds down beside the
