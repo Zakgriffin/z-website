@@ -60,6 +60,8 @@
      image above it: that space, from the branch's top */
   --heads-room: calc(var(--projects-space) + var(--line-width) / 2);
   --stem-label-gap: 0.5cqw;
+  /* a stem's name's text size */
+  --stem-label-size: var(--text-size);
   --stem-pop: 1cqw;
   --stem-pop-time: 150ms;
   /* the bar on the branch showing the projects in view: how thick it gets hovered, and how
@@ -207,6 +209,7 @@
   --stem-height: 55cqw;
   --projects-space: 16cqw;
   --stem-label-gap: 1.5cqw;
+  --stem-label-size: calc(0.75 * var(--text-size));
   --stem-pop: 2.5cqw;
   --honeycomb-height: 70cqw;
   /* (short: as long as its dates) */
@@ -1571,7 +1574,7 @@ body {
   writing-mode: vertical-rl;
   rotate: 180deg;
   white-space: nowrap;
-  font-size: var(--text-size);
+  font-size: var(--stem-label-size);
   letter-spacing: var(--tracking);
 }
 
