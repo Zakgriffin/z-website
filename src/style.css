@@ -1563,11 +1563,12 @@ body {
   );
 }
 
-/* the name, beside the line from a character's width clear of the branch (1ch is in its
-   own font), riding the bob and the raise; back from its color (stems.ts), it fades back */
+/* the name, beside the line, riding the bob and the raise: a character's width clear of the
+   branch (1ch is in its own font) at the bottom of its bob, so it sits that and the bob's
+   depth above it at rest; back from its color (stems.ts), it fades back */
 .stem-label {
   translate: 0 calc(-1 * (var(--bob) * var(--bob-amount) + var(--lift)));
-  margin-bottom: 1ch;
+  margin-bottom: calc(1ch + var(--stem-bob));
   transition:
     color var(--view-fade),
     opacity var(--view-fade);
