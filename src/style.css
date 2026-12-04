@@ -357,9 +357,10 @@ body {
 :root.narrow #top-nav::after {
   content: '';
   position: absolute;
-  /* (from the rules' left ends, and as far again past them, to the window's edge) */
+  /* (from half as far again past the rules' left ends as they reach past the widest item,
+     to the window's edge) */
   right: 0;
-  width: calc(var(--page-margin) + var(--menu-width) + var(--menu-reach));
+  width: calc(var(--page-margin) + var(--menu-width) + var(--menu-reach) / 2);
   top: var(--nav-height);
   height: calc((var(--items) - 1) * var(--nav-height));
   background: var(--page-bg);
