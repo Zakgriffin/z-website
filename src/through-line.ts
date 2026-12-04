@@ -5,7 +5,7 @@
 //
 // The nav bar covers the line as it scrolls up. Where the line meets the nav's bottom
 // edge, the connector turns along that edge to the active nav item and rises to just
-// under its text. The active item is the current chapter's (`current`: the one whose
+// under its text (or, folded into its menu button, narrow layout, to under the button). The active item is the current chapter's (`current`: the one whose
 // name in the gutter has stuck, chapter-labels.ts), or, in none, the first screen's (the
 // first item); it gets the class "active".
 // When the active item changes, the turn glides to the new one over --line-glide.
@@ -42,6 +42,7 @@ export interface ThroughLine {
 export function throughLine(parts: ThroughLineParts): ThroughLine {
   const { page, line, pulse, connector, cube, nav, chapters, current } = parts
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+  const menu = nav.querySelector<HTMLElement>('.nav-menu')
   let points: Point[] = []
   // what the connector last drew, and the glide under way from an earlier item, if any
   let shown: { link: HTMLAnchorElement; x: number } | undefined
@@ -134,8 +135,10 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
       shown = glide = undefined
       return
     }
-    const target = active.getBoundingClientRect()
-    const linkX = tickX(active)
+    // (the nav folded into its menu button, narrow layout: the tick goes to the button)
+    const marker = menu?.checkVisibility() ? menu : active
+    const target = marker.getBoundingClientRect()
+    const linkX = tickX(marker)
 
     const now = performance.now()
     if (shown && shown.link !== active) {

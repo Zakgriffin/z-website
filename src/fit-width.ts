@@ -1,5 +1,5 @@
-// Keeps a single line of text exactly `fraction` of the viewport wide, measured by its
-// drawn glyphs (ink), not its layout box. Re-fits on every resize.
+// Keeps a single line of text exactly as wide as its --fit-width (CSS, a length), measured
+// by its drawn glyphs (ink), not its layout box. Re-fits on every resize.
 // Negative margins trim the element's box to exactly its ink, so in layout it takes up
 // the letters' width and nothing more (anything aligned to it lines up with the letters).
 // Publishes the ink's place in the element as --ink-left / --ink-width for styling, and
@@ -10,7 +10,7 @@
 // re-measures at the size it is about to use and rescales, until it lands.
 const REFINE_STEPS = 3
 
-export async function fitWidth(el: HTMLElement, fraction: number): Promise<void> {
+export async function fitWidth(el: HTMLElement): Promise<void> {
   const style = getComputedStyle(el)
   const text = el.textContent ?? ''
   const font = (sizePx: number) => `${style.fontStyle} ${style.fontWeight} ${sizePx}px ${style.fontFamily}`
@@ -39,7 +39,7 @@ export async function fitWidth(el: HTMLElement, fraction: number): Promise<void>
   await document.fonts.load(font(startPx), text)
 
   const fit = () => {
-    const target = fraction * document.documentElement.clientWidth
+    const target = parseFloat(getComputedStyle(el).getPropertyValue('--fit-width'))
     let sizePx = startPx
     let m = measure(sizePx)
     for (let i = 0; i < REFINE_STEPS; i++) {

@@ -16,6 +16,8 @@
      Roboto Mono (between matching its x-height, 1.06, and its width, 1.34) */
   --words-scale: 1.13;
   --tagline-size: calc(0.8 * var(--text-size));
+  /* how wide the name's letters are (fit-width.ts) */
+  --name-width: 40cqw;
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
   --tracking: 0.1em;
@@ -96,9 +98,6 @@
      exactly, stretched sideways by whole cells to the shape nearest this tall (honeycomb.ts),
      and is as tall as that shape then is */
   --honeycomb-height: 32cqw;
-  /* the Me section's face scan, square: until measured; main.ts sets it on #me to span from
-     under the Me nav item's tick to the right margin */
-  --face-size: 30cqw;
   /* share of the face's square the head's height fills facing forward (face.ts frames it
      so); the rest is room, half above it, half below */
   --face-fill: 0.85;
@@ -189,6 +188,46 @@
   /* how far the through-line runs on down the middle below the home screen before it
      turns left at the first chapter */
   --center-run: 20cqw;
+  /* the narrow layout's menu (#top-nav): how long it takes to open or close */
+  --menu-time: 300ms;
+}
+
+/* The narrow layout (portrait screens, phones: index.html sets the class): everything
+   stacked, so the sizes, gaps and paddings above take other shares of the page width. Only
+   what differs is set again; what's worked out from these follows (on the root, as the
+   ones above are, so they're worked out from these). Its arrangements are beside each
+   part's own (:root.narrow ...). */
+:root.narrow {
+  --text-size: 4.5cqw;
+  --nav-text-size: 4.5cqw;
+  --nav-height: 16cqw;
+  --name-width: 86cqw;
+  --pulse-length: 8cqw;
+  --stem-height: 55cqw;
+  --projects-space: 16cqw;
+  --stem-label-gap: 1.5cqw;
+  --stem-pop: 2.5cqw;
+  --honeycomb-height: 70cqw;
+  /* (short: as long as its dates) */
+  --tick-short: 0cqw;
+  --tick-long: 75cqw;
+  --tick-medium: 55cqw;
+  --job-gap: 3cqw;
+  --job-spacing: 12cqw;
+  --job-title-size: calc(1.1 * var(--text-size));
+  --job-date-size: calc(0.7 * var(--text-size));
+  --contact-icon-size: 7cqw;
+  --contact-icon-gap: 4cqw;
+  --contact-spacing: 5cqw;
+  --glaer-size: 28cqw;
+  --part-header-space: 10cqw;
+  --head-gap: 8cqw;
+  --thought-gap: 2cqw;
+  --cube-size: 30cqw;
+  --hero-gap: 5cqw;
+  --center-run: 25cqw;
+  /* the menu button: its width (square) */
+  --menu-size: 7cqw;
 }
 
 /* The page background (--page-bg) is set on the root in index.html, so it shows from the
@@ -208,6 +247,12 @@ body {
 body {
   container-type: inline-size;
   --page-margin: 5cqw;
+}
+
+/* (the chapters' names in the gutter don't size it: they shrink to fit it) */
+:root.narrow body {
+  --page-margin: 7cqw;
+  --chapter-label-size: calc(0.45 * var(--page-margin));
 }
 
 /* Home sits in the middle column, so it is centered on the page. The right column runs
@@ -250,6 +295,108 @@ body {
   /* letter-spacing also adds space after the last letter; take it back so each link's box
      ends at its last letter (keeps Home centered and Contact on the margin) */
   margin-right: calc(-1 * var(--tracking));
+}
+
+/* The narrow layout's nav: the docked name on the left, and on the right a menu button
+   (three lines), its right edge on the page margin. Opened (nav-menu.ts), the items show in
+   a column in the right half of the window, a nav's height each, right-aligned on the
+   margin, Home in the nav's own row; the button's lines move down and stretch left to the
+   window's middle, as the rules between them. The column's background opens down with
+   them. (--item, each item's row, and --items, how many: main.ts) */
+.nav-menu {
+  all: unset;
+  display: none;
+}
+
+:root.narrow #top-nav {
+  display: block;
+}
+
+:root.narrow .nav-rest {
+  display: contents;
+}
+
+:root.narrow #top-nav a {
+  position: absolute;
+  z-index: 2;
+  right: var(--page-margin);
+  top: calc(var(--item) * var(--nav-height));
+  height: var(--nav-height);
+  display: flex;
+  align-items: center;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    color var(--line-glide),
+    opacity var(--menu-time),
+    visibility 0s var(--menu-time);
+}
+
+/* (they fade in once the rules are on their way) */
+:root.narrow #top-nav.open a {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    color var(--line-glide),
+    opacity var(--menu-time) calc(var(--menu-time) / 2),
+    visibility 0s;
+}
+
+:root.narrow #top-nav::after {
+  content: '';
+  position: absolute;
+  left: 50cqw;
+  right: 0;
+  top: var(--nav-height);
+  height: calc((var(--items) - 1) * var(--nav-height));
+  background: var(--page-bg);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path var(--menu-time) var(--stem-rise-easing);
+}
+
+:root.narrow #top-nav.open::after {
+  clip-path: inset(0);
+}
+
+:root.narrow .nav-menu {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  right: var(--page-margin);
+  top: calc((var(--nav-height) - var(--menu-size)) / 2);
+  width: var(--menu-size);
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+/* its lines: closed, a third of the button apart, the middle one across its middle */
+.nav-menu span {
+  position: absolute;
+  right: 0;
+  top: calc(50% + (var(--rule) - 1) * var(--menu-size) / 3);
+  width: 100%;
+  height: var(--line-width);
+  translate: 0 -50%;
+  background: var(--line-color);
+  transition:
+    top var(--menu-time) var(--stem-rise-easing),
+    width var(--menu-time) var(--stem-rise-easing);
+}
+
+/* opened: each on the edge between the item above it and the next, from the window's
+   middle to the margin */
+:root.narrow #top-nav.open .nav-menu span {
+  top: calc((var(--rule) + 1) * var(--nav-height) - (var(--nav-height) - var(--menu-size)) / 2);
+  width: calc(50cqw - var(--page-margin));
+}
+
+/* (the connector's tick, under the button, gives way to the open menu) */
+#nav-connector {
+  transition: opacity var(--menu-time);
+}
+
+:root.narrow:has(#top-nav.open) #nav-connector {
+  opacity: 0;
 }
 
 /* (the chapter labels light up the same way, with their nav item's --along; a lit
@@ -914,6 +1061,38 @@ body {
   letter-spacing: var(--tracking);
 }
 
+/* Narrow, a job's tick runs out on a row of its own, the dates on it, and the job hangs
+   under it: its name (its logo on the right margin, level with it), the rest under that,
+   all a margin's worth in from the through-line, as the headers are */
+:root.narrow .job {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+:root.narrow .job > * {
+  grid-column: 1;
+}
+
+:root.narrow .job > :not(.job-tick, .job-logo) {
+  margin-left: var(--page-margin);
+}
+
+:root.narrow .job-tick {
+  grid-column: 1 / -1;
+  justify-self: start;
+  align-self: end;
+  translate: none;
+}
+
+:root.narrow .job h4,
+:root.narrow .job-logo {
+  margin-top: var(--job-gap);
+}
+
+:root.narrow .job-logo {
+  grid-column: 2;
+  grid-row: 2;
+}
+
 /* the tick's line, along its bottom edge; it grows out from the through-line */
 .job-tick::after {
   content: '';
@@ -1482,13 +1661,32 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--view-width);
   grid-template-rows: auto 1fr;
+  grid-template-areas: 'title image' 'description image';
   column-gap: var(--head-gap);
   align-items: start;
 }
 
+.project-title {
+  grid-area: title;
+}
+
+.project-description {
+  grid-area: description;
+}
+
 .project-image {
-  grid-column: 2;
-  grid-row: 1 / -1;
+  grid-area: image;
+}
+
+/* narrow, its image over its title and description, the whole width */
+:root.narrow .project {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  grid-template-areas: 'image' 'title' 'description';
+}
+
+:root.narrow .project-image {
+  margin-bottom: var(--text-size);
 }
 
 
@@ -1520,6 +1718,13 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* the face scan, square: from under the Me nav item's tick to the right margin (measured,
+     main.ts); narrow, a share of the page */
+  --face-size: var(--face-measured, 30cqw);
+}
+
+:root.narrow #me {
+  --face-size: 75cqw;
 }
 
 /* a part of the Me section: the full width, its content centered (.part-header is shared
@@ -1605,6 +1810,21 @@ body {
   width: calc(var(--skills-width-of-about) * var(--about-measured, var(--about-width)));
 }
 
+/* narrow, the words over the honeycomb, both the whole width */
+:root.narrow .skills {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--part-header-space);
+}
+
+:root.narrow .skills-column {
+  width: auto;
+}
+
+:root.narrow #honeycomb {
+  flex: none;
+}
+
 /* the face with its thoughts to its left, and the paragraph about me left of those, across
    the part's width; the thought line is drawn over them. The space around it is measured
    from the face's canvas (whatever the model does inside it, it can't draw past that) */
@@ -1614,6 +1834,32 @@ body {
   display: flex;
   align-items: center;
   gap: var(--head-gap);
+}
+
+/* Narrow: the words, then the face, centred, then the thoughts under it, set left, the
+   head's gap in from the face's left edge (where the thought line comes down) */
+:root.narrow .head {
+  display: grid;
+  grid-template-areas: 'words' 'face' 'thoughts';
+}
+
+:root.narrow .about-column {
+  grid-area: words;
+  max-width: none;
+  margin-right: 0;
+  padding-block: 0;
+}
+
+:root.narrow #face {
+  grid-area: face;
+  justify-self: center;
+}
+
+:root.narrow .thoughts {
+  grid-area: thoughts;
+  justify-self: start;
+  justify-items: start;
+  margin-left: calc((100% - var(--face-size)) / 2 + var(--head-gap));
 }
 
 /* The thoughts' window, --shown lines tall (thoughts.ts): the thoughts are stacked in one
@@ -1700,7 +1946,8 @@ body {
   /* a hexagon about to vanish at the edge can reach a hair past the frame */
   overflow: visible;
   cursor: grab;
-  touch-action: none;
+  /* (on touch, a drag starting sideways moves it; one starting up or down scrolls the page) */
+  touch-action: pan-y;
   user-select: none;
 }
 
@@ -1827,6 +2074,17 @@ body {
   text-box: trim-end cap alphabetic;
   /* shown once fit-width has sized it, so it never flashes at the wrong size */
   visibility: hidden;
+}
+
+/* the name's width (fit-width.ts reads it, resolved to px: registered) */
+#name {
+  --fit-width: var(--name-width);
+}
+
+@property --fit-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
 
 /* registered so script reads them back resolved to px (thoughts.ts) */

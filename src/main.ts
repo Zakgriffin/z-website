@@ -14,11 +14,11 @@ import { chapterLabels } from './chapter-labels.ts'
 import { jobs, listJobs } from './experience.ts'
 import { drawText } from './text-draw.ts'
 import { drawBracketed } from './bracket-header.ts'
+import { navMenu } from './nav-menu.ts'
 import { contactForm, contactFormEndpoint, contactWays, listContactWays } from './contact.ts'
 import faceModel from './assets/face-clean.glb?url'
 
 const layout = {
-  nameWidthOfScreen: 0.4,
   face: { turns: 1, dragTurns: 0.5, maxSpeed: 0.1, slowdownTime: 400, fov: 30, bounds: false, forehead: 0.7 },
   thoughts: { every: 2500, shown: 5 },
   // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
@@ -70,7 +70,7 @@ const layout = {
 // the name is drawn in once it's been sized, then the tagline under it, letter by letter
 // (no outlines traced)
 const name = document.querySelector<HTMLElement>('#name')!
-fitWidth(name, layout.nameWidthOfScreen)
+fitWidth(name)
   .then(() => drawText(name, layout.textDraw))
   .then(() => drawText(document.querySelector<HTMLElement>('#tagline')!, { ...layout.textDraw, outlines: false }))
 dockName(
@@ -80,9 +80,15 @@ dockName(
 )
 drawCube(document.querySelector<SVGSVGElement>('#cube')!)
 drawGlaer(document.querySelector<HTMLElement>('.page-foot')!, layout.glaer)
-// nav items along the name's gradient, first to last (the chapter labels copy theirs)
+// nav items along the name's gradient, first to last (the chapter labels copy theirs), and
+// their place in the list (--item: their row in the narrow layout's menu)
 const navLinks = document.querySelectorAll<HTMLElement>('#top-nav a')
-navLinks.forEach((link, i) => link.style.setProperty('--along', `${i / (navLinks.length - 1)}`))
+document.querySelector<HTMLElement>('#top-nav')!.style.setProperty('--items', String(navLinks.length))
+navLinks.forEach((link, i) => {
+  link.style.setProperty('--along', `${i / (navLinks.length - 1)}`)
+  link.style.setProperty('--item', String(i))
+})
+navMenu(document.querySelector<HTMLElement>('#top-nav')!, document.querySelector<HTMLButtonElement>('#top-nav .nav-menu')!)
 // highlighted text in a paragraph, likewise: its highlights evenly along the gradient
 document.querySelectorAll('p').forEach((p) => {
   const highlights = p.querySelectorAll<HTMLElement>('.highlight')
@@ -112,12 +118,13 @@ const thoughts = thoughtLine(
   },
 )
 // The face spans from under the Me nav item's tick to the right margin (the head's right
-// edge, where the face sits): --face-size, measured whenever anything resizes.
+// edge, where the face sits): --face-measured, measured whenever anything resizes (CSS
+// sizes the face by it in the wide layout).
 {
   const me = document.querySelector<HTMLElement>('#top-nav a[href="#me"]')!
   const head = document.querySelector<HTMLElement>('.head')!
   const section = document.querySelector<HTMLElement>('#me')!
-  const size = () => section.style.setProperty('--face-size', `${head.getBoundingClientRect().right - tickX(me)}px`)
+  const size = () => section.style.setProperty('--face-measured', `${head.getBoundingClientRect().right - tickX(me)}px`)
   new ResizeObserver(size).observe(document.documentElement)
   document.fonts.ready.then(size)
 }

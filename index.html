@@ -22,6 +22,17 @@
         visibility: hidden;
       }
     </style>
+    <!-- The layout: portrait screens (phones) get the narrow one, everything stacked (class
+         "narrow" on the root; style.css). Here so it's set before anything is laid out, and
+         kept up as the screen turns. -->
+    <script>
+      {
+        const narrow = matchMedia('(orientation: portrait)')
+        const apply = () => document.documentElement.classList.toggle('narrow', narrow.matches)
+        apply()
+        narrow.addEventListener('change', apply)
+      }
+    </script>
   </head>
   <body>
     <nav id="top-nav">
@@ -31,6 +42,13 @@
         <a href="#work">Work</a>
         <a href="#contact">Contact</a>
       </div>
+      <!-- the narrow layout's menu button: its lines become the rules between the items
+           (nav-menu.ts, style.css) -->
+      <button type="button" class="nav-menu" aria-label="Menu">
+        <span style="--rule: 0"></span>
+        <span style="--rule: 1"></span>
+        <span style="--rule: 2"></span>
+      </button>
     </nav>
     <main id="page">
       <svg id="worms" aria-hidden="true"></svg>

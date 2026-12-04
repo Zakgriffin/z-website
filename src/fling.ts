@@ -50,6 +50,12 @@ export function dragToFling(el: Element, on: DragHandlers): { held: () => boolea
     removeEventListener('pointerup', release)
     removeEventListener('pointercancel', release)
     if (!recent) return
+    // (cancelled, the browser took the gesture over, to scroll the page: let go, no fling)
+    if (e.type === 'pointercancel') {
+      recent = undefined
+      on.release({ x: 0, y: 0 })
+      return
+    }
     const t = (e as PointerEvent).timeStamp
     const window = recent.filter((q) => t - q.t <= FLING_WINDOW)
     const first = window[0]
