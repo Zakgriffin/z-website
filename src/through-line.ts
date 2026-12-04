@@ -27,7 +27,9 @@
 // a short lag (--pulse-follow) so it slides along the jogs instead of jumping across them.
 // It fades out once the scroll ends and it has caught up.
 //
-// The line draws itself in as the page is scrolled: it's drawn as far as where it crosses
+// The line shows from the start as far as the first screen shows it (to the bottom of the
+// window with the page at its top), and draws itself in from there as the page is
+// scrolled: it's drawn as far as where it crosses
 // a height in the window (--reveal-at: 0 the top, 1 the bottom), easing after that point
 // (--reveal-follow) so it visibly draws rather than jumping, and never undraws. Other parts
 // of the track can wait for the drawn line to reach them (`whenDrawnTo`); the connector only
@@ -84,8 +86,13 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     }
     line.setAttribute('d', pathData(points))
     for (const path of pulse.querySelectorAll('path')) path.setAttribute('d', pathData(points))
-    if (wasWhole) {
-      reached = drawn = line.getTotalLength()
+    // drawn all the way, or at least as far as the first screen shows (down to the bottom
+    // of the window when the page is at its top), from the start
+    const firstScreen = lengthAtY(points, innerHeight - (origin.top + scrollY))
+    const least = wasWhole ? line.getTotalLength() : firstScreen
+    if (drawn < least) {
+      reached = Math.max(reached, least)
+      drawn = least
       line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
     }
     reveal()

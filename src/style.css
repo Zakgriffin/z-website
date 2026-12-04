@@ -16,8 +16,10 @@
      Roboto Mono (between matching its x-height, 1.06, and its width, 1.34) */
   --words-scale: 1.13;
   --tagline-size: calc(0.8 * var(--text-size));
-  /* how wide the name's letters are (fit-width.ts) */
-  --name-width: 40cqw;
+  /* how wide the name's letters are (its drawing's ink: glyph-text.ts) */
+  --name-width: 46cqw;
+  /* how wide the tagline under it wraps (a little narrower than the name) */
+  --tagline-width: 40cqw;
   --name-color-left: #ff0000;
   --name-color-right: #ff9900;
   --tracking: 0.1em;
@@ -185,6 +187,14 @@
   /* space between the hero's parts: name to tagline, tagline to cube. Measured from the
      letters themselves (baseline to the top of the capitals), not the text boxes */
   --hero-gap: 2cqw;
+  /* the tagline to the cube: a touch more, as the cube starts at a point (looks closer) */
+  --cube-gap: calc(1.25 * var(--hero-gap));
+  /* the name to the tagline, and between its paragraphs */
+  --tagline-gap: var(--hero-gap);
+  /* how far below the first screen's center the hero sits */
+  --hero-drop: 5svh;
+  /* how long the tagline's cursor takes to blink off and on, once it's typed */
+  --cursor-blink: 1s;
   --worm-color: #161616;
   --nav-height: 5cqw;
   /* how far the through-line runs on down the middle below the home screen before it
@@ -207,7 +217,11 @@
   --text-size: 4.5cqw;
   --nav-text-size: 4.5cqw;
   --nav-height: 16cqw;
-  --name-width: 86cqw;
+  --name-width: 76cqw;
+  --tagline-size: calc(0.95 * var(--text-size));
+  --tagline-width: 82cqw;
+  --cube-gap: calc(5 * var(--hero-gap));
+  --tagline-gap: calc(1.5 * var(--hero-gap));
   --pulse-length: 8cqw;
   --stem-height: 55cqw;
   --projects-space: 16cqw;
@@ -567,15 +581,81 @@ body {
   stroke-dashoffset: 0;
 }
 
-/* text drawing itself in holds its outlines' SVG, so it must be positioned: relative if
-   nothing else positions it (no specificity, so any position it has or takes wins) */
-:where(.text-drawing) {
+/* text drawing or typing itself in holds its outlines' SVG or cursor, so it must be
+   positioned: relative if nothing else positions it (no specificity, so any position it has or takes wins) */
+:where(.text-drawing, .typing) {
   position: relative;
+}
+
+/* the cursor leading text typing itself in (text-draw.ts): a bar the line's width, along
+   the name's gradient as it goes, red at the start to orange at the end */
+.type-cursor {
+  position: absolute;
+  width: var(--line-width);
+  pointer-events: none;
+  background: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--progress, 0) * 100%));
+}
+
+/* done: in the text after the last letter (as tall as the letters' line, from the bottom
+   of it), blinking; each time it blinks off it steps a tenth along the name's gradient,
+   back from orange to red and then on to orange again, over and over (twenty blinks a
+   round: each half's ten steps, taken as it goes off) */
+.type-cursor.resting {
+  position: static;
+  display: inline-block;
+  vertical-align: text-bottom;
+  animation:
+    cursor-blink var(--cursor-blink) step-end infinite,
+    cursor-colors calc(20 * var(--cursor-blink)) calc(var(--cursor-blink) / 2) infinite;
+}
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* (each half stepped: 1, 0.9 … 0.1, then 0, 0.1 … 0.9) */
+@keyframes cursor-colors {
+  0% {
+    --progress: 1;
+    animation-timing-function: steps(10, jump-end);
+  }
+  50% {
+    --progress: 0;
+    animation-timing-function: steps(10, jump-end);
+  }
+  100% {
+    --progress: 1;
+  }
+}
+
+/* the diamond pulsing out from the tagline's end (diamond-pulse.ts): over everything,
+   covering the page (sized to it by script; cut off at its edges), a flat fill (its color animated: diamond-pulse.ts) */
+.diamond-pulse {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.diamond-pulse path {
+  fill: currentColor;
+}
+
+/* (registered so it animates as a number) */
+@property --progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
 }
 
 /* text that draws itself in (text-draw.ts): hidden until its letters start drawing (its
    color, or the gradient of text painted with one) */
-.draw-in {
+.draw-in,
+.draw-in * {
   color: transparent !important;
   background: none !important;
 }
@@ -2042,14 +2122,17 @@ body {
   text-rendering: geometricPrecision;
 }
 
+/* centered on the first screen, then dropped a little below center (--hero-drop) */
 #hero {
+  position: relative;
+  top: var(--hero-drop);
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
 #cube {
-  margin-top: var(--hero-gap);
+  margin-top: var(--cube-gap);
   width: var(--cube-size);
   height: auto;
   overflow: visible;
@@ -2062,9 +2145,7 @@ body {
 }
 
 /* The dock: an empty marker for where the name docks in the nav (name-dock.ts reads it):
-   its font size is the docked size and its left padding where the docked letters start.
-   While out of its place the name is pinned to the window above the nav and moved and
-   scaled from its top-left corner; a placeholder holds its place. */
+   its font size is the docked size and its left padding where the docked letters start. */
 .name-dock {
   position: fixed;
   visibility: hidden;
@@ -2073,62 +2154,103 @@ body {
   padding-left: var(--page-margin);
 }
 
-.name-text.docking {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 2;
-  margin: 0 !important;
-  transform-origin: 0 0;
-}
-
-/* centered as a block; as wide as the name's letters (fit-width trims the name's box) */
+/* centered as a block; as wide as the name's letters */
 #intro {
   width: fit-content;
 }
 
-/* width 0 keeps the tagline from widening #intro; min-width then fills it, so the text
-   wraps at the name's edges */
+/* the tagline wraps at its own width (--tagline-width), starting at the name's left edge */
 #tagline {
-  width: 0;
-  min-width: 100%;
-  margin: var(--hero-gap) 0 0;
-  /* box runs from the top of the capitals to the last line's baseline, so gaps around it
-     are measured from the letters */
-  text-box: trim-both cap alphabetic;
+  width: var(--tagline-width);
+  margin: var(--tagline-gap) 0 0;
   font-family: var(--words-font), sans-serif;
   font-size: calc(var(--words-scale) * var(--tagline-size));
   letter-spacing: var(--tracking);
 }
 
-/* the name (and its copy docked in the nav) */
-.name-text {
-  font-family: var(--name-font), sans-serif;
-  letter-spacing: var(--tracking);
-  /* gradient runs exactly across the drawn letters: fit-width sets --ink-left/--ink-width */
+/* its paragraphs: each box runs from the top of the capitals to the last line's baseline,
+   so gaps around them are measured from the letters; spaced as the name is from them */
+#tagline p {
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+#tagline p + p {
+  margin-top: var(--tagline-gap);
+}
+
+/* the tagline's key words: each a stretch of the name's gradient (as far along it as the
+   nav items are: Home 0, Me 1/3, Work 2/3), across its own words. The first runs from
+   halfway between Home and Me to a little past Me, the second from Me to a little past
+   halfway to Work, the third (the next paragraph's) from there to a little past Work. */
+#tagline em {
+  --em-from: 1 / 6;
+  --em-to: 0.42;
+  font-style: normal;
   color: transparent;
-  background: linear-gradient(to right, var(--name-color-left), var(--name-color-right))
-    var(--ink-left) 0 / var(--ink-width) 100% no-repeat;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--em-from) * 100%)),
+    color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--em-to) * 100%))
+  );
   background-clip: text;
-  margin-block: 0;
-  font-weight: 400;
-  white-space: nowrap;
-  /* box ends at the baseline (no line spacing below). Only the bottom: the gradient is
-     clipped to the box, and the top trim would cut off letters taller than capitals */
-  text-box: trim-end cap alphabetic;
-  /* shown once fit-width has sized it, so it never flashes at the wrong size */
-  visibility: hidden;
 }
 
-/* the name's width (fit-width.ts reads it, resolved to px: registered) */
+#tagline p:first-child em:nth-of-type(2) {
+  --em-from: 1 / 3;
+  --em-to: 0.6;
+}
+
+#tagline p + p em {
+  --em-from: 1 / 2;
+  --em-to: 0.78;
+}
+
+/* The name: a drawing of its letters (glyph-text.ts), its box their ink edge to edge, in
+   the name's gradient. The element holds its place, --name-width wide and as tall as the
+   ink's proportions make it (--ink-ratio); the drawing inside is what docks in the nav
+   (name-dock.ts), keeping that width wherever it is. Its font and letter spacing are what
+   it's laid out in. */
 #name {
-  --fit-width: var(--name-width);
+  --glyph-from: var(--name-color-left);
+  --glyph-to: var(--name-color-right);
+  width: var(--name-width);
+  aspect-ratio: var(--ink-ratio);
+  margin-block: 0;
+  font-family: var(--name-font), sans-serif;
+  font-weight: 400;
+  letter-spacing: var(--tracking);
 }
 
-@property --fit-width {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+#name svg {
+  display: block;
+  width: var(--name-width);
+  height: auto;
+  overflow: visible;
+}
+
+/* out of its place (docking): pinned to the window above the nav, moved and scaled from its
+   top-left corner */
+#name svg.docking {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  transform-origin: 0 0;
+}
+
+/* Text drawn as its letters (glyph-text.ts): painted with a gradient from --glyph-from to
+   --glyph-to; nothing shows before it draws in. */
+.glyph-text stop:first-child {
+  stop-color: var(--glyph-from, currentColor);
+}
+
+.glyph-text stop:last-child {
+  stop-color: var(--glyph-to, currentColor);
+}
+
+.glyph-text.undrawn {
+  visibility: hidden;
 }
 
 /* registered so script reads them back resolved to px (thoughts.ts) */

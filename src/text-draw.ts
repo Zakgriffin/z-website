@@ -46,12 +46,19 @@ export interface DrawOptions {
   lines?: SVGSVGElement[] // line drawings (stroked, in currentColor) recolored along with the text
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
-type Font = { unitsPerEm: number; glyphs: Record<string, string[]> }
+export const SVG_NS = 'http://www.w3.org/2000/svg'
+// a font's outlines, and (for laying text out without the browser: glyph-text.ts) each
+// character's advance and the kerning between pairs (tools/build-glyphs.mjs)
+export type Font = {
+  unitsPerEm: number
+  glyphs: Record<string, string[]>
+  advances: Record<string, number>
+  kerning: Record<string, number>
+}
 const fonts: Record<string, Font> = glyphData.fonts
 
 // the outlines of the font a text is set in: the first family its font-family names
-function fontOf(style: CSSStyleDeclaration): Font {
+export function fontOf(style: CSSStyleDeclaration): Font {
   const family = style.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '')
   const font = fonts[family]
   if (!font) throw new Error(`text-draw: no outlines for "${family}" (add it to tools/build-glyphs.mjs)`)
@@ -74,28 +81,8 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   if (options.to) el.style.color = options.to
 
   // every non-space character in its own see-through span (spaces stay plain text)
-  const letters: { ch: string; span: HTMLSpanElement }[] = []
-  const textNodes: Text[] = []
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) textNodes.push(node as Text)
-  for (const node of textNodes) {
-    const pieces = document.createDocumentFragment()
-    for (const part of (node.textContent ?? '').split(/(\s+)/)) {
-      if (!part) continue
-      if (/^\s/.test(part)) {
-        pieces.append(part)
-        continue
-      }
-      for (const ch of part) {
-        const span = document.createElement('span')
-        span.textContent = ch
-        span.style.color = from
-        pieces.append(span)
-        letters.push({ ch, span })
-      }
-    }
-    node.replaceWith(pieces)
-  }
+  const letters = wrapLetters(el)
+  for (const { span } of letters) span.style.color = from
   // the letters are see-through themselves now; the element can have its color back
   el.classList.remove('draw-in')
 
@@ -103,60 +90,19 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   const font = fontOf(style)
   const scale = parseFloat(style.fontSize) / font.unitsPerEm
   const upper = style.textTransform === 'uppercase'
-  // Text painted with a gradient (background clipped to the letters, like the name) rather
-  // than a color: each letter gets its own slice of that gradient, lined up with the whole,
-  // and fades in by opacity; the outlines are stroked with the same gradient across the text.
-  const gradient = style.backgroundClip === 'text' ? style.backgroundImage : undefined
   const color = options.to ?? style.color
-  const ownBackground = el.style.background
-  const elBox = el.getBoundingClientRect()
-  const gradientX = parseFloat(style.backgroundPositionX) || 0
-  const gradientWidth = parseFloat(style.backgroundSize) || elBox.width
 
   const svg = document.createElementNS(SVG_NS, 'svg')
   svg.setAttribute('aria-hidden', 'true')
   svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none'
   // the outlines' SVG is laid over the element, so the element must be positioned; the
   // class makes it relative only if nothing else positions it (CSS), never overriding a
-  // position it has or takes while drawing (the name docking into the nav turns fixed)
+  // position it has
   el.classList.add('text-drawing')
   // first, not last: on the last line, an absolutely positioned child at its end stops
   // Chrome trimming that line (text-box: trim-end), so the text grew taller while drawing
   el.prepend(svg)
   const origin = svg.getBoundingClientRect()
-  let stroke = color
-  if (gradient) {
-    // the same gradient, in the svg's coordinates, from the stops of the element's own
-    const stops = gradient.match(/rgba?\([^)]*\)/g) ?? [color]
-    const id = `text-draw-${Math.random().toString(36).slice(2)}`
-    const defs = document.createElementNS(SVG_NS, 'defs')
-    const lg = document.createElementNS(SVG_NS, 'linearGradient')
-    lg.id = id
-    lg.setAttribute('gradientUnits', 'userSpaceOnUse')
-    const x1 = elBox.left - origin.left + gradientX
-    lg.setAttribute('x1', String(x1))
-    lg.setAttribute('x2', String(x1 + gradientWidth))
-    lg.setAttribute('y1', '0')
-    lg.setAttribute('y2', '0')
-    stops.forEach((c, i) => {
-      const stop = document.createElementNS(SVG_NS, 'stop')
-      stop.setAttribute('offset', String(stops.length > 1 ? i / (stops.length - 1) : 0))
-      stop.setAttribute('stop-color', c)
-      lg.append(stop)
-    })
-    defs.append(lg)
-    svg.append(defs)
-    stroke = `url(#${id})`
-    // the letters carry the gradient themselves while they draw
-    el.style.background = 'none'
-    letters.forEach(({ span }) => {
-      const offset = span.getBoundingClientRect().left - elBox.left
-      span.style.background = `${gradient} ${gradientX - offset}px 0 / ${gradientWidth}px 100% no-repeat`
-      span.style.backgroundClip = 'text'
-      span.style.opacity = '0'
-    })
-  }
-
   // Where the baseline sits below the top of a character's box (the same on every line, one
   // font size): a zero-size inline block sits on the baseline. Put after the last letter so
   // it can't move any of them.
@@ -185,12 +131,6 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       : farthest > 0
         ? (options.pace ?? ((d: number) => d))(Math.min(away[i], farthest) / farthest) * spread
         : 0
-  const timing = (delay: number, duration: number, easing: string): KeyframeAnimationOptions => ({
-    delay,
-    duration,
-    easing,
-    fill: 'forwards',
-  })
   const animations: Animation[] = []
   letters.forEach((letter, i) => {
     const box = boxes[i]
@@ -207,21 +147,14 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       const p = document.createElementNS(SVG_NS, 'path')
       p.setAttribute('d', d)
       p.setAttribute('fill', 'none')
-      p.setAttribute('stroke', stroke)
+      p.setAttribute('stroke', color)
       p.setAttribute('stroke-width', String(options.strokeWidth / scale))
       p.setAttribute('stroke-linejoin', 'round')
       group.append(p)
-      const length = p.getTotalLength()
-      p.style.strokeDasharray = `${length}`
-      p.style.strokeDashoffset = `${length}`
-      animations.push(
-        p.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], timing(start, options.trace, 'ease-in-out')),
-        p.animate([{ strokeOpacity: 1 }, { strokeOpacity: 0 }], timing(start + options.trace, options.fill, 'ease-out')),
-      )
+      animations.push(...traceOutline(p, p.getTotalLength(), start, options))
     }
     // the real letter fades in as its outline fades out
-    const appear = gradient ? [{ opacity: 0 }, { opacity: 1 }] : [{ color: from }, { color }]
-    animations.push(letter.span.animate(appear, timing(start + options.trace, options.fill, 'ease-out')))
+    animations.push(letter.span.animate([{ color: from }, { color }], timing(start + options.trace, options.fill, 'ease-out')))
   })
 
   // The line drawings: each of their strokes copied in the color and traced over them, then
@@ -239,12 +172,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       shape.after(copy)
       traces.push(copy)
       const length = shape.getTotalLength() * (getComputedStyle(shape).vectorEffect === 'non-scaling-stroke' ? onScreen : 1)
-      copy.style.strokeDasharray = `${length}`
-      copy.style.strokeDashoffset = `${length}`
-      animations.push(
-        copy.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], timing(start, options.trace, 'ease-in-out')),
-        copy.animate([{ strokeOpacity: 1 }, { strokeOpacity: 0 }], timing(start + options.trace, options.fill, 'ease-out')),
-      )
+      animations.push(...traceOutline(copy, length, start, options))
     }
     animations.push(art.animate([{ color: getComputedStyle(art).color }, { color }], timing(start + options.trace, options.fill, 'ease-out')))
   })
@@ -259,11 +187,175 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   for (const a of animations) a.cancel()
   for (const t of traces) t.remove()
   // unwrap: each span back to plain text, joined up with its neighbours
-  for (const { span } of letters) span.replaceWith(span.textContent ?? '')
-  el.normalize()
-  el.style.background = ownBackground
+  unwrapLetters(el, letters)
   svg.remove()
   el.classList.remove('text-drawing')
+}
+
+// Every non-space character of `el`'s text in its own span (spaces stay plain text), in
+// order, wherever it sits (in the element itself or a part of it, e.g. an <em>).
+function wrapLetters(el: HTMLElement): { ch: string; span: HTMLSpanElement }[] {
+  const letters: { ch: string; span: HTMLSpanElement }[] = []
+  const textNodes: Text[] = []
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) textNodes.push(node as Text)
+  for (const node of textNodes) {
+    const pieces = document.createDocumentFragment()
+    for (const part of (node.textContent ?? '').split(/(\s+)/)) {
+      if (!part) continue
+      if (/^\s/.test(part)) {
+        pieces.append(part)
+        continue
+      }
+      for (const ch of part) {
+        const span = document.createElement('span')
+        span.textContent = ch
+        pieces.append(span)
+        letters.push({ ch, span })
+      }
+    }
+    node.replaceWith(pieces)
+  }
+  return letters
+}
+
+// Each span back to plain text, joined up with its neighbours.
+function unwrapLetters(el: HTMLElement, letters: { span: HTMLSpanElement }[]): void {
+  for (const { span } of letters) span.replaceWith(span.textContent ?? '')
+  el.normalize()
+}
+
+// Text that types itself in: its characters appear one at a time, at once each (no fade),
+// evenly over `total` ms, pausing `pause` ms more between its paragraphs (its child
+// elements, if it has several) and `beforeLast` ms more before its last character, each in
+// its own paint, whatever it is: the text's color, or a part of it painted with a gradient
+// clipped to its letters (background-clip: text). Some browsers clip a gradient to hidden
+// letters too, so while it types each such letter carries its own slice of its part's
+// gradient instead (lined up with the whole, the part's lines end to end, as CSS lays an
+// inline's background), and a hidden letter has nothing to show. A cursor leads it, a bar as tall as the letters'
+// line just after the last one shown (class "type-cursor", CSS: --progress, 0 to 1, how far
+// through it is). It resolves as its last letter shows, with that letter, left in a span of
+// its own (`last`), and where it sits (its middle, on the baseline, in the window); nothing
+// for reduced motion or no letters. Once
+// done the cursor stays, in the text itself just after the last letter (class
+// "resting": CSS blinks it), so it keeps its place however the text reflows. Like drawText, an element with the class
+// "draw-in" shows nothing until it starts; viewers who ask for reduced motion just get the
+// text.
+export async function typeText(
+  el: HTMLElement,
+  { total, pause = 0, beforeLast = 0 }: { total: number; pause?: number; beforeLast?: number },
+): Promise<{ x: number; y: number; last: HTMLSpanElement } | undefined> {
+  await document.fonts.ready
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.classList.remove('draw-in')
+    return
+  }
+  const letters = wrapLetters(el)
+  for (const { span } of letters) span.style.visibility = 'hidden'
+  el.classList.remove('draw-in')
+  // the gradient-painted parts' gradients, onto their letters
+  const painted = new Set<HTMLElement>()
+  for (const { span } of letters) {
+    const part = span.parentElement!
+    const style = getComputedStyle(part)
+    // (some browsers only report it prefixed)
+    const clip = style.backgroundClip === 'text' || style.getPropertyValue('-webkit-background-clip') === 'text'
+    if (part === el || !clip) continue
+    const pieces = Array.from(part.getClientRects())
+    const box = span.getBoundingClientRect()
+    let offset = 0
+    for (const r of pieces) {
+      if (box.top < r.bottom && box.bottom > r.top) {
+        offset += box.left - r.left
+        break
+      }
+      offset += r.width
+    }
+    const length = pieces.reduce((sum, r) => sum + r.width, 0)
+    span.style.background = `${style.backgroundImage} ${-offset}px 0 / ${length}px 100% no-repeat`
+    span.style.backgroundClip = 'text'
+    span.style.setProperty('-webkit-background-clip', 'text')
+    painted.add(part)
+  }
+  for (const part of painted) part.style.background = 'none'
+  // the cursor, in the element (positioned while typing: CSS), at the left of the first
+  // letter or the right of the last one shown
+  el.classList.add('typing')
+  const cursor = document.createElement('span')
+  cursor.className = 'type-cursor'
+  cursor.setAttribute('aria-hidden', 'true')
+  el.append(cursor)
+  const place = (shown: number) => {
+    if (!letters.length) return
+    const origin = el.getBoundingClientRect()
+    const box = letters[Math.max(0, shown - 1)].span.getBoundingClientRect()
+    cursor.style.left = `${(shown ? box.right : box.left) - origin.left}px`
+    cursor.style.top = `${box.top - origin.top}px`
+    // (in em, so it keeps the letters' height resting in the text, whatever their size)
+    cursor.style.height = `${box.height / parseFloat(getComputedStyle(letters[0].span).fontSize)}em`
+    cursor.style.setProperty('--progress', String(shown / letters.length))
+  }
+  place(0)
+  const step = total / Math.max(1, letters.length)
+  // when each letter shows: its turn, plus a pause for each paragraph before its own (and
+  // the last one's own wait)
+  const paragraphs = Array.from(el.children)
+  const at = letters.map(({ span }, i) => {
+    const before = paragraphs.findIndex((p) => p.contains(span))
+    return i * step + Math.max(0, before) * pause + (i === letters.length - 1 ? beforeLast : 0)
+  })
+  await new Promise<void>((done) => {
+    const began = performance.now()
+    let shown = 0
+    const frame = (now: number) => {
+      const before = shown
+      for (; shown < letters.length && at[shown] <= now - began; shown++) letters[shown].span.style.visibility = ''
+      if (shown !== before) place(shown)
+      if (shown < letters.length) requestAnimationFrame(frame)
+      else done()
+    }
+    requestAnimationFrame(frame)
+  })
+  el.classList.remove('typing')
+  for (const part of painted) part.style.background = ''
+  if (!letters.length) {
+    cursor.remove()
+    return
+  }
+  // the last letter's place: its middle, on the baseline (where a zero-size inline block
+  // after it sits)
+  const last = letters[letters.length - 1].span
+  const box = last.getBoundingClientRect()
+  const marker = document.createElement('span')
+  marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
+  last.after(marker)
+  const end = { x: box.left + box.width / 2, y: marker.getBoundingClientRect().bottom, last }
+  marker.remove()
+  last.after(cursor)
+  cursor.style.left = cursor.style.top = ''
+  cursor.classList.add('resting')
+  unwrapLetters(el, letters.slice(0, -1))
+  return end
+}
+
+// An animation's timing: starting after `delay`, holding its end state once done.
+export const timing = (delay: number, duration: number, easing: string): KeyframeAnimationOptions => ({
+  delay,
+  duration,
+  easing,
+  fill: 'forwards',
+})
+
+// An outline tracing itself in from `start` (over `trace` ms), then fading out (over `fill`
+// ms) as what it outlines comes in under it: hidden until then by its dash (one dash as long
+// as the outline, `length`, pushed out of sight).
+export function traceOutline(path: SVGElement, length: number, start: number, options: DrawOptions): Animation[] {
+  path.style.strokeDasharray = `${length}`
+  path.style.strokeDashoffset = `${length}`
+  return [
+    path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], timing(start, options.trace, 'ease-in-out')),
+    path.animate([{ strokeOpacity: 1 }, { strokeOpacity: 0 }], timing(start + options.trace, options.fill, 'ease-out')),
+  ]
 }
 
 // Hovering `target` draws `color` in over `text`, and any line drawings with it (a recolor,

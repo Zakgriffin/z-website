@@ -5,7 +5,10 @@
 //
 // Each glyph is its closed contours as SVG path data, in font units with y pointing down
 // (as SVG's does), the origin on the baseline at the glyph's left edge; the page scales it
-// by font size / unitsPerEm.
+// by font size / unitsPerEm. With them, for laying text out without the browser (the name,
+// glyph-text.ts): each character's advance (how far the next one starts along), and the
+// font's kerning between pairs of them (only the pairs it changes; keyed by the two
+// characters), in the same units.
 import { readFileSync, writeFileSync } from 'node:fs'
 import opentype from 'opentype.js'
 
@@ -41,12 +44,31 @@ function outlines(font) {
   return glyphs
 }
 
+function advances(font) {
+  const out = {}
+  for (const ch of chars) {
+    const glyph = font.charToGlyph(ch)
+    if (glyph && glyph.index !== 0) out[ch] = glyph.advanceWidth
+  }
+  return out
+}
+
+function kerning(font) {
+  const out = {}
+  for (const a of chars)
+    for (const b of chars) {
+      const k = font.getKerningValue(font.charToGlyph(a), font.charToGlyph(b))
+      if (k) out[a + b] = k
+    }
+  return out
+}
+
 const fonts = {}
 for (const file of fontFiles) {
   const buf = readFileSync(new URL(`./fonts/${file}`, import.meta.url))
   const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
   const family = font.names.fontFamily.en
-  fonts[family] = { unitsPerEm: font.unitsPerEm, glyphs: outlines(font) }
+  fonts[family] = { unitsPerEm: font.unitsPerEm, glyphs: outlines(font), advances: advances(font), kerning: kerning(font) }
   console.log(`${family}: ${Object.keys(fonts[family].glyphs).length} glyphs`)
 }
 

@@ -1,5 +1,5 @@
 import './style.css'
-import { fitWidth } from './fit-width.ts'
+import { glyphText, drawGlyphs } from './glyph-text.ts'
 import { drawCube } from './cube.ts'
 import { throughLine, tickX } from './through-line.ts'
 import { drawHoneycomb } from './honeycomb.ts'
@@ -12,7 +12,8 @@ import { dockName } from './name-dock.ts'
 import { thoughtLine } from './thoughts.ts'
 import { chapterLabels } from './chapter-labels.ts'
 import { jobs, listJobs } from './experience.ts'
-import { drawText } from './text-draw.ts'
+import { typeText } from './text-draw.ts'
+import { diamondPulse } from './diamond-pulse.ts'
 import { drawBracketed } from './bracket-header.ts'
 import { navMenu } from './nav-menu.ts'
 import { contactForm, contactFormEndpoint, contactWays, listContactWays } from './contact.ts'
@@ -29,6 +30,17 @@ const layout = {
   thoughts: { every: 2500, shown: 5 },
   // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
   textDraw: { total: 2000, trace: 700, fill: 300, strokeWidth: 1 },
+  // ms the tagline takes to type in, a character at a time (and pauses between its
+  // paragraphs, and before its closing period), and how long after the name starts drawing in it starts (before the name's done: the name takes textDraw.total)
+  taglineType: { total: 2800, pause: 400, beforeLast: 500 },
+  taglineStart: 1600,
+  // the diamond pulsing out from the tagline's last character: ms to fill the window, how
+  // opaque it starts, how far along the name's gradient its color goes, and how much its
+  // opacity varies pixel to pixel (in 255ths: dither, so it fades smoothly)
+  taglinePulse: { time: 2600, opacity: 0.12, along: 0.5, dither: 3 },
+  // and a second, tight round the period, over the same time (they end together): how far it
+  // reaches (in the tagline's em)
+  taglinePulseTight: { opacity: 0.3, along: 0.5, dither: 3, reach: 2.5 },
   // ms a bracketed header's brackets take to slide apart before its word draws in
   bracketSlide: 500,
   // how many times faster the parts' bracketed headers draw in than other text (their
@@ -73,14 +85,52 @@ const layout = {
   },
 }
 
-// the name is drawn in once it's been sized, then the tagline under it, letter by letter
-// (no outlines traced)
-const name = document.querySelector<HTMLElement>('#name')!
-fitWidth(name)
-  .then(() => drawText(name, layout.textDraw))
-  .then(() => drawText(document.querySelector<HTMLElement>('#tagline')!, { ...layout.textDraw, outlines: false }))
+// Show the page (index.html hides it while "loading") once the font is in and everything
+// is built and laid out (all of this module runs first): two frames, so the first layout
+// has happened and settled.
+const shown = document.fonts.ready.then(
+  () =>
+    new Promise<void>((resolve) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          document.documentElement.classList.remove('loading')
+          resolve()
+        }),
+      ),
+    ),
+)
+
+// The name, a drawing of its letters (always: it's that one drawing that docks in the
+// nav). It draws in once the page shows, and the tagline under it types in, a character at
+// a time, starting as the name finishes. As its last character comes in, a diamond pulses
+// out from it over the whole window, and a small one round it.
+const nameEl = document.querySelector<HTMLElement>('#name')!
+const name = glyphText(nameEl)
+shown
+  .then(() => {
+    drawGlyphs(name, layout.textDraw)
+    return new Promise((later) => setTimeout(later, layout.taglineStart))
+  })
+  .then(() => typeText(document.querySelector<HTMLElement>('#tagline')!, layout.taglineType))
+  .then((end) => {
+    if (!end) return
+    diamondPulse(end, layout.taglinePulse)
+    // and a tight one, as far as a few of the tagline's letters
+    const { reach, ...tight } = layout.taglinePulseTight
+    const em = parseFloat(getComputedStyle(document.querySelector('#tagline')!).fontSize)
+    diamondPulse(end, { ...tight, time: layout.taglinePulse.time, reach: reach * em })
+    // the period itself going the length of the name's gradient while they do, red to
+    // orange, then back to its own color
+    const style = getComputedStyle(end.last)
+    const [red, orange] = ['--name-color-left', '--name-color-right'].map((n) => style.getPropertyValue(n).trim())
+    end.last.animate([{ color: red }, { color: orange, offset: 0.6 }, { color: style.color }], {
+      duration: layout.taglinePulse.time,
+    })
+  })
 dockName(
-  document.querySelector<HTMLElement>('#name')!,
+  nameEl,
+  name.svg,
+  name.emWidth,
   document.querySelector<HTMLElement>('.name-dock')!,
   document.querySelector<HTMLElement>('#top-nav')!,
 )
@@ -209,11 +259,6 @@ track.whenDrawnTo(lineEnd, () => lineEnd.classList.add('drawn'))
 worms(document.querySelector<SVGSVGElement>('#worms')!, layout.worms)
 
 
-// Show the page (index.html hides it while "loading") once the font is in and everything
-// above is built and laid out: two frames, so the first layout has happened and settled.
-document.fonts.ready.then(() =>
-  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('loading'))),
-)
 
 // DEBUG (temporary): Ctrl+Shift+D toggles faint fills on the sections and parts, and
 // outlines round the head's parts (CSS, .debug); off at first
