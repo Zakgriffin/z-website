@@ -188,7 +188,8 @@
   /* how far the through-line runs on down the middle below the home screen before it
      turns left at the first chapter */
   --center-run: 20cqw;
-  /* the narrow layout's menu (#top-nav): how long it takes to open or close */
+  /* the narrow layout's menu (#top-nav): how long each of its two steps takes, opening or
+     closing (its lines moving down, then stretching left; back, the other way round) */
   --menu-time: 300ms;
 }
 
@@ -301,8 +302,9 @@ body {
    (three lines), its right edge on the page margin. Opened (nav-menu.ts), the items show in
    a column in the right half of the window, a nav's height each, right-aligned on the
    margin, Home in the nav's own row; the button's lines move down and stretch left to the
-   window's middle, as the rules between them. The column's background opens down with
-   them. (--item, each item's row, and --items, how many: main.ts) */
+   window's middle, as the rules between them: first down, then left (closing, back in,
+   then up). The column's background opens down as they move down, and the items fade in
+   as they stretch. (--item, each item's row, and --items, how many: main.ts) */
 .nav-menu {
   all: unset;
   display: none;
@@ -332,13 +334,13 @@ body {
     visibility 0s var(--menu-time);
 }
 
-/* (they fade in once the rules are on their way) */
+/* (opening, they fade in once the rules are down, as they stretch) */
 :root.narrow #top-nav.open a {
   visibility: visible;
   opacity: 1;
   transition:
     color var(--line-glide),
-    opacity var(--menu-time) calc(var(--menu-time) / 2),
+    opacity var(--menu-time) var(--menu-time),
     visibility 0s;
 }
 
@@ -351,11 +353,13 @@ body {
   height: calc((var(--items) - 1) * var(--nav-height));
   background: var(--page-bg);
   clip-path: inset(0 0 100% 0);
-  transition: clip-path var(--menu-time) var(--stem-rise-easing);
+  /* (closing, it closes up as the rules go back up, once they're back in) */
+  transition: clip-path var(--menu-time) var(--stem-rise-easing) var(--menu-time);
 }
 
 :root.narrow #top-nav.open::after {
   clip-path: inset(0);
+  transition: clip-path var(--menu-time) var(--stem-rise-easing);
 }
 
 :root.narrow .nav-menu {
@@ -369,25 +373,29 @@ body {
   cursor: pointer;
 }
 
-/* its lines: closed, a third of the button apart, the middle one across its middle */
+/* its lines: closed, evenly down the button, the first along its top edge and the last
+   along its bottom, so the three make a square. Closing, they come back in, then up. */
 .nav-menu span {
   position: absolute;
   right: 0;
-  top: calc(50% + (var(--rule) - 1) * var(--menu-size) / 3);
+  top: calc(var(--line-width) / 2 + var(--rule) * (var(--menu-size) - var(--line-width)) / 2);
   width: 100%;
   height: var(--line-width);
   translate: 0 -50%;
   background: var(--line-color);
   transition:
-    top var(--menu-time) var(--stem-rise-easing),
+    top var(--menu-time) var(--stem-rise-easing) var(--menu-time),
     width var(--menu-time) var(--stem-rise-easing);
 }
 
 /* opened: each on the edge between the item above it and the next, from the window's
-   middle to the margin */
+   middle to the margin; down first, then stretching left */
 :root.narrow #top-nav.open .nav-menu span {
   top: calc((var(--rule) + 1) * var(--nav-height) - (var(--nav-height) - var(--menu-size)) / 2);
   width: calc(50cqw - var(--page-margin));
+  transition:
+    top var(--menu-time) var(--stem-rise-easing),
+    width var(--menu-time) var(--stem-rise-easing) var(--menu-time);
 }
 
 /* (the connector's tick, under the button, gives way to the open menu) */
