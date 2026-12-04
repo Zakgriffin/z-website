@@ -18,6 +18,12 @@ import { navMenu } from './nav-menu.ts'
 import { contactForm, contactFormEndpoint, contactWays, listContactWays } from './contact.ts'
 import faceModel from './assets/face-clean.glb?url'
 
+// The face's model and three.js (which draws it) are the page's biggest downloads, and the
+// face is a screen or so down: both start downloading now, alongside the rest of the page,
+// rather than when the face comes near.
+const faceBytes = fetch(faceModel).then((r) => r.arrayBuffer())
+const faceCode = import('./face.ts')
+
 const layout = {
   face: { turns: 1, dragTurns: 0.5, maxSpeed: 0.1, slowdownTime: 400, fov: 30, bounds: false, forehead: 0.7 },
   thoughts: { every: 2500, shown: 5 },
@@ -136,14 +142,15 @@ const thoughts = thoughtLine(
     section.style.setProperty('--about-measured', `${about.getBoundingClientRect().width}px`)
   }).observe(about)
 }
-// The face (and three.js, which draws it) loads only once the Me section is nearly in view.
+// The face is set up (its WebGL canvas, the model built) once the Me section is nearly in
+// view (its downloads started at the top).
 const me = document.querySelector<HTMLElement>('#me')!
 const meNear = new IntersectionObserver(
   async ([entry]) => {
     if (!entry.isIntersecting) return
     meNear.disconnect()
-    const { showFace } = await import('./face.ts')
-    showFace(document.querySelector<HTMLCanvasElement>('#face')!, faceModel, layout.face, thoughts.pointAt)
+    const { showFace } = await faceCode
+    showFace(document.querySelector<HTMLCanvasElement>('#face')!, faceBytes, layout.face, thoughts.pointAt)
   },
   { rootMargin: '100% 0px' },
 )

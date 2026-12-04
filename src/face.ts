@@ -48,10 +48,11 @@ export interface FaceOptions {
 // top-left corner.
 export type CanvasPoint = { x: number; y: number }
 
+// `file` is the model's .glb file's bytes (fetched by the caller, so it can start early).
 // `onForehead` is told where the forehead point is each time the face is drawn.
 export function showFace(
   canvas: HTMLCanvasElement,
-  url: string,
+  file: Promise<ArrayBuffer>,
   options: FaceOptions,
   onForehead: (point: CanvasPoint) => void,
 ): void {
@@ -102,7 +103,7 @@ export function showFace(
   }
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  loader.load(url, (gltf) => {
+  file.then((bytes) => loader.parseAsync(bytes, '')).then((gltf) => {
     model = gltf.scene
     model.traverse((child) => {
       if (child instanceof Mesh) child.material = material
