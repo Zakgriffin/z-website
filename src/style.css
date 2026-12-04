@@ -230,8 +230,10 @@
   --cube-size: 30cqw;
   --hero-gap: 5cqw;
   --center-run: 25cqw;
-  /* the menu button: its width (square) */
+  /* the menu button: its width (square); and opened, how far its rules reach left past the
+     widest item */
   --menu-size: 7cqw;
+  --menu-reach: 5cqw;
 }
 
 /* The page background (--page-bg) is set on the root in index.html, so it shows from the
@@ -303,9 +305,9 @@ body {
 
 /* The narrow layout's nav: the docked name on the left, and on the right a menu button
    (three lines), its right edge on the page margin. Opened (nav-menu.ts), the items show in
-   a column in the right half of the window, a nav's height each, right-aligned on the
-   margin, Home in the nav's own row; the button's lines move down and stretch left to the
-   window's middle, as the rules between them: first down, then left (closing, back in,
+   a column on the right, a nav's height each, right-aligned on the margin, Home in the
+   nav's own row; the button's lines move down and stretch left, --menu-reach past the
+   widest item (--menu-items-width, measured: nav-menu.ts), as the rules between them: first down, then left (closing, back in,
    then up). The column's background opens down as they move down, and the items fade in
    as they stretch. (--item, each item's row, and --items, how many: main.ts) */
 .nav-menu {
@@ -315,6 +317,8 @@ body {
 
 :root.narrow #top-nav {
   display: block;
+  /* how long the rules are opened */
+  --menu-width: calc(var(--menu-items-width, 0px) + var(--menu-reach));
 }
 
 :root.narrow .nav-rest {
@@ -350,8 +354,9 @@ body {
 :root.narrow #top-nav::after {
   content: '';
   position: absolute;
-  left: 50cqw;
+  /* (from the rules' left ends, and as far again past them, to the window's edge) */
   right: 0;
+  width: calc(var(--page-margin) + var(--menu-width) + var(--menu-reach));
   top: var(--nav-height);
   height: calc((var(--items) - 1) * var(--nav-height));
   background: var(--page-bg);
@@ -391,11 +396,11 @@ body {
     width var(--menu-time) var(--stem-rise-easing);
 }
 
-/* opened: each on the edge between the item above it and the next, from the window's
-   middle to the margin; down first, then stretching left */
+/* opened: each on the edge between the item above it and the next, --menu-width long to
+   the margin; down first, then stretching left */
 :root.narrow #top-nav.open .nav-menu span {
   top: calc((var(--rule) + 1) * var(--nav-height) - (var(--nav-height) - var(--menu-size)) / 2);
-  width: calc(50cqw - var(--page-margin));
+  width: var(--menu-width);
   transition:
     top var(--menu-time) var(--stem-rise-easing),
     width var(--menu-time) var(--stem-rise-easing) var(--menu-time);

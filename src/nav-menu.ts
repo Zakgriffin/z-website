@@ -8,8 +8,15 @@ export function navMenu(nav: HTMLElement, button: HTMLButtonElement): void {
     button.setAttribute('aria-expanded', String(open))
   }
   set(false)
+  // the widest item's width (--menu-items-width, on the nav): the rules reach past it (CSS);
+  // measured whenever an item's size changes (fonts loading, the page resizing)
+  const links = Array.from(nav.querySelectorAll('a'))
+  const measure = () =>
+    nav.style.setProperty('--menu-items-width', `${Math.max(...links.map((l) => l.getBoundingClientRect().width))}px`)
+  const resized = new ResizeObserver(measure)
+  for (const link of links) resized.observe(link)
   button.addEventListener('click', () => set(!nav.classList.contains('open')))
-  for (const link of nav.querySelectorAll('a')) link.addEventListener('click', () => set(false))
+  for (const link of links) link.addEventListener('click', () => set(false))
   // (pressing an item closes it once it's clicked, above, so it still gets the click)
   addEventListener('pointerdown', (e) => {
     const target = e.target as Element
