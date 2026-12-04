@@ -5,7 +5,10 @@
 //
 // The nav bar covers the line as it scrolls up. Where the line meets the nav's bottom
 // edge, the connector turns along that edge to the active nav item and rises to just
-// under its text (or, folded into its menu button, narrow layout, to under the button).
+// under its text. Folded into its menu button (narrow layout), it turns to the button in
+// a chapter, and on the first screen to nothing: where the line runs on that screen,
+// straight up under the nav, as it runs into the Home item (straight above it) where the
+// items show.
 // As that menu opens (`menuOpened`), its rules moving down and then stretching left (CSS),
 // the connector follows in two steps of the same times and curve: it draws back along
 // itself as one line, its tick sinking back to the edge and then its run along the edge
@@ -15,7 +18,8 @@
 // the same backward. The active item is the current chapter's (`current`: the one whose
 // name in the gutter has stuck, chapter-labels.ts), or, in none, the first screen's (the
 // first item); it gets the class "active".
-// When the active item changes, the turn glides to the new one over --line-glide.
+// When what it turns to changes, the turn glides there over --line-glide, the tick rising or
+// sinking to its new height on the way (from nothing, out of the line's own corner).
 //
 // Clicking a nav item sends a pulse (a short red stretch of the line) down the line while
 // the page scrolls there. It rides where the line crosses a height in the view below the
@@ -53,9 +57,11 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
   const menu = nav.querySelector<HTMLElement>('.nav-menu')
   let points: Point[] = []
-  // what the connector last drew, and the glide under way from an earlier item, if any
-  let shown: { link: HTMLAnchorElement; x: number } | undefined
-  let glide: { fromX: number; start: number; duration: number } | undefined
+  // what the connector last turned to (and where its tick's top was), and the glide under
+  // way from an earlier one, if any
+  type Aim = { x: number; top: number }
+  let shown: { marker: HTMLElement | undefined; at: Aim } | undefined
+  let glide: { from: Aim; start: number; duration: number } | undefined
   let frameQueued = false
 
   // Page coordinates: relative to `page`, so they hold while scrolling.
@@ -134,31 +140,51 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   const connect = () => {
     const origin = page.getBoundingClientRect()
     const navBottom = nav.getBoundingClientRect().bottom
-    const crossX = xAt(points, navBottom - origin.top)
+    // The line meets the nav where its stroke's top touches the nav's bottom edge: half its
+    // width below it. From there up the connector draws it (the run along the edge there),
+    // so the nav never covers part of the line's width, and the run takes over exactly
+    // where the line lies.
+    const lineWidth = parseFloat(getComputedStyle(connector).strokeWidth)
+    const edge = navBottom + lineWidth / 2
+    const crossX = xAt(points, edge - origin.top)
     const chapter = current()
     const active = chapter ? links.find((l) => l.hash === `#${chapter.id}`) : links[0]
     for (const link of links) link.classList.toggle('active', link === active)
-    const drawnToNav = lengthAtY(points, navBottom - origin.top) <= drawn
+    const drawnToNav = lengthAtY(points, edge - origin.top) <= drawn
     if (crossX === undefined || !active || !drawnToNav) {
       connector.setAttribute('d', '')
       shown = glide = undefined
       return
     }
-    // (the nav folded into its menu button, narrow layout: the tick goes to the button)
-    const marker = menu?.checkVisibility() ? menu : active
-    const target = marker.getBoundingClientRect()
-    const linkX = tickX(marker)
+    const x = crossX + origin.left
+    // the tick rises this share of the way from the nav's bottom edge to the item's text
+    const tickReach = parseFloat(getComputedStyle(connector).getPropertyValue('--tick-reach'))
 
+    // What it turns to: what the nav shows for where the page is. The active item, where
+    // the nav shows its items; folded into its menu button (narrow layout), the button for a
+    // chapter, and nothing on the first screen: there it turns to where the line runs on
+    // that screen (its start, under the cube), straight up under the nav, as it runs into
+    // the Home item (straight above it) where the items show. So, as there, once the line's
+    // jog has passed under the nav, the run along the edge is the jog itself, until it
+    // glides on to a chapter's.
+    const folded = menu?.checkVisibility() ?? false
+    const marker = folded ? (chapter ? menu! : undefined) : active
+    const aim: Aim = marker
+      ? { x: tickX(marker), top: navBottom - (navBottom - marker.getBoundingClientRect().bottom) * tickReach }
+      : { x: points[0].x + origin.left, top: edge }
+
+    // a new one: the turn glides there from the last, its tick rising or sinking on the way
     const now = performance.now()
-    if (shown && shown.link !== active) {
-      glide = { fromX: shown.x, start: now, duration: cssTime(connector, '--line-glide') }
+    if (shown && shown.marker !== marker) {
+      glide = { from: shown.at, start: now, duration: cssTime(connector, '--line-glide') }
     }
-    let targetX = linkX
+    let at = aim
     if (glide) {
       const t = (now - glide.start) / glide.duration
       if (t >= 1) glide = undefined
       else {
-        targetX = glide.fromX + (linkX - glide.fromX) * easeInOut(t)
+        const k = easeInOut(t)
+        at = { x: glide.from.x + (aim.x - glide.from.x) * k, top: glide.from.top + (aim.top - glide.from.top) * k }
         if (!frameQueued) {
           frameQueued = true
           requestAnimationFrame(() => {
@@ -168,35 +194,32 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
         }
       }
     }
-    shown = { link: active, x: targetX }
+    shown = { marker, at }
+    const targetX = at.x
+    const tickTop = at.top
 
-    const x = crossX + origin.left
-    // starts a line-width below the edge so its corner joins the line it continues
-    const overlap = parseFloat(getComputedStyle(connector).strokeWidth)
-    // the tick rises this share of the way from the nav's bottom edge to the item's text
-    const tickReach = parseFloat(getComputedStyle(connector).getPropertyValue('--tick-reach'))
-    const tickTop = navBottom - (navBottom - target.bottom) * tickReach
     // where the run along the edge turns, and where the line from there ends: the tick, or,
     // the menu opening, the line drawn back along itself (the tick, then the run), then on
     // down beside it
     let turnX = targetX
     let endY = tickTop
-    if (marker === menu && menuAt > 0) {
+    if (marker && marker === menu && menuAt > 0) {
       const rulesLeft = menu.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).getPropertyValue('--menu-width'))
       // (the last rule is level with the last item's middle)
       const last = links[links.length - 1].getBoundingClientRect()
       const lastRule = last.top + last.height / 2
-      const tick = navBottom - tickTop
+      const tick = edge - tickTop
       const back = easeInOut(Math.min(1, menuAt)) * (tick + targetX - rulesLeft)
       turnX = targetX - Math.max(0, back - tick)
-      endY = menuAt < 1 ? tickTop + Math.min(tick, back) : navBottom + (lastRule - navBottom) * easeInOut(menuAt - 1)
+      endY = menuAt < 1 ? tickTop + Math.min(tick, back) : edge + (lastRule - edge) * easeInOut(menuAt - 1)
     }
     connector.setAttribute(
       'd',
       pathData([
-        { x, y: navBottom + overlap },
-        { x, y: navBottom },
-        { x: turnX, y: navBottom },
+        // (from a line width below, so its corner joins the line it continues)
+        { x, y: edge + lineWidth },
+        { x, y: edge },
+        { x: turnX, y: edge },
         { x: turnX, y: endY },
       ]),
     )
