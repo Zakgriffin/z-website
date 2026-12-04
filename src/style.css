@@ -215,14 +215,18 @@
   --stem-label-size: calc(0.75 * var(--text-size));
   --stem-pop: 2.5cqw;
   --honeycomb-height: 70cqw;
-  /* (short: as long as its dates) */
+  /* (every tick as long as its dates) */
   --tick-short: 0cqw;
-  --tick-long: 75cqw;
-  --tick-medium: 55cqw;
+  --tick-long: 0cqw;
+  --tick-medium: 0cqw;
   --job-gap: 3cqw;
   --job-spacing: 12cqw;
   --job-title-size: calc(1.1 * var(--text-size));
   --job-date-size: calc(0.7 * var(--text-size));
+  /* (a logo's height, against the dates' size: from the top of their capitals down to the
+     bottom of the tick's line, as tall as the tick: its gap and rise under the dates, and
+     the line) */
+  --job-logo-height: calc(1cap + var(--job-date-gap) + var(--job-date-rise) + var(--line-width));
   --contact-icon-size: 7cqw;
   --contact-icon-gap: 4cqw;
   --contact-spacing: 5cqw;
@@ -264,7 +268,7 @@ body {
 
 /* (the chapters' names in the gutter don't size it: they shrink to fit it) */
 :root.narrow body {
-  --page-margin: 7cqw;
+  --page-margin: 4.5cqw;
   --chapter-label-size: calc(0.45 * var(--page-margin));
 }
 
@@ -1097,15 +1101,16 @@ body {
   letter-spacing: var(--tracking);
 }
 
-/* Narrow, a job's tick runs out on a row of its own, the dates on it, and the job hangs
-   under it: its name (its logo on the right margin, level with it), the rest under that,
-   all a margin's worth in from the through-line, as the headers are */
+/* Narrow, a job's tick runs out on a row of its own, the dates on it, its logo on the
+   right margin, from the dates' top to the line's bottom; the job hangs under them: its name, role and
+   description, a margin's worth in from the through-line, as the headers are, to the
+   right margin */
 :root.narrow .job {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
 :root.narrow .job > * {
-  grid-column: 1;
+  grid-column: 1 / -1;
 }
 
 :root.narrow .job > :not(.job-tick, .job-logo) {
@@ -1113,20 +1118,22 @@ body {
 }
 
 :root.narrow .job-tick {
-  grid-column: 1 / -1;
+  grid-column: 1;
   justify-self: start;
   align-self: end;
   translate: none;
 }
 
-:root.narrow .job h4,
-:root.narrow .job-logo {
+:root.narrow .job h4 {
   margin-top: var(--job-gap);
 }
 
+/* (sized against the dates, in their font: as tall as the tick, --job-logo-height) */
 :root.narrow .job-logo {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 1;
+  align-self: end;
+  font-size: var(--job-date-size);
 }
 
 /* the tick's line, along its bottom edge; it grows out from the through-line */
