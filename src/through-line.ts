@@ -183,7 +183,9 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     let endY = tickTop
     if (marker === menu && menuAt > 0) {
       const rulesLeft = menu.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).getPropertyValue('--menu-width'))
-      const lastRule = links[links.length - 1].getBoundingClientRect().top
+      // (the last rule is level with the last item's middle)
+      const last = links[links.length - 1].getBoundingClientRect()
+      const lastRule = last.top + last.height / 2
       const tick = navBottom - tickTop
       const back = easeInOut(Math.min(1, menuAt)) * (tick + targetX - rulesLeft)
       turnX = targetX - Math.max(0, back - tick)

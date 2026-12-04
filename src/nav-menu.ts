@@ -13,8 +13,15 @@ export function navMenu(nav: HTMLElement, button: HTMLButtonElement, onToggle?: 
   // the widest item's width (--menu-items-width, on the nav): the rules reach past it (CSS);
   // measured whenever an item's size changes (fonts loading, the page resizing)
   const links = Array.from(nav.querySelectorAll('a'))
-  const measure = () =>
-    nav.style.setProperty('--menu-items-width', `${Math.max(...links.map((l) => l.getBoundingClientRect().width))}px`)
+  // and the rules pair with the last items (not Home), each told its item's width
+  // (--item-width) to sit beside it
+  const rules = Array.from(button.children) as HTMLElement[]
+  const beside = links.slice(-rules.length)
+  const measure = () => {
+    const widths = links.map((l) => l.getBoundingClientRect().width)
+    nav.style.setProperty('--menu-items-width', `${Math.max(...widths)}px`)
+    rules.forEach((rule, k) => rule.style.setProperty('--item-width', `${beside[k].getBoundingClientRect().width}px`))
+  }
   const resized = new ResizeObserver(measure)
   for (const link of links) resized.observe(link)
   button.addEventListener('click', () => set(!nav.classList.contains('open')))

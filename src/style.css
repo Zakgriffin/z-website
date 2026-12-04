@@ -235,8 +235,12 @@
   --center-run: 25cqw;
   /* the menu button: its width (square); and opened, how far its rules reach left past the
      widest item */
-  --menu-size: 7cqw;
-  --menu-reach: 5cqw;
+  --menu-size: 6cqw;
+  --menu-reach: 14cqw;
+  /* opened: the space between a rule's right end and its item's text, and how far the
+     background reaches past the rules' left ends and below the last one */
+  --menu-gap: 2.5cqw;
+  --menu-pad: 2.5cqw;
 }
 
 /* The page background (--page-bg) is set on the root in index.html, so it shows from the
@@ -309,10 +313,11 @@ body {
 /* The narrow layout's nav: the docked name on the left, and on the right a menu button
    (three lines), its right edge on the page margin. Opened (nav-menu.ts), the items show in
    a column on the right, a nav's height each, right-aligned on the margin, Home in the
-   nav's own row; the button's lines move down and stretch left, --menu-reach past the
-   widest item (--menu-items-width, measured: nav-menu.ts), as the rules between them: first down, then left (closing, back in,
-   then up). The column's background opens down as they move down, and the items fade in
-   as they stretch. (--item, each item's row, and --items, how many: main.ts) */
+   nav's own row; the button's lines become rules beside the other items, their left ends
+   in line, --menu-reach past the widest item (--menu-items-width, measured: nav-menu.ts):
+   first down, then left, drawing back from the margin as their items come in behind them
+   (closing, the other way round). The column's background opens down as they move down.
+   (--item, each item's row, and --items, how many: main.ts) */
 .nav-menu {
   all: unset;
   display: none;
@@ -338,9 +343,12 @@ body {
   align-items: center;
   visibility: hidden;
   opacity: 0;
+  /* (shown from the right as its rule draws back from it: below) */
+  clip-path: inset(0 0 0 100%);
   transition:
     color var(--line-glide),
     opacity var(--menu-time),
+    clip-path var(--menu-time) var(--stem-rise-easing),
     visibility 0s var(--menu-time);
 }
 
@@ -351,18 +359,21 @@ body {
   transition:
     color var(--line-glide),
     opacity var(--menu-time) calc(var(--menu-time) + var(--item) * var(--menu-stagger)),
+    clip-path var(--menu-time) var(--stem-rise-easing) calc(var(--menu-time) + var(--item) * var(--menu-stagger)),
     visibility 0s;
+  clip-path: inset(0);
 }
 
 :root.narrow #top-nav::after {
   content: '';
   position: absolute;
-  /* (from half as far again past the rules' left ends as they reach past the widest item,
-     to the window's edge) */
+  /* (from --menu-pad past the rules' left ends to the window's edge, and down to as far
+     below the last rule, the line down their left ends ending there) */
   right: 0;
-  width: calc(var(--page-margin) + var(--menu-width) + var(--menu-reach) / 2);
+  width: calc(var(--page-margin) + var(--menu-width) + var(--menu-pad));
   top: var(--nav-height);
-  height: calc((var(--items) - 1) * var(--nav-height));
+  /* (the last rule: the last item's middle, half a row up from the last row's bottom) */
+  height: calc((var(--items) - 1.5) * var(--nav-height) + var(--menu-pad));
   background: var(--page-bg);
   clip-path: inset(0 0 100% 0);
   /* (closing, it closes up as the rules go back up, once they're back in) */
@@ -397,17 +408,23 @@ body {
   background: var(--line-color);
   transition:
     top var(--menu-time) var(--stem-rise-easing) var(--menu-time),
-    width var(--menu-time) var(--stem-rise-easing);
+    width var(--menu-time) var(--stem-rise-easing),
+    right var(--menu-time) var(--stem-rise-easing);
 }
 
 /* opened: each on the edge between the item above it and the next, --menu-width long to
    the margin; down first, then stretching left, each in its turn */
 :root.narrow #top-nav.open .nav-menu span {
-  top: calc((var(--rule) + 1) * var(--nav-height) - (var(--nav-height) - var(--menu-size)) / 2);
-  width: var(--menu-width);
+  /* each level with the middle of the item it's beside (the items after Home, --item-width
+     each: nav-menu.ts), from the rules' left ends to --menu-gap short of its text;
+     stretching left, it draws back from the margin as its text comes in behind it */
+  top: calc((var(--rule) + 1.5) * var(--nav-height) - (var(--nav-height) - var(--menu-size)) / 2);
+  right: calc(var(--item-width, 0px) + var(--menu-gap));
+  width: calc(var(--menu-width) - var(--item-width, 0px) - var(--menu-gap));
   transition:
     top var(--menu-time) var(--stem-rise-easing),
-    width var(--menu-time) var(--stem-rise-easing) calc(var(--menu-time) + var(--rule) * var(--menu-stagger));
+    width var(--menu-time) var(--stem-rise-easing) calc(var(--menu-time) + (var(--rule) + 1) * var(--menu-stagger)),
+    right var(--menu-time) var(--stem-rise-easing) calc(var(--menu-time) + (var(--rule) + 1) * var(--menu-stagger));
 }
 
 /* (registered so script reads it back resolved to px: the connector folds down beside the
