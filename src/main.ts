@@ -9,6 +9,7 @@ import { projectStems } from './stems.ts'
 import { projects } from './projects.ts'
 import { worms } from './worms.ts'
 import { dockName } from './name-dock.ts'
+import { sloshOnTap } from './slosh.ts'
 import { thoughtLine } from './thoughts.ts'
 import { chapterLabels } from './chapter-labels.ts'
 import { jobs, listJobs } from './experience.ts'
@@ -30,6 +31,11 @@ const layout = {
   thoughts: { every: 2500, shown: 5 },
   // text that draws itself in: the whole text's time, each letter's trace and fill, outline px
   textDraw: { total: 2000, trace: 700, fill: 300, strokeWidth: 1 },
+  // the name as liquid on phones, once a tap turns on orientation (slosh.ts): how full, how
+  // its surface swings back to level (spring per s², damping per s), its ripples (height per
+  // rad/s of swing and at most, in the letters' height; length, the same; wavelengths per s;
+  // dying away per s), the flat phone's cutoff (share of gravity), the outline (px)
+  slosh: { fill: 0.5, stiffness: 60, damping: 4, wave: 0.06, waveMax: 0.1, waveLength: 0.9, waveSpeed: 1.2, waveDecay: 1.5, flat: 0.15 },
   // ms the tagline takes to type in, a character at a time (and pauses between its
   // paragraphs, and before its closing period), and how long after the name starts drawing in it starts (before the name's done: the name takes textDraw.total)
   taglineType: { total: 2800, pause: 400, beforeLast: 500 },
@@ -127,6 +133,7 @@ shown
       duration: layout.taglinePulse.time,
     })
   })
+sloshOnTap(nameEl, name, { ...layout.slosh, outline: layout.textDraw.strokeWidth })
 dockName(
   nameEl,
   name.svg,

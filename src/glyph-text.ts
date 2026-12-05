@@ -28,6 +28,10 @@ export interface GlyphText {
   // one per drawn character, in order: its place, its path, and its contours (for tracing)
   letters: { group: SVGGElement; path: SVGPathElement; contours: string[] }[]
   emWidth: number // how many em wide the ink is
+  ink: DOMRect // the letters' box, in font units (the viewBox)
+  shapes: SVGGElement // the letters, white (the mask)
+  paint: SVGRectElement // the gradient, shown through the letters
+  gradient: string // the gradient, as a paint (url(#…)), for anything else drawn in it
 }
 
 const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string> = {}) => {
@@ -96,12 +100,14 @@ export function glyphText(el: HTMLElement): GlyphText {
   mask.append(shapes)
   const defs = svgEl('defs')
   defs.append(gradient, mask)
-  svg.replaceChildren(defs, svgEl('rect', { ...around, fill: `url(#${id}-paint)`, mask: `url(#${id}-letters)` }))
+  const gradientPaint = `url(#${id}-paint)`
+  const paint = svgEl('rect', { ...around, fill: gradientPaint, mask: `url(#${id}-letters)` })
+  svg.replaceChildren(defs, paint)
 
   const emWidth = ink.width / units
   el.style.setProperty('--ink-ratio', String(ink.width / ink.height))
   el.style.setProperty('--ink-em', String(emWidth))
-  return { svg, letters, emWidth }
+  return { svg, letters, emWidth, ink, shapes, paint, gradient: gradientPaint }
 }
 
 // Draws the letters in, one after another over `total` ms (their starts spread evenly):
