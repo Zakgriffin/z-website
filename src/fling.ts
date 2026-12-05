@@ -6,6 +6,10 @@
 
 // how far back (ms) the pointer's movement counts toward a fling's speed and direction
 const FLING_WINDOW = 80
+// a touch drags only if it first goes within this many degrees of sideways (steeper, it
+// scrolls the page), decided once it's gone this many px
+const TOUCH_DRAG_ANGLE = 40
+const DECIDE_DISTANCE = 6
 
 // screen pixels per ms
 export type Velocity = { x: number; y: number }
@@ -20,22 +24,46 @@ export interface DragHandlers {
 // the drag then follows the pointer anywhere: its moves and its letting go are listened for
 // on the whole window while held (not only on `el`, nor trusting pointer capture alone),
 // so letting go off `el` still ends it. (No text gets selected along the way.)
+//
+// A touch is either a drag or the page's scroll, told apart by which way it first goes:
+// once it's gone DECIDE_DISTANCE, within TOUCH_DRAG_ANGLE of sideways it's a drag (from
+// then on, the page doesn't scroll with it), anything steeper is the page's (it's let go
+// without ever being grabbed). Until then it's neither. (CSS leaves touches on `el` free to
+// scroll the page either way; it's this that stops the drags' scroll, as they start.)
 export function dragToFling(el: Element, on: DragHandlers): { held: () => boolean } {
   // while held: the pointer's recent positions and when
   let recent: { x: number; y: number; t: number }[] | undefined
+  // a touch not yet a drag or a scroll: where it went down
+  let undecided: { x: number; y: number } | undefined
   el.addEventListener('pointerdown', (e) => {
     const p = e as PointerEvent
     p.preventDefault()
-    recent = [{ x: p.clientX, y: p.clientY, t: p.timeStamp }]
     el.setPointerCapture(p.pointerId)
     addEventListener('pointermove', move)
     addEventListener('pointerup', release)
     addEventListener('pointercancel', release)
-    on.grab?.()
+    if (p.pointerType === 'touch') undecided = { x: p.clientX, y: p.clientY }
+    else grab(p)
   })
+  // (touchmove comes after the pointermove that decided; cancelled before the page starts
+  // scrolling, it never does)
+  el.addEventListener('touchmove', (e) => recent && e.cancelable && e.preventDefault(), { passive: false })
+  const grab = (p: PointerEvent) => {
+    recent = [{ x: p.clientX, y: p.clientY, t: p.timeStamp }]
+    on.grab?.()
+  }
   const move = (e: Event) => {
-    if (!recent) return
     const p = e as PointerEvent
+    if (undecided) {
+      const dx = Math.abs(p.clientX - undecided.x)
+      const dy = Math.abs(p.clientY - undecided.y)
+      if (Math.hypot(dx, dy) < DECIDE_DISTANCE) return
+      undecided = undefined
+      if (dy > dx * Math.tan((TOUCH_DRAG_ANGLE * Math.PI) / 180)) return stop()
+      grab(p)
+      return
+    }
+    if (!recent) return
     const last = recent[recent.length - 1]
     on.move(p.clientX - last.x, p.clientY - last.y)
     // every position the pointer passed through since the last event: when a frame runs
@@ -45,10 +73,14 @@ export function dragToFling(el: Element, on: DragHandlers): { held: () => boolea
     const now = samples[samples.length - 1].t
     recent = [...recent, ...samples].filter((q) => now - q.t <= FLING_WINDOW)
   }
-  const release = (e: Event) => {
+  const stop = () => {
     removeEventListener('pointermove', move)
     removeEventListener('pointerup', release)
     removeEventListener('pointercancel', release)
+  }
+  const release = (e: Event) => {
+    stop()
+    undecided = undefined
     if (!recent) return
     // (cancelled, the browser took the gesture over, to scroll the page: let go, no fling)
     if (e.type === 'pointercancel') {

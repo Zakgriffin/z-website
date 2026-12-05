@@ -219,7 +219,7 @@
   --nav-height: 16cqw;
   --name-width: 76cqw;
   --tagline-size: calc(0.95 * var(--text-size));
-  --tagline-width: 82cqw;
+  --tagline-width: var(--name-width);
   --cube-gap: calc(5 * var(--hero-gap));
   --tagline-gap: calc(1.5 * var(--hero-gap));
   --pulse-length: 8cqw;
@@ -253,7 +253,7 @@
   --center-run: 25cqw;
   /* the menu button: its width (square); and opened, how far its rules reach left past the
      widest item */
-  --menu-size: 6cqw;
+  --menu-size: 5.25cqw;
   --menu-reach: 14cqw;
   /* opened: the space between a rule's right end and its item's text, and how far the
      background reaches past the rules' left ends and below the last one */
@@ -412,6 +412,14 @@ body {
   width: var(--menu-size);
   aspect-ratio: 1;
   cursor: pointer;
+}
+
+/* its hit area: the square the nav's height around it (so it takes a press anywhere in the
+   nav's height there, not just on its lines) */
+:root.narrow .nav-menu::before {
+  content: '';
+  position: absolute;
+  inset: calc((var(--menu-size) - var(--nav-height)) / 2);
 }
 
 /* its lines: closed, evenly down the button, the first along its top edge and the last
@@ -2047,9 +2055,11 @@ body {
 #face {
   width: var(--face-size);
   aspect-ratio: 1;
-  /* dragged sideways to spin it (face.ts); upward and downward drags still scroll on touch */
+  /* dragged sideways to spin it (face.ts); on touch, only a swipe starting near sideways
+     does (fling.ts tells it from a scroll), so the browser's left free to pan (and not to
+     wait on a double tap) */
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: manipulation;
 }
 
 #face:active {
@@ -2070,8 +2080,9 @@ body {
   /* a hexagon about to vanish at the edge can reach a hair past the frame */
   overflow: visible;
   cursor: grab;
-  /* (on touch, a drag starting sideways moves it; one starting up or down scrolls the page) */
-  touch-action: pan-y;
+  /* (on touch, a drag starting near sideways moves it; one steeper scrolls the page:
+     fling.ts tells them apart, so the browser's left free to pan) */
+  touch-action: manipulation;
   user-select: none;
 }
 
@@ -2222,7 +2233,10 @@ body {
   letter-spacing: var(--tracking);
 }
 
+/* (above the nav even in its place: scrolled up under it before it docks, it still shows) */
 #name svg {
+  position: relative;
+  z-index: 2;
   display: block;
   width: var(--name-width);
   height: auto;
