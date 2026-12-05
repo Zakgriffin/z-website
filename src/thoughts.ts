@@ -11,10 +11,12 @@
 // Each step is passed on to `onStep`.
 //
 // The line starts at a point on the forehead, which face.ts finds on the model and projects
-// onto its canvas each time it draws (`pointAt`); until then there's no line. It runs left
-// to a jog at the canvas's left edge (in line with the Me nav item's tick, which sizes the
-// face), along to the window's middle (the thought's line), and back in to `--thought-gap`
-// short of the window's near side (its right beside the face, its left under it). It only scrolls while in view. The lengths it reads are registered
+// onto its canvas each time it draws (`pointAt`); until then there's no line. It runs out
+// to a jog, along to the window's middle (the thought's line), and back in to
+// `--thought-gap` short of the window's right side. The jog is in line with the nav's tick
+// for the Me chapter (`tickX`, in the window): the Me item's (wide, the window left of the
+// face: the canvas's left edge, as that tick sizes the face), or folded into the menu
+// button (narrow, the window under the face), the button's. It only scrolls while in view. The lengths it reads are registered
 // (@property) so they read back in px.
 export interface ThoughtOptions {
   every: number // ms between scrolling up a line
@@ -28,6 +30,7 @@ export function thoughtLine(
   list: HTMLElement,
   face: HTMLElement,
   svg: SVGSVGElement,
+  tickX: () => number,
   options: ThoughtOptions,
   onStep?: () => void,
 ): { pointAt: (point: FacePoint) => void } {
@@ -44,10 +47,9 @@ export function thoughtLine(
     const f = face.getBoundingClientRect()
     const l = list.getBoundingClientRect()
     const anchor = { x: f.left + f.width * point.x - box.left, y: f.top + f.height * point.y - box.top }
-    // (on the window's side facing the jog: its right, beside the face; its left, under it)
     const gap = parseFloat(s.getPropertyValue('--thought-gap'))
-    const end = l.right <= f.left ? l.right - box.left + gap : l.left - box.left - gap
-    const jog = f.left - box.left
+    const end = l.right - box.left + gap
+    const jog = tickX() - box.left
     // the window's middle line is the middle of the window (it's an odd number of lines)
     const y = l.top + l.height / 2 - box.top
     path.setAttribute('d', `M ${anchor.x} ${anchor.y} H ${jog} V ${y} H ${end}`)

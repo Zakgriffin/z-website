@@ -1968,8 +1968,9 @@ body {
   gap: var(--head-gap);
 }
 
-/* Narrow: the words, then the face, centred, then the thoughts under it, set left, the
-   head's gap in from the face's left edge (where the thought line comes down) */
+/* Narrow: the words, then the face, centred, then the thoughts under it, right-aligned,
+   the head's gap in from the menu button's middle (where the thought line comes down, in
+   line with the button's tick; the button's right edge is the right margin) */
 :root.narrow .head {
   display: grid;
   grid-template-areas: 'words' 'face' 'thoughts';
@@ -1989,9 +1990,8 @@ body {
 
 :root.narrow .thoughts {
   grid-area: thoughts;
-  justify-self: start;
-  justify-items: start;
-  margin-left: calc((100% - var(--face-size)) / 2 + var(--head-gap));
+  justify-self: end;
+  margin-right: calc(var(--menu-size) / 2 + var(--head-gap));
 }
 
 /* The thoughts' window, --shown lines tall (thoughts.ts): the thoughts are stacked in one

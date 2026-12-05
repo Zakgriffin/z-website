@@ -164,6 +164,11 @@ const thoughts = thoughtLine(
   document.querySelector<HTMLElement>('.thoughts')!,
   document.querySelector<HTMLElement>('#face')!,
   document.querySelector<SVGSVGElement>('#thought-line')!,
+  // the nav's tick for the Me chapter: the Me item's, or folded, the menu button's
+  () => {
+    const menu = document.querySelector<HTMLElement>('#top-nav .nav-menu')!
+    return tickX(menu.checkVisibility() ? menu : document.querySelector<HTMLElement>('#top-nav a[href="#me"]')!)
+  },
   layout.thoughts,
   () => {
     if (!aboutHighlights.length) return
