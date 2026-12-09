@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node tools/media.mjs && vite",
     "build": "tsc && vite build",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "node tools/media.mjs --upload && npm run build && wrangler deploy",
     "preview": "vite preview"
   },
   "devDependencies": {

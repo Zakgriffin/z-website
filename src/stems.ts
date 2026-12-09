@@ -44,7 +44,7 @@ export function projectStems(
   // whether sound is on (for every video: the speaker on any turns it on or off), and the
   // videos, each by its project's place
   let soundOn = false
-  const videos: { video: HTMLVideoElement; i: number }[] = []
+  const videos: { video: HTMLVideoElement; i: number; waiting: (on: boolean) => void }[] = []
   let settling: number | undefined
 
   // a project's place along the name's gradient, for its stem's color (and its Read More's)
@@ -97,15 +97,23 @@ export function projectStems(
     return box
   }
   function content({ name, media }: Project, i: number): HTMLElement[] {
-    if (media?.kind === 'image') return [el('img', '', { src: media.url, alt: name })]
+    if (media?.kind === 'image') return [el('img', '', { src: media.url, alt: name, loading: 'lazy' })]
     if (!media) return [el('span', '', { role: 'img', 'aria-label': 'Image placeholder' })]
-    // (not autoplay: only one plays at a time, picked below)
-    const flags = { loop: '', playsinline: '' }
+    // (not autoplay: only one plays at a time, picked below; nothing of it loaded until
+    // then, its first frame shown meanwhile)
+    const flags = { loop: '', playsinline: '', preload: 'none', ...(media.poster && { poster: media.poster }) }
     const video = el('video', '', { src: media.url, 'aria-label': name, ...flags }) as HTMLVideoElement
+    // while it's meant to be playing but waiting on more of it, a line runs along its
+    // bottom edge (CSS)
+    const loading = el('span', 'video-loading')
+    const waiting = (on: boolean) => loading.classList.toggle('waiting', on)
+    video.addEventListener('waiting', () => waiting(true))
+    video.addEventListener('playing', () => waiting(false))
+    video.addEventListener('pause', () => waiting(false))
     // (muted as a property: the attribute set after creation doesn't mute, and a video with
     // a sound track then isn't allowed to play on its own)
     video.muted = true
-    videos.push({ video, i })
+    videos.push({ video, i, waiting })
     const speaker = el('button', 'video-sound', { type: 'button', hidden: '', 'aria-label': 'Turn sound on' })
     speaker.innerHTML = volumeIcon + volumeOffIcon
     const [onIcon, offIcon] = speaker.querySelectorAll('svg')
@@ -124,7 +132,7 @@ export function projectStems(
       video.removeEventListener('timeupdate', check)
     }
     video.addEventListener('timeupdate', check)
-    return [video, speaker]
+    return [video, loading, speaker]
   }
 
   function setSound(on: boolean) {
@@ -276,10 +284,16 @@ export function projectStems(
         const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)
         return w > 0 && h > 0 ? w * h : 0
       }
-      const seen = videos.map(({ video }) => ({ video, area: inView(video) }))
+      const seen = videos.map((v) => ({ ...v, area: inView(v.video) }))
       const best = seen.reduce<(typeof seen)[number] | undefined>((a, b) => (b.area > (a?.area ?? 0) ? b : a), undefined)
-      for (const { video } of seen)
-        if (video === best?.video) video.play().catch(() => {})
+      for (const { video, waiting } of seen)
+        if (video === best?.video) {
+          // (one not yet able to play on says so at once: a first play only fires waiting
+          // in some browsers)
+          if (video.paused && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)
+            waiting(true)
+          video.play().catch(() => {})
+        }
         else if (!video.paused) video.pause()
     })
   }

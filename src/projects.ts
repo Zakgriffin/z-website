@@ -1,3 +1,5 @@
+import uploaded from './media.json'
+
 // The projects shown in the Projects section, in order (left to right as stems, top to
 // bottom once they hang off the through-line). Descriptions are written, or (for some)
 // notes of what each will cover.
@@ -11,12 +13,13 @@ export interface Project {
 // a paragraph, a list (its items), or a picture or video, of a project's detail
 export type Detail = { text: string } | { list: string[] } | { media: Media }
 
-// A picture or a video (played on its own, muted, looping), by its URL
+// A picture or a video (played on its own, muted, looping), by its URL; a video with the
+// picture of its first frame, shown until it plays
 export interface Media {
   kind: 'image' | 'video'
   url: string
+  poster?: string
 }
-
 // as written below: a project may name the file in its folder it shows (else one's picked),
 // and its detail: paragraphs, and files in its folder by name (without any, a few more of
 // its files at random)
@@ -27,16 +30,31 @@ interface Written {
   detail?: (string | { list: string[] } | { file: string })[]
 }
 
-// Each project's pictures and videos, in src/assets/projects/<its name>/ (not tracked in
-// git yet: the names are still changing). On the dev server only, which serves them where
-// they sit: a build leaves them out (the glob is lazy, so nothing of it outlives the
-// dropped branch).
-const files: string[] = import.meta.env.DEV
-  ? Object.keys(import.meta.glob('./assets/projects/*/*.{png,jpg,jpeg,webp,svg,mp4}')).map(
-      (path) => new URL(path, import.meta.url).href,
+// Each project's pictures and videos, in src/assets/projects/<its name>/ (untracked: the
+// folder is where they're edited), each video's first frame in its posters/ (both made
+// ready by tools/media.mjs). The dev server serves them where they sit (the glob is lazy
+// and in a dropped branch, so a build keeps none of it); the built site loads them from
+// the R2 bucket media.json names, each URL carrying its content's hash.
+interface File {
+  project: string
+  name: string
+  url: string
+}
+const fileOf = (path: string, url: string): File => {
+  const [project, ...rest] = path.split('/')
+  return { project, name: rest.join('/'), url }
+}
+const files: File[] = import.meta.env.DEV
+  ? Object.keys(import.meta.glob('./assets/projects/*/{*,posters/*}.{png,jpg,jpeg,webp,svg,mp4}')).map((path) =>
+      fileOf(path.replace('./assets/projects/', ''), new URL(path, import.meta.url).href),
     )
-  : []
-const mediaOf = (url: string): Media => ({ kind: url.endsWith('.mp4') ? 'video' : 'image', url })
+  : Object.entries(uploaded.files).map(([path, hash]) =>
+      fileOf(path, `${uploaded.base}/${path.split('/').map(encodeURIComponent).join('/')}?v=${hash}`),
+    )
+const mediaOf = (file: File, own: File[]): Media =>
+  file.name.endsWith('.mp4')
+    ? { kind: 'video', url: file.url, poster: own.find((f) => f.name === `posters/${file.name}.jpg`)?.url }
+    : { kind: 'image', url: file.url }
 const pick = <T,>(from: T[]): T | undefined => from[Math.floor(Math.random() * from.length)]
 const shuffled = <T,>(from: T[]): T[] =>
   from.map((x) => ({ x, k: Math.random() })).sort((a, b) => a.k - b.k).map(({ x }) => x)
@@ -47,8 +65,10 @@ const MORE_SHOWN = 2
 // as in a build, left out); none written, up to MORE_SHOWN more of the rest at random,
 // pictures first.
 const mediaFor = ({ name, shows, detail }: Written): Pick<Project, 'media' | 'detail'> => {
-  const own = files.filter((url) => decodeURIComponent(url).split('/').at(-2) === name).map(mediaOf)
-  const named = (file: string) => own.find((m) => decodeURIComponent(m.url).split('/').at(-1) === file)
+  const all = files.filter((f) => f.project === name)
+  const byName = new Map(all.filter((f) => !f.name.startsWith('posters/')).map((f) => [f.name, mediaOf(f, all)]))
+  const own = [...byName.values()]
+  const named = (file: string) => byName.get(file)
   const media = shows ? named(shows) : (pick(own.filter((m) => m.kind === 'image')) ?? pick(own))
   if (detail)
     return {
