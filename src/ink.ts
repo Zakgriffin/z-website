@@ -30,6 +30,8 @@ export function circleInk(
   svg: SVGSVGElement,
   name: string,
   spreadTime: number,
+  // more elements whose hover colors it too (from its side facing the pointer, halfway up)
+  alsoHovered: HTMLElement[] = [],
 ) {
   const make = <K extends keyof SVGElementTagNameMap>(
     tag: K,
@@ -182,8 +184,8 @@ export function circleInk(
     if (next === color) return;
     color = next;
     // (a disabled button may not hear the pointer leave: ask)
-    hovered = button.matches(":hover");
-    if (!hovered) pointer = undefined;
+    hovered = [button, ...alsoHovered].some((e) => e.matches(":hover"));
+    if (!button.matches(":hover")) pointer = undefined;
     if (!instant) return colored();
     paint(color);
     place(a, middle());
@@ -200,5 +202,17 @@ export function circleInk(
     hovered = false;
     colored();
   });
+  for (const other of alsoHovered) {
+    other.addEventListener("pointerenter", (e) => {
+      const p = at(e);
+      pointer = { x: Math.min(Math.max(p.x, 0), size().width), y: size().height / 2 };
+      hovered = true;
+      colored();
+    });
+    other.addEventListener("pointerleave", () => {
+      hovered = false;
+      colored();
+    });
+  }
   return { update };
 }

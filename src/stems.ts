@@ -67,13 +67,20 @@ export function projectStems(
 
   const projectEls = projects.map((project, i) => {
     const article = el('article', 'project')
+    const image = media(project, i)
+    // (clicked, its image opens it out; not its speaker, which turns sound on or off)
+    image.addEventListener('click', (e) => {
+      if (!(e.target as Element).closest('.video-sound')) openOut(i)
+    })
     article.append(
       el('h2', 'project-title', {}, project.name),
       el('p', 'project-description', {}, project.description),
-      media(project, i),
+      image,
+      // opened out: its detail, under the rest (filled in when it first opens out)
+      el('div', 'project-detail'),
     )
     list.append(article)
-    readMore(article, i)
+    readMore(article, i, image)
     return article
   })
 
@@ -92,7 +99,8 @@ export function projectStems(
   function content({ name, media }: Project, i: number): HTMLElement[] {
     if (media?.kind === 'image') return [el('img', '', { src: media.url, alt: name })]
     if (!media) return [el('span', '', { role: 'img', 'aria-label': 'Image placeholder' })]
-    const flags = { autoplay: '', loop: '', playsinline: '' }
+    // (not autoplay: only one plays at a time, picked below)
+    const flags = { loop: '', playsinline: '' }
     const video = el('video', '', { src: media.url, 'aria-label': name, ...flags }) as HTMLVideoElement
     // (muted as a property: the attribute set after creation doesn't mute, and a video with
     // a sound track then isn't allowed to play on its own)
@@ -128,9 +136,9 @@ export function projectStems(
   }
 
   // A project's Read More, at the end of it: outlined as the Send button, and hovered, in
-  // its stem's color the same way (it goes nowhere yet). (Added once the project's on the
+  // its stem's color the same way; clicked, it opens the project out. (Added once the project's on the
   // page: its ink reads its color there.)
-  function readMore(article: HTMLElement, i: number) {
+  function readMore(article: HTMLElement, i: number, image: HTMLElement) {
     const button = el('button', 'outline-button project-more', { type: 'button' })
     const word = el('span', '', {}, 'Read More')
     const outline = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -141,12 +149,103 @@ export function projectStems(
     outline.append(rect)
     button.append(word, outline)
     button.style.setProperty('--along', along(i))
+    button.addEventListener('click', () => openOut(i))
     article.append(button)
     const stemColor = () => getComputedStyle(button).getPropertyValue('--along-color')
-    drawColorOnHover(button, word, stemColor, hoverDraw)
+    // (hovering its image colors it too, as hovering it draws the image's frame, CSS: either
+    // says the same, that clicking opens the project out)
+    drawColorOnHover([button, image], word, stemColor, hoverDraw)
     const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
-    circleInk(button, outline, `read-more-${i}`, spreadTime).update(stemColor(), true)
+    circleInk(button, outline, `read-more-${i}`, spreadTime, [image]).update(stemColor(), true)
   }
+
+  // A project opened out (its Read More or its image clicked): it grows in place, in the
+  // page, rather than over it, so the page keeps its one scroll and nothing above it moves.
+  // Its title and text, then its image, then its detail (paragraphs, pictures, videos), stacked the
+  // width of the strip, where its text was across; the stems below are pushed down. The
+  // strip holds still while it's open (the step buttons and the bar are off, the other
+  // projects hidden). The image, title and text glide to their new places (the browser's
+  // view transitions: where there are none, it just changes). It adds a step to the
+  // history (#its-name), so the browser's back closes it, as do Escape and the close button
+  // (in the previous project's button's place, sticking below the nav, its outline in the
+  // project's color). Closing from further down, the page first glides back to where it
+  // was opened from.
+  let opened: { i: number; from: number } | undefined
+  const closeButton = chapter.querySelector<HTMLButtonElement>('.project-close')!
+  const closeInk = circleInk(
+    closeButton,
+    closeButton.querySelector('svg')!,
+    'project-close',
+    Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill),
+  )
+  // the parts that glide, named for the view transition (one project's at a time)
+  const glide = (i: number, on: boolean) => {
+    const article = projectEls[i]
+    for (const part of ['title', 'description', 'image'])
+      article.querySelector<HTMLElement>(`.project-${part}`)!.style.viewTransitionName = on ? `project-${part}` : ''
+  }
+  const changeGliding = async (i: number, change: () => void) => {
+    if (!document.startViewTransition) return change()
+    glide(i, true)
+    await document.startViewTransition(change).finished.catch(() => {})
+    glide(i, false)
+  }
+  const openOut = (i: number) => {
+    if (opened || !open) return
+    const article = projectEls[i]
+    const detail = article.querySelector<HTMLElement>('.project-detail')!
+    if (!detail.childElementCount)
+      detail.append(
+        ...projects[i].detail.map((d) => {
+          if ('text' in d) return el('p', 'project-detail-text', {}, d.text)
+          if ('list' in d) {
+            const list = el('ul', 'project-detail-text project-detail-list')
+            list.append(...d.list.map((item) => el('li', '', {}, item)))
+            return list
+          }
+          return media({ ...projects[i], media: d.media }, i)
+        }),
+      )
+    opened = { i, from: scrollY }
+    closeButton.style.setProperty('--along', along(i))
+    closeInk.update(getComputedStyle(closeButton).getPropertyValue('--along-color'), true)
+    changeGliding(i, () => {
+      article.classList.add('opened-out')
+      chapter.classList.add('opened-out')
+      pickPlaying()
+    })
+    history.pushState({ openedOut: i }, '', `#${slug(projects[i].name)}`)
+  }
+  // closed straight away, or (`back`) gliding the page back up first
+  const closeOut = async (back: boolean) => {
+    if (!opened) return
+    const { i, from } = opened
+    opened = undefined
+    if (back && scrollY > from + 1) {
+      scrollTo({ top: from, behavior: 'smooth' })
+      await Promise.race([new Promise((r) => addEventListener('scrollend', r, { once: true })), sleep(1500)])
+    }
+    const change = () => {
+      projectEls[i].classList.remove('opened-out')
+      chapter.classList.remove('opened-out')
+      pickPlaying()
+    }
+    if (back) await changeGliding(i, change)
+    else change()
+  }
+  // (the close button and Escape take back the history step it added, when it's the one
+  // we're on; going back closes it)
+  const askClose = () => {
+    if (opened && history.state?.openedOut === opened.i) history.back()
+    else closeOut(true)
+  }
+  closeButton.addEventListener('click', askClose)
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && opened) askClose()
+  })
+  addEventListener('popstate', () => {
+    if (opened && history.state?.openedOut !== opened.i) closeOut(true)
+  })
 
   // the project shown: its head filled, and in its color
   const select = (i: number) =>
@@ -160,6 +259,35 @@ export function projectStems(
   const heard = () => {
     for (const { video, i } of videos) video.muted = !(soundOn && open && i === shown())
   }
+  // Only one video plays at a time: the one most in view, of those showing (the projects
+  // open, its project not hidden), within the window and the strip; the rest pause where
+  // they are (none in view, none plays). Picked again, once a frame at most, whenever what's
+  // in view may have changed: the page or the strip scrolling, the window resizing, the
+  // projects opening or closing (and their fade ending), a project opening out or back.
+  let picking = 0
+  const pickPlaying = () => {
+    picking ||= requestAnimationFrame(() => {
+      picking = 0
+      const strip = list.getBoundingClientRect()
+      const inView = (v: HTMLVideoElement) => {
+        if (!v.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return 0
+        const r = v.getBoundingClientRect()
+        const w = Math.min(r.right, strip.right, innerWidth) - Math.max(r.left, strip.left, 0)
+        const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)
+        return w > 0 && h > 0 ? w * h : 0
+      }
+      const seen = videos.map(({ video }) => ({ video, area: inView(video) }))
+      const best = seen.reduce<(typeof seen)[number] | undefined>((a, b) => (b.area > (a?.area ?? 0) ? b : a), undefined)
+      for (const { video } of seen)
+        if (video === best?.video) video.play().catch(() => {})
+        else if (!video.paused) video.pause()
+    })
+  }
+  addEventListener('scroll', pickPlaying, { passive: true })
+  addEventListener('resize', pickPlaying)
+  list.addEventListener('scroll', pickPlaying, { passive: true })
+  list.addEventListener('transitionend', pickPlaying)
+
   // where the strip is scrolled to, for the bar along the branch (CSS): how far along it the
   // view starts, how much of it the view is, and how far through the projects (0 to 1, as
   // the stems' --along)
@@ -299,12 +427,19 @@ export function projectStems(
 
 
   // a stem clicked: open at its project; open, show its project, or close if it's shown
-  const pick = (i: number) => {
+  const pick = async (i: number) => {
+    if (opened) {
+      // (opened out, a stem closes it, the page gliding back up to where it was opened from
+      // first: then the strip goes on as usual)
+      await closeOut(true)
+      if (shown() === i) return
+    }
     if (!open) {
       open = true
       clearTimeout(closing)
       select(i)
       chapter.classList.add('down', 'open')
+      pickPlaying()
       list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
       heard()
       growBar(stemEls[i])
@@ -316,10 +451,12 @@ export function projectStems(
   }
   const close = () => {
     if (!open) return
+    closeOut(false)
     open = false
     heard()
     clearTimeout(settling)
     chapter.classList.remove('down', 'open', 'settled')
+    pickPlaying()
     // the bar draws back into the shown stem's foot first, then the stem's color drains
     closing = setTimeout(() => select(-1), shrinkBar(stemEls[shown()]))
   }
@@ -408,6 +545,10 @@ export function projectStems(
     setTimeout(() => chapter.classList.remove('drawing'), done)
   })
 }
+
+// a name as it goes in a URL: lower case, words joined by dashes
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const el = (tag: string, className: string, attrs: Record<string, string> = {}, text?: string): HTMLElement => {
   const e = document.createElement(tag)

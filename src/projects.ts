@@ -5,7 +5,11 @@ export interface Project {
   name: string
   description: string
   media?: Media // what's shown of it, from its folder (below)
+  detail: Detail[] // shown under it once it's opened out, in order (stems.ts)
 }
+
+// a paragraph, a list (its items), or a picture or video, of a project's detail
+export type Detail = { text: string } | { list: string[] } | { media: Media }
 
 // A picture or a video (played on its own, muted, looping), by its URL
 export interface Media {
@@ -13,11 +17,14 @@ export interface Media {
   url: string
 }
 
-// as written below: a project may name the file in its folder it shows (else one's picked)
+// as written below: a project may name the file in its folder it shows (else one's picked),
+// and its detail: paragraphs, and files in its folder by name (without any, a few more of
+// its files at random)
 interface Written {
   name: string
   description: string
   shows?: string
+  detail?: (string | { list: string[] } | { file: string })[]
 }
 
 // Each project's pictures and videos, in src/assets/projects/<its name>/ (not tracked in
@@ -31,26 +38,77 @@ const files: string[] = import.meta.env.DEV
   : []
 const mediaOf = (url: string): Media => ({ kind: url.endsWith('.mp4') ? 'video' : 'image', url })
 const pick = <T,>(from: T[]): T | undefined => from[Math.floor(Math.random() * from.length)]
-// what a project shows: the file it names, or else a picture at random from its folder, or
-// else a video
-const shownOf = ({ name, shows }: Written): Media | undefined => {
+const shuffled = <T,>(from: T[]): T[] =>
+  from.map((x) => ({ x, k: Math.random() })).sort((a, b) => a.k - b.k).map(({ x }) => x)
+// MORE_SHOWN: how many more of its files a project with no detail written shows opened out
+const MORE_SHOWN = 2
+// What a project shows: the file it names, or else a picture at random from its folder, or
+// else a video. Opened out, its detail as written, its files found by name (one not there,
+// as in a build, left out); none written, up to MORE_SHOWN more of the rest at random,
+// pictures first.
+const mediaFor = ({ name, shows, detail }: Written): Pick<Project, 'media' | 'detail'> => {
   const own = files.filter((url) => decodeURIComponent(url).split('/').at(-2) === name).map(mediaOf)
-  if (shows) return own.find((m) => decodeURIComponent(m.url).split('/').at(-1) === shows)
-  return pick(own.filter((m) => m.kind === 'image')) ?? pick(own)
+  const named = (file: string) => own.find((m) => decodeURIComponent(m.url).split('/').at(-1) === file)
+  const media = shows ? named(shows) : (pick(own.filter((m) => m.kind === 'image')) ?? pick(own))
+  if (detail)
+    return {
+      media,
+      detail: detail.flatMap((d): Detail[] => {
+        if (typeof d === 'string') return [{ text: d }]
+        if ('list' in d) return [d]
+        const m = named(d.file)
+        if (!m && import.meta.env.DEV) console.warn(`${name}: no ${d.file} in its folder`)
+        return m ? [{ media: m }] : []
+      }),
+    }
+  const rest = shuffled(own.filter((m) => m !== media))
+  const more = [...rest.filter((m) => m.kind === 'image'), ...rest.filter((m) => m.kind === 'video')]
+  return { media, detail: more.slice(0, MORE_SHOWN).map((m) => ({ media: m })) }
 }
 
 const written: Written[] = [
   {
     name: 'ZarchOS',
     shows: 'aperture-monitor.mp4',
+    detail: [
+      'This project is kind of a lot of things. Honestly, I tend to tinker with it a little bit every time I sit down to do any sort of work. In the past, I often moved between MacOS on my laptop, and Windows on my desktop, and while both offered features and made design decisions that I liked, neither provided the exact style and control I was looking for. So, like many others in my position, the obvious solution was turning to Linux. The problem was no out of the box distro felt right for me, and mix and matching parts just didn\'t carry the stylistic or integration cohesion I was looking for. So Zarch was born.',
+      { file: 'wide.png' },
+      'One part of Zarch that I consider unique is the "rig" awareness. In essence, rig allows me to specify any details that extend beyond what Linux itself can know about my desk setup. This includes wiring connections outside of the chassis as well as physical dimensions and placements of attached devices.',
+      { file: 'schematic.mp4' },
+      'As an example, the full audio path is linked, from application, to sound card, to exit port, to Sonos amp, to speakers and subwoofer. This allows me to control properties like volume, EQ, or routing from the same GUI used to show system volume.',
+      { file: 'volume.mp4' },
+      'Zarch also includes an IDE of sorts called Canvas, currently built primarily for working with C code and borrowing design from Figma. It allows for a few novel views of data, like the ability to monitor live memory contents while stepping through a C program, or viewing stack contents in situ within source code.',
+      { file: 'canvas-debugger.mp4' },
+      'Beyond these utility focused components, Zarch also acts as a testbed for oddball ideas that come to mind since agents are able to reach into the system with more ease than on Windows or MacOS. This could be anything from visualizing agent activity by streaming token characters to keyboard lighting, to driving mouse movement with a leap motion hand tracking controller.',
+      { file: 'type-back.mp4' },
+      { file: 'leap-motion.mp4' },
+      { file: 'orb-jam.mp4' },
+    ],
     description:
       'My personal Linux desktop environment, built on Arch and Hyprland. Includes a unified view for system resource usage, a digital twin of the physical desktop rig, system aware integrated volume and notification control, an integrated IDE with bespoke debugging views, and more. Built largely on C++, Qt6, and Quickshell.',
   },
   {
     name: 'Table Topple',
     shows: 'demo trimmed.mp4',
+    detail: [
+      "The concept behind this project was to build a platform for an augmented reality table top game where players use their phones to see into a virtual space marked by a specially printed game board. The main technical interest was to solve the issue of drift that most AR solutions struggle with. More specifically, if the phone moves too fast, the camera loses lock. If the camera gets in too close, it loses lock. If it's pointed away from the play space, and pointed back, it loses lock. My idea was to introduce a board with a specific printed pattern so that orientation tracking could be done at any distance, with no history of past positions, with or without the accelerometer or gyroscope.",
+      { file: 'board-stitched.jpg' },
+      'The naive solution here would be to simply use a set of small fiducials, like april tags, laid out as a grid. However, this would cause issues if the camera was say a centimeter or so from the board, since it would be unlikely one full tag would fit within frame for any given angle. Because of this, I decided a better approach would be to utilize a De Bruijn torus pattern, a mathematical object that guarantees all MxN patch are unique (in this case, all 5x5 patches).',
+      'The algorithm starts by taking a capture and converting to grayscale. A gradient field is then computed with a sweeping 2x2 kernel. This gradient field then feeds a line segment builder that joins nearby pixels with similar angles. These line segments are then joined into larger line segments that ideally span the full frame, resulting in two families of lines that merge at two vanishing points.',
+      { file: 'segment-joining.mp4' },
+      'This was the point where I recognized the value of building visualizations in tandem with the pipeline, both to debug stages and to gain perspective on how to proceed. The key insight here was that projecting these two families of line segments onto a sphere around the camera converted those two, possibly infinite distance, vanishing points into the 4 cardinal poles on the sphere. Finding these poles involved solving for the two orthogonal planes of best fit that contained the normal vectors of the projected line segments as arcs.',
+      { file: 'arc-sphere.webp' },
+      'With these poles discovered, facing direction of the camera was known, just not which cardinal direction it was facing. Projecting the original image down to a gravity level plane, and varying the distance of that plane allowed for a one dimensional solve of the distance to the floor. This gives the rectified projection of the image, at scale.',
+      { file: 'rectified.webp' },
+      'Finally, with the rectified image, known period, and XY phases of the grid, every 5x5 patch could contribute a position vote for each cardinal rotation. And there you go, full position and orientation reconstruction. Simple as that.',
+      "Yeah I know, it's easier to see than to hear.",
+      "This project was also the first thing I got to work on with my newfound free time after graduating. It is also the first project I worked on that was largely written by directing agents rather than writing code myself. I originally suspected this would be a difficult change in workflow for me, as in the past, I've been very particular about my coding style. Releasing some of that control over to agents felt like sacrificing a piece of identity in my work.",
+      'Well, it did. For a day or two.',
+      'After that, I realized the real power of using agents that I had dismissed: Rapid iteration and the ability to work top down rather than bottom up blew me away once I allowed myself to lean in. Describing the stages of the vision pipeline I was looking to build like a spec, conveying that to an agent, seeing the results in a simulated test environment, and using that information to inform my ideas for iteration was a wild feeling.',
+      "One thing agents provided that blew me away: Initially, these pipeline stages were written in TypeScript, entirely CPU bound. Since I have an understanding of GPU architecture and algorithm design from acting as a teaching assistant for a CUDA course, I intentionally tried to structure each stage of the overall pipeline in a way that it could later be mapped onto a GPU efficiently, though I anticipated the move to WebGPU would be a headache. To my surprise though, setting up a simulated camera environment early for visualization was incredibly helpful since it allowed me to give agents a clear source of truth for writing GPU friendly translations of each stage of the pipeline. The feeling of having an algorithm with a time per frame of 5 seconds, down to 0.7 seconds without having to intervene was baffling. And with further work and guidance, limiting the number of memory crossovers, and modifying algorithms to increase parallelism, the final pipeline was able to run smoothly at 30fps.",
+    ],
     description:
-      'AR style board game with a from scratch camera pose reconstruction algorithm. Utilizes a printed De Bruijn pattern game board to determine position and orientation of handheld cameras with zero drift. Uses THREE.js and custom WebGPU WGSL shaders for portable acceleration.',
+      'AR style board game platform with a from scratch camera pose reconstruction algorithm. Utilizes a printed De Bruijn pattern game board to determine position and orientation of handheld cameras with zero drift. Uses THREE.js and custom WebGPU WGSL shaders for portable acceleration.',
   },
   { name: 'FPGA Work', description: 'To cover: Tree Multiplier Unit, AXI Median Filter.' },
   {
@@ -73,4 +131,4 @@ const written: Written[] = [
   },
 ]
 
-export const projects: Project[] = written.map((w) => ({ name: w.name, description: w.description, media: shownOf(w) }))
+export const projects: Project[] = written.map((w) => ({ name: w.name, description: w.description, ...mediaFor(w) }))

@@ -93,6 +93,8 @@
      title's line height (its title and description sized as a job's) */
   --view-width: 50cqw;
   --view-fade: 300ms;
+  /* how long a project takes to open out or close back into the strip */
+  --open-out-time: 500ms;
   --project-title-line: 1.2;
   /* how long the strip takes to settle on a project it slides to (a step, a stem, letting go
      of the bar) */
@@ -1517,6 +1519,28 @@ body {
   cursor: default;
 }
 
+/* The close button of a project opened out: a step button with two chevrons back, in the
+   previous project's button's place (between the through-line and the project), level
+   with the project's top, then sticking --step-gap below the nav as the page scrolls on
+   down it. Shown only while one's opened out, when the step buttons go. */
+#projects .project-close {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--step-gap));
+  align-self: start;
+  justify-self: start;
+  margin-bottom: 0;
+  margin-left: var(--step-gap);
+}
+
+#projects.open:not(.opened-out) .project-close,
+#projects.opened-out .project-step:not(.project-close) {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--view-fade),
+    visibility 0s var(--view-fade);
+}
+
 /* the stems wait, hidden, for the branch to reach them; then each appears and rises
    (drawing in: its turn is when the branch's end gets to it, --at of the way along) */
 #projects.undrawn .stem {
@@ -1835,15 +1859,143 @@ body {
   letter-spacing: var(--tracking);
 }
 
-/* narrow, its image over its title and description, the whole width */
+/* narrow, its image over its title and description, the whole width; its Read More
+   centered at its bottom (every project's level, the strip as tall as the tallest), the
+   step buttons either side of it (#projects) */
 :root.narrow .project {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto;
+  grid-template-rows: auto auto 1fr auto;
   grid-template-areas: 'image' 'title' 'description' 'more';
 }
 
+:root.narrow .project-more {
+  justify-self: center;
+}
+
+/* Narrow, the step buttons are as big as the Read More is tall and level with it (its
+   height is a line of its text and its padding, so they take its text size to measure a
+   line the same), their outer edges on the image's: the previous one's left on the
+   projects' text, the next one's right on the right margin */
+:root.narrow .project-step:is(.previous, .next) {
+  font-size: var(--job-description-size);
+  width: calc(1lh + 2 * var(--button-padding));
+  align-self: end;
+  margin-bottom: calc(var(--projects-space) + var(--line-width));
+}
+
+:root.narrow .project-step.previous {
+  margin-left: calc(2 * var(--step-gap) + var(--step-size));
+}
+
+:root.narrow .project-step.next {
+  margin-right: 0;
+}
+
+
 :root.narrow .project-image {
   margin-bottom: var(--text-size);
+}
+
+/* Opened out (stems.ts): the project the strip's whole width, its parts stacked: its
+   title, its text, its image, then its detail, all where its text
+   was across (past the close button, in the previous project's button's place). The strip holds
+   still: no sideways scrolling, the other projects hidden, the bar not draggable. */
+#projects .project.opened-out {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  grid-template-areas: 'title' 'description' 'image' 'detail';
+}
+
+/* (its pictures and videos, opened out, with more room around them than the text has
+   between paragraphs: a little above, more below) */
+.project.opened-out {
+  --media-above: calc(0.5 * var(--text-size));
+  --media-below: calc(1.5 * var(--text-size));
+}
+
+.project.opened-out .project-image {
+  margin-top: var(--media-above);
+  margin-bottom: calc(var(--text-size) + var(--media-below));
+}
+
+/* (in the detail, the gap between its items is the text's) */
+.project.opened-out .project-detail .project-image {
+  margin-block: var(--media-above) var(--media-below);
+}
+
+.project:not(.opened-out) > .project-image {
+  cursor: pointer;
+}
+
+.project.opened-out .project-more {
+  display: none;
+}
+
+/* its detail: paragraphs (as its description) and pictures and videos, in order, each of
+   those whole (the strip's width, as tall as its own shape makes it: none cropped) */
+.project-detail .project-image {
+  aspect-ratio: auto;
+}
+
+.project-detail .project-image > :is(img, video) {
+  height: auto;
+}
+
+.project-detail {
+  grid-area: detail;
+  display: none;
+  flex-direction: column;
+  gap: var(--text-size);
+}
+
+.project.opened-out .project-detail {
+  display: flex;
+}
+
+.project-detail-text {
+  margin: 0;
+  color: var(--dim-color);
+  font-size: var(--job-description-size);
+  line-height: 1.4;
+}
+
+/* (a list: its items indented, each marked) */
+.project-detail-list {
+  padding-left: 1.2em;
+}
+
+#projects.opened-out .project-list {
+  overflow-x: hidden;
+}
+
+#projects.opened-out .project:not(.opened-out) {
+  visibility: hidden;
+}
+
+#projects.opened-out .view-bar {
+  pointer-events: none;
+}
+
+/* its image, title and text gliding to their places (view transitions): the text isn't
+   stretched as its width changes, it's shown from its top left, at its size, the old
+   fading into the new */
+::view-transition-group(*) {
+  animation-duration: var(--open-out-time);
+}
+
+::view-transition-group(project-title),
+::view-transition-group(project-description) {
+  overflow: clip;
+}
+
+::view-transition-old(project-title),
+::view-transition-new(project-title),
+::view-transition-old(project-description),
+::view-transition-new(project-description) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
 }
 
 
@@ -1921,7 +2073,9 @@ body {
 .frame-line.bottom { bottom: calc(-1 * var(--frame-room)); left: calc(-1 * var(--frame-room)); transform-origin: left; }
 .frame-line.left { bottom: calc(-1 * var(--frame-room)); left: calc(-1 * var(--frame-room)); transform-origin: bottom; }
 
-.project-image:hover .frame-line {
+/* (only while the project can be opened out: its image or its Read More hovered, the
+   frame says so, as the Read More's color does; opened out, it has none) */
+.project:not(.opened-out):has(> .project-image:hover, > .project-more:hover) > .project-image .frame-line {
   scale: 1;
 }
 
