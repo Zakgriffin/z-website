@@ -1,30 +1,33 @@
-// The name as liquid in a glass, on phones (the narrow layout). A tap on it asks for the
-// device's orientation (the DeviceOrientation API: iOS asks the viewer, elsewhere it's on).
-// Once readings come in, the name stops being filled: its letters are outlines, and liquid
-// fills them up to a level, its surface kept level with the real ground as the phone tilts,
-// so the letters are the glass: where the liquid is they're full, elsewhere just outline.
-// Both are in the name's gradient.
+// The name as a window onto liquid, on phones (the narrow layout). A tap on it asks for the
+// device's motion (the DeviceOrientation and DeviceMotion APIs: iOS asks the viewer,
+// elsewhere they're on). Once readings come in, the name stops being filled: its letters
+// are outlines, and behind them, filling the letters' box, is a tank of liquid (liquid.ts:
+// a crude particle simulation), falling the way the real ground is as the phone tilts, and
+// thrown about as it's shaken. The letters are the mask: the liquid shows only through
+// them. Both are in the name's gradient. Outside the narrow layout the name is filled as
+// before (and the liquid waits, still).
 //
-// The surface doesn't snap to level: it swings there on a spring, a little past and back
-// (that's the slosh), and swinging raises ripples on it that run along and die away.
-// Outside the narrow layout the name is filled as before.
-//
-// The liquid is a shape in the drawing's own units (font units, the letters' box: glyph-
-// text.ts) that clips the gradient already shown through the letters; the outlines are the
-// letters again, stroked in the gradient, `outline` px wide however the drawing is scaled.
+// The tank is the letters' box on a grid (`grid` cells to the letters' height); the
+// particles are drawn as discs run together into one surface (blurred, then cut at half:
+// the "goo" filter) that masks the gradient, already cut to the letters. The outlines are
+// the letters again, stroked in the gradient, `outline` px wide however the drawing is
+// scaled. All in the drawing's own units (font units: glyph-text.ts).
 import { SVG_NS } from './text-draw.ts'
 import type { GlyphText } from './glyph-text.ts'
+import { liquid, wallsFrom } from './liquid.ts'
 
 export interface SloshOptions {
-  fill: number // share of the letters' height the liquid comes up to, held level
-  stiffness: number // how hard the surface swings back to level (per s²)
-  damping: number // how fast its swinging dies away (per s)
-  wave: number // ripple height per rad/s the surface turns at (share of the letters' height)
-  waveMax: number // the tallest a ripple gets (share of the letters' height)
-  waveLength: number // share of the letters' height
-  waveSpeed: number // wavelengths a ripple runs per second
-  waveDecay: number // how fast ripples die away (per s)
-  flat: number // below this share of gravity in the screen's plane (the phone lying flat), the level last seen is kept
+  fill: number // share of the letters' box the liquid fills
+  grid: number // wall cells to the letters' height
+  radius: number // how far a drop reaches its neighbours (share of the letters' height)
+  stiffness: number // how hard the liquid keeps its density (liquid.ts)
+  nearStiffness: number // how hard drops too close are pushed apart
+  viscosity: number // how much drops moving apart or together slow that
+  gravity: number // letters' heights per s², the phone upright
+  shake: number // how much of the phone's own movement the liquid feels (it's left behind as the phone moves)
+  steps: number // simulation steps per second
+  drop: number // a drop's drawn radius (share of its reach)
+  blur: number // how far drops run together (share of their reach)
   outline: number // px
 }
 
@@ -36,22 +39,32 @@ export function sloshOnTap(el: HTMLElement, glyph: GlyphText, options: SloshOpti
   el.addEventListener('click', async () => {
     if (asked || !narrow() || typeof DeviceOrientationEvent === 'undefined') return
     asked = true
-    const ask = (DeviceOrientationEvent as unknown as PermissionAsking).requestPermission
-    if (ask && (await ask().catch(() => 'denied')) !== 'granted') {
+    // (both asked in the tap itself, as iOS wants)
+    const ask = (api: unknown) => (api as PermissionAsking | undefined)?.requestPermission?.().catch(() => 'denied' as const)
+    const [orientation] = await Promise.all([ask(DeviceOrientationEvent), ask(globalThis.DeviceMotionEvent)])
+    if (orientation !== undefined && orientation !== 'granted') {
       asked = false // (asked again on the next tap)
       return
     }
-    let liquid: ((e: DeviceOrientationEvent) => void) | undefined
+    let felt: Felt | undefined
     addEventListener('deviceorientation', (e) => {
       if (e.beta === null || e.gamma === null) return // (no sensor: stays filled)
-      liquid ??= pour(glyph, options, narrow)
-      liquid(e)
+      felt ??= pour(glyph, options, narrow)
+      felt.orientation(e)
     })
+    addEventListener('devicemotion', (e) => felt?.motion(e))
   })
 }
 
-// Turns the name into liquid and outlines; gives back what takes each orientation reading.
-function pour(glyph: GlyphText, options: SloshOptions, shown: () => boolean): (e: DeviceOrientationEvent) => void {
+interface Felt {
+  orientation: (e: DeviceOrientationEvent) => void
+  motion: (e: DeviceMotionEvent) => void
+}
+
+const GRAVITY = 9.81 // m/s²
+
+// Turns the name into liquid and outlines; gives back what takes the device's readings.
+function pour(glyph: GlyphText, options: SloshOptions, shown: () => boolean): Felt {
   const { svg, ink, paint, letters } = glyph
   const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string>) => {
     const e = document.createElementNS(SVG_NS, tag)
@@ -59,11 +72,46 @@ function pour(glyph: GlyphText, options: SloshOptions, shown: () => boolean): (e
     return e
   }
 
+  // the walls: the letters' box (a cell's worth of margin round it, outside)
+  const H = ink.height
+  const cell = H / options.grid
+  const pad = 2
+  const cols = Math.ceil(ink.width / cell) + 2 * pad
+  const rows = Math.ceil(H / cell) + 2 * pad
+  const inside = new Uint8Array(cols * rows)
+  for (let r = pad; r < rows - pad; r++) inside.fill(1, r * cols + pad, (r + 1) * cols - pad)
+  const reach = options.radius * options.grid
+  const water = liquid(wallsFrom(inside, cols, rows), options.fill, {
+    radius: reach,
+    stiffness: options.stiffness,
+    nearStiffness: options.nearStiffness,
+    viscosity: options.viscosity,
+  })
+  const toFont = (c: number) => c * cell
+  const origin = { x: ink.x - pad * cell, y: ink.y - pad * cell }
+
+  // the liquid: its drops, run together, as a mask over the gradient (which is already cut
+  // to the letters)
   const id = `slosh-${Math.random().toString(36).slice(2)}`
-  const surface = el('path', {})
-  const clip = el('clipPath', { id, clipPathUnits: 'userSpaceOnUse' })
-  clip.append(surface)
-  svg.querySelector('defs')!.append(clip)
+  const region = {
+    x: String(ink.x - H),
+    y: String(ink.y - H),
+    width: String(ink.width + 2 * H),
+    height: String(3 * H),
+  }
+  const goo = el('filter', { id: `${id}-goo`, filterUnits: 'userSpaceOnUse', ...region })
+  goo.append(
+    el('feGaussianBlur', { stdDeviation: String(toFont(reach * options.blur)) }),
+    el('feColorMatrix', { type: 'matrix', values: '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -12' }),
+  )
+  const drops = el('path', { fill: 'white', filter: `url(#${id}-goo)` })
+  const mask = el('mask', { id: `${id}-liquid`, maskUnits: 'userSpaceOnUse', ...region })
+  mask.append(drops)
+  svg.querySelector('defs')!.append(goo, mask)
+  const held = el('g', {})
+  paint.replaceWith(held)
+  held.append(paint)
+
   const outlines = el('g', { fill: 'none', stroke: glyph.gradient, 'stroke-linejoin': 'round' })
   for (const { group, path } of letters) {
     const g = el('g', { transform: group.getAttribute('transform') ?? '' })
@@ -72,59 +120,66 @@ function pour(glyph: GlyphText, options: SloshOptions, shown: () => boolean): (e
   }
   svg.append(outlines)
 
-  // The surface: through the level's point at the letters' middle, at an angle (on the
-  // screen, y down: 0 is level), the liquid on the side away from up
-  const H = ink.height
-  const center = { x: ink.x + ink.width / 2, y: ink.y + H * (1 - options.fill) }
-  const reach = 2 * Math.hypot(ink.width, H) // past the letters every way, whatever the angle
-  const step = (options.waveLength * H) / 8
-  let angle = 0
-  let target = 0
-  let spin = 0 // rad/s
-  let ripple = 0 // height, font units
-  let last: number | undefined
-  let on = false
-
-  const shape = (time: number) => {
-    const t = { x: Math.cos(angle), y: Math.sin(angle) }
-    const down = { x: -Math.sin(angle), y: Math.cos(angle) }
-    const at = (s: number, off: number) => `${center.x + t.x * s + down.x * off} ${center.y + t.y * s + down.y * off}`
-    const points: string[] = []
-    for (let s = -reach; s <= reach; s += step) {
-      points.push(at(s, -ripple * Math.sin(2 * Math.PI * (s / (options.waveLength * H) - options.waveSpeed * time))))
+  const r = toFont(reach * options.drop)
+  const draw = () => {
+    let d = ''
+    for (let i = 0; i < water.count; i++) {
+      const x = origin.x + toFont(water.x[i])
+      const y = origin.y + toFont(water.y[i])
+      d += `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
     }
-    return `M${points.join('L')}L${at(reach, 2 * reach)}L${at(-reach, 2 * reach)}Z`
+    drops.setAttribute('d', d)
   }
 
+  // what the liquid feels, in the drawing's directions (x right, y down), in m/s²: gravity
+  // (from the orientation) less the phone's own acceleration (from its motion)
+  let down = { x: 0, y: GRAVITY }
+  let moving = { x: 0, y: 0 }
+  // per step², in cells
+  const perStep = (options.gravity * options.grid) / GRAVITY / options.steps ** 2
+
+  let on = false
+  let last: number | undefined
+  let owed = 0 // simulation time not yet stepped (s)
   const frame = (now: number) => {
     requestAnimationFrame(frame)
     const show = shown()
     if (show !== on) {
       on = show
-      if (on) paint.setAttribute('clip-path', `url(#${id})`)
-      else paint.removeAttribute('clip-path')
+      if (on) held.setAttribute('mask', `url(#${id}-liquid)`)
+      else held.removeAttribute('mask')
       outlines.style.display = on ? '' : 'none'
+      last = undefined
     }
-    const dt = last === undefined ? 0 : Math.min(0.05, (now - last) / 1000) // (a long gap: as if a short one)
+    if (!on) return
+    // (a long gap, as if a short one: no catching up)
+    owed += last === undefined ? 0 : Math.min(0.05, (now - last) / 1000)
     last = now
-    let off = target - angle
-    off = Math.atan2(Math.sin(off), Math.cos(off)) // the short way round
-    spin += (options.stiffness * off - options.damping * spin) * dt
-    angle += spin * dt
-    ripple = Math.max(ripple * Math.exp(-options.waveDecay * dt), Math.min(options.waveMax, options.wave * Math.abs(spin)) * H)
-    if (on) surface.setAttribute('d', shape(now / 1000))
+    const felt = {
+      x: (down.x - options.shake * moving.x) * perStep,
+      y: (down.y - options.shake * moving.y) * perStep,
+    }
+    for (; owed >= 1 / options.steps; owed -= 1 / options.steps) water.step(felt)
+    draw()
   }
   requestAnimationFrame(frame)
 
-  // "up", in the device's own axes (x right, y up the screen), from its orientation
-  // (W3C: β about x, γ about y; α, about the vertical, doesn't move it); the surface lies
-  // across it
-  return (e) => {
-    const rad = Math.PI / 180
-    const beta = e.beta! * rad
-    const gamma = e.gamma! * rad
-    const up = { x: -Math.cos(beta) * Math.sin(gamma), y: Math.sin(beta) }
-    if (Math.hypot(up.x, up.y) < options.flat) return
-    target = Math.atan2(up.x, up.y)
+  return {
+    // "up", in the device's own axes (x right, y up the screen), from its orientation (W3C:
+    // β about x, γ about y; α, about the vertical, doesn't move it); down on the screen is
+    // the other way, y flipped for the drawing. Its length is the share of gravity in the
+    // screen's plane (flat on a table, next to none: the liquid just sits).
+    orientation: (e) => {
+      const rad = Math.PI / 180
+      const beta = e.beta! * rad
+      const gamma = e.gamma! * rad
+      const up = { x: -Math.cos(beta) * Math.sin(gamma), y: Math.sin(beta) }
+      down = { x: -up.x * GRAVITY, y: up.y * GRAVITY }
+    },
+    // the phone's acceleration without gravity, device axes (y up the screen): y flipped
+    motion: (e) => {
+      const a = e.acceleration
+      moving = { x: a?.x ?? 0, y: -(a?.y ?? 0) }
+    },
   }
 }
