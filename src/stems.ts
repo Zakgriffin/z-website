@@ -15,9 +15,12 @@
 // A stem is in its color when it's hovered or it's the project shown, whole (line, head and
 // name) or not at all; the color spreads over it and drains back (color, below).
 import type { Project } from './projects.ts'
-import { drawText, type DrawOptions } from './text-draw.ts'
+import { drawColorOnHover, drawText, type DrawOptions } from './text-draw.ts'
 import { dragToFling } from './fling.ts'
 import { circleInk, spreadCurve, spreadEasing, spreadEasingIn } from './ink.ts'
+// (Lucide's, lucide.dev: line drawings, as the contact icons)
+import volumeIcon from './assets/icons/volume-2.svg?raw'
+import volumeOffIcon from './assets/icons/volume-x.svg?raw'
 
 export interface ProjectsParts {
   chapter: HTMLElement // the Projects part of the Work chapter; its left edge is the through-line
@@ -38,8 +41,14 @@ export function projectStems(
   // (how many, for CSS: a stem's share of the branch)
   chapter.style.setProperty('--stem-count', String(projects.length))
   let open = false
+  // whether sound is on (for every video: the speaker on any turns it on or off), and the
+  // videos, each by its project's place
+  let soundOn = false
+  const videos: { video: HTMLVideoElement; i: number }[] = []
   let settling: number | undefined
 
+  // a project's place along the name's gradient, for its stem's color (and its Read More's)
+  const along = (i: number) => String(i / Math.max(1, projects.length - 1))
   const stemEls = projects.map((project, i) => {
     const button = el('button', 'stem', { type: 'button' })
     const label = el('span', 'stem-label', {}, project.name)
@@ -52,20 +61,92 @@ export function projectStems(
     button.style.setProperty('--i', String(i))
     // (each stands at the right edge of its share of the branch)
     button.style.setProperty('--at', String((i + 1) / projects.length))
-    button.style.setProperty('--along', `${i / Math.max(1, projects.length - 1)}`)
+    button.style.setProperty('--along', along(i))
     return color(button, label, line)
   })
 
-  const projectEls = projects.map((project) => {
+  const projectEls = projects.map((project, i) => {
     const article = el('article', 'project')
     article.append(
       el('h2', 'project-title', {}, project.name),
       el('p', 'project-description', {}, project.description),
-      el('div', 'project-image', { role: 'img', 'aria-label': 'Image placeholder' }),
+      media(project, i),
     )
     list.append(article)
+    readMore(article, i)
     return article
   })
+
+  // what's shown of a project: its picture, or its video playing on its own (looping);
+  // without either, a stand-in. A video starts muted, as a browser only plays sound after a
+  // click; one with a sound track gets a speaker button in its bottom left corner, turning
+  // sound on or off for every video at once (soundOn, below).
+  // In a box, its frame: hovered, lines draw in from its top right and bottom left
+  // corners along its edges, meeting at the other two (CSS), in its project's color.
+  function media(project: Project, i: number) {
+    const box = el('div', 'project-image')
+    box.style.setProperty('--along', along(i))
+    box.append(...content(project, i), ...['top', 'right', 'bottom', 'left'].map((edge) => el('span', `frame-line ${edge}`)))
+    return box
+  }
+  function content({ name, media }: Project, i: number): HTMLElement[] {
+    if (media?.kind === 'image') return [el('img', '', { src: media.url, alt: name })]
+    if (!media) return [el('span', '', { role: 'img', 'aria-label': 'Image placeholder' })]
+    const flags = { autoplay: '', loop: '', playsinline: '' }
+    const video = el('video', '', { src: media.url, 'aria-label': name, ...flags }) as HTMLVideoElement
+    // (muted as a property: the attribute set after creation doesn't mute, and a video with
+    // a sound track then isn't allowed to play on its own)
+    video.muted = true
+    videos.push({ video, i })
+    const speaker = el('button', 'video-sound', { type: 'button', hidden: '', 'aria-label': 'Turn sound on' })
+    speaker.innerHTML = volumeIcon + volumeOffIcon
+    const [onIcon, offIcon] = speaker.querySelectorAll('svg')
+    onIcon.classList.add('sound-on-icon')
+    offIcon.classList.add('sound-off-icon')
+    speaker.addEventListener('click', () => setSound(!soundOn))
+    // hovered, it takes its project's color (its Read More's), its lines drawn over as a
+    // contact icon's are
+    speaker.style.setProperty('--along', along(i))
+    const speakerColor = () => getComputedStyle(speaker).getPropertyValue('--along-color')
+    drawColorOnHover(speaker, speaker, speakerColor, hoverDraw, [onIcon, offIcon])
+    // shown once the video's found to have sound (a browser tells only once it's playing)
+    const check = () => {
+      if (!hasSound(video)) return
+      speaker.hidden = false
+      video.removeEventListener('timeupdate', check)
+    }
+    video.addEventListener('timeupdate', check)
+    return [video, speaker]
+  }
+
+  function setSound(on: boolean) {
+    soundOn = on
+    heard()
+    document.documentElement.classList.toggle('sound-on', on)
+    for (const button of list.querySelectorAll('.video-sound'))
+      button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on')
+  }
+
+  // A project's Read More, at the end of it: outlined as the Send button, and hovered, in
+  // its stem's color the same way (it goes nowhere yet). (Added once the project's on the
+  // page: its ink reads its color there.)
+  function readMore(article: HTMLElement, i: number) {
+    const button = el('button', 'outline-button project-more', { type: 'button' })
+    const word = el('span', '', {}, 'Read More')
+    const outline = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    outline.setAttribute('aria-hidden', 'true')
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    rect.setAttribute('width', '100%')
+    rect.setAttribute('height', '100%')
+    outline.append(rect)
+    button.append(word, outline)
+    button.style.setProperty('--along', along(i))
+    article.append(button)
+    const stemColor = () => getComputedStyle(button).getPropertyValue('--along-color')
+    drawColorOnHover(button, word, stemColor, hoverDraw)
+    const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
+    circleInk(button, outline, `read-more-${i}`, spreadTime).update(stemColor(), true)
+  }
 
   // the project shown: its head filled, and in its color
   const select = (i: number) =>
@@ -74,6 +155,11 @@ export function projectStems(
       stem.set({ selected: k === i })
     })
   const shown = () => Math.round(list.scrollLeft / Math.max(1, list.clientWidth))
+  // With sound on, only the project shown is heard, and only while the projects are open:
+  // moving on to another (halfway there), its video's sound takes over from the last's
+  const heard = () => {
+    for (const { video, i } of videos) video.muted = !(soundOn && open && i === shown())
+  }
   // where the strip is scrolled to, for the bar along the branch (CSS): how far along it the
   // view starts, how much of it the view is, and how far through the projects (0 to 1, as
   // the stems' --along)
@@ -88,6 +174,7 @@ export function projectStems(
     () => {
       select(shown())
       scrolled()
+      heard()
     },
     { passive: true },
   )
@@ -219,6 +306,7 @@ export function projectStems(
       select(i)
       chapter.classList.add('down', 'open')
       list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
+      heard()
       growBar(stemEls[i])
       // once the last head is down, they pop up and down as picked without waiting turns
       const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
@@ -229,6 +317,7 @@ export function projectStems(
   const close = () => {
     if (!open) return
     open = false
+    heard()
     clearTimeout(settling)
     chapter.classList.remove('down', 'open', 'settled')
     // the bar draws back into the shown stem's foot first, then the stem's color drains
@@ -326,6 +415,17 @@ const el = (tag: string, className: string, attrs: Record<string, string> = {}, 
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
   if (text !== undefined) e.textContent = text
   return e
+}
+
+// Whether a video has a sound track, as far as the browser says: Firefox outright, Chrome
+// once it has decoded some of it (while playing, even muted), Safari by its tracks
+const hasSound = (video: HTMLVideoElement): boolean => {
+  const v = video as HTMLVideoElement & {
+    mozHasAudio?: boolean
+    webkitAudioDecodedByteCount?: number
+    audioTracks?: { length: number }
+  }
+  return !!v.mozHasAudio || (v.webkitAudioDecodedByteCount ?? 0) > 0 || (v.audioTracks?.length ?? 0) > 0
 }
 
 // A critically damped spring, `off` from where it's pulled to and moving at `speed` (per

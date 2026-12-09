@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .wrangler
+
+# project images and videos: not tracked yet (names still changing); they show on the dev server only
+src/assets/projects/

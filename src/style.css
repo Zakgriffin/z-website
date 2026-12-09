@@ -1,4 +1,6 @@
 :root {
+  /* an outlined button's padding above and below its word (Send, Read More: .outline-button) */
+  --button-padding: 0.3em;
   --font: 'Chakra Petch';
   /* everything is sized by the page width (cqw = percent of it, see body) so the
      layout keeps its proportions at any width; text size of the nav items and tagline */
@@ -731,6 +733,12 @@ body {
      through-line, and the text the same again past it */
   --step-size: var(--stem-circle);
   --step-gap: calc((var(--page-margin) - var(--step-size)) / 2);
+  /* a project image's frame (hovered): how far out from the image its lines sit, and so
+     the room kept around the image for them (the strip clips what's past its own edges):
+     the strip reaches that far past its place on the right and its margins give it up
+     above and below, so neither the image nor anything else moves */
+  --frame-gap: 0.8cqw;
+  --frame-room: calc(var(--frame-gap) + var(--line-width));
   position: relative;
   padding-top: var(--part-header-above);
   display: grid;
@@ -767,7 +775,7 @@ body {
   min-width: 100%;
   /* the send button's padding above and below its word, and so its height; the space
      between it and the message box above, and between it and the rows below, is that */
-  --send-padding: 0.3em;
+  --send-padding: var(--button-padding);
   --send-height: calc(1lh + 2 * var(--send-padding));
   margin-bottom: var(--send-height);
   display: flex;
@@ -886,19 +894,20 @@ body {
   stroke: var(--along-color);
 }
 
-/* the send button: its word in an outline (SVG). Hovered, the Contact section's color is
-   drawn in over its word as over a contact row's, and spreads over its outline from the
-   pointer as over a step button's (contact.ts) */
-.contact-send button {
+/* an outlined button (Send, a project's Read More): its word in an outline (SVG). Hovered,
+   its color (the Contact section's; the project's stem's) is drawn in over its word as over
+   a contact row's, and spreads over its outline from the pointer as over a step button's
+   (contact.ts, stems.ts) */
+.outline-button {
   all: unset;
   position: relative;
-  padding: var(--send-padding) 1em;
+  padding: var(--button-padding) 1em;
   color: var(--line-color);
   cursor: pointer;
   transition: color var(--view-fade);
 }
 
-.contact-send button svg {
+.outline-button svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -907,7 +916,7 @@ body {
   transition: color var(--view-fade);
 }
 
-.contact-send button:disabled {
+.outline-button:disabled {
   cursor: default;
   color: var(--dim-color);
 }
@@ -1098,9 +1107,10 @@ body {
    (--along, set by contact.ts and stems.ts), as a nav item's. Registered as a color so
    script reads it back resolved. */
 .contact-way,
-.contact-send button,
+.outline-button,
 .stem,
-.project-step {
+.project-step,
+.video-sound {
   --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
 }
 
@@ -1560,9 +1570,12 @@ body {
   scrollbar-width: none;
   /* --projects-space from the header to its top (the header's margin, less the stems'
      hover room, plus that room here), and the same again from its bottom (a project's
-     image) to the branch below it */
-  margin-top: calc(var(--stem-pop) + var(--stem-bob));
-  margin-bottom: calc(var(--projects-space) + var(--line-width));
+     image) to the branch below it. Inside those, and past its right edge, room for an
+     image's frame (--frame-room, #projects). */
+  margin-top: calc(var(--stem-pop) + var(--stem-bob) - var(--frame-room));
+  margin-bottom: calc(var(--projects-space) + var(--line-width) - var(--frame-room));
+  margin-right: calc(-1 * var(--frame-room));
+  padding-block: var(--frame-room);
   visibility: hidden;
   opacity: 0;
   transition:
@@ -1781,7 +1794,7 @@ body {
 }
 
 /* a project: the strip's width, its content in from the through-line: its title over its
-   description on the left, its image on the right (--view-width wide), its top level with
+   description over its Read More on the left, its image on the right (--view-width wide), its top level with
    the title's */
 .project {
   flex: none;
@@ -1789,11 +1802,14 @@ body {
   box-sizing: border-box;
   /* in past the previous project's button, --step-gap clear of it (#projects) */
   padding-left: calc(2 * var(--step-gap) + var(--step-size));
+  /* (the strip's room past its right edge for the image's frame, #projects: its content
+     ends where it would without it) */
+  padding-right: var(--frame-room);
   scroll-snap-align: start;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--view-width);
-  grid-template-rows: auto 1fr;
-  grid-template-areas: 'title image' 'description image';
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: 'title image' 'description image' 'more image';
   column-gap: var(--head-gap);
   align-items: start;
 }
@@ -1810,11 +1826,20 @@ body {
   grid-area: image;
 }
 
+/* its Read More under its description, level with its text's left and its image's bottom */
+.project-more {
+  grid-area: more;
+  justify-self: start;
+  align-self: end;
+  font-size: var(--job-description-size);
+  letter-spacing: var(--tracking);
+}
+
 /* narrow, its image over its title and description, the whole width */
 :root.narrow .project {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto;
-  grid-template-areas: 'image' 'title' 'description';
+  grid-template-areas: 'image' 'title' 'description' 'more';
 }
 
 :root.narrow .project-image {
@@ -1838,11 +1863,115 @@ body {
   line-height: 1.4;
 }
 
-/* a stand-in until the real images: a block in the description's gray, faded as the
-   hexagons' outlines are */
+/* its picture or video, filling its box, cropped; without one, a stand-in: the box in the
+   description's gray, faded as the hexagons' outlines are */
 .project-image {
-  aspect-ratio: 16 / 9;
+  position: relative;
+  /* its shape (width over height) */
+  --image-aspect: calc(16 / 9);
+  aspect-ratio: var(--image-aspect);
   background: var(--faint-color);
+  /* its frame's lines: how long they take to draw in, and their pace: easing out, slowing
+     into the corners (and back out, the same) */
+  --frame-draw: 400ms;
+  --frame-ease: ease-out;
+  /* how long each line is: this much of the frame's short side (its height), the same on
+     every side, so each corner's two lines are as long as each other */
+  --frame-reach: 0.5;
+}
+
+.project-image > :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Its frame: a line along each edge, --frame-gap out from it (#projects), in its
+   project's color. Hovered, two grow from its top right corner (along the top and down
+   the right side) and two from its bottom left (up the left side and along the bottom),
+   each --frame-reach of the frame's height long. */
+.frame-line {
+  --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
+  /* (the frame's height: the image's, out to the lines on either side; the image's
+     height from its width for the lines along the top and bottom, whose percentages are
+     of its width) */
+  --frame-line-length: calc(var(--frame-reach) * (100% + 2 * var(--frame-room)));
+  position: absolute;
+  background: var(--along-color);
+  pointer-events: none;
+  transition: scale var(--frame-draw) var(--frame-ease);
+}
+
+.frame-line:is(.top, .bottom) {
+  --frame-line-length: calc(var(--frame-reach) * (100% / var(--image-aspect) + 2 * var(--frame-room)));
+  width: var(--frame-line-length);
+  height: var(--line-width);
+  scale: 0 1;
+}
+
+.frame-line:is(.left, .right) {
+  width: var(--line-width);
+  height: var(--frame-line-length);
+  scale: 1 0;
+}
+
+.frame-line.top { top: calc(-1 * var(--frame-room)); right: calc(-1 * var(--frame-room)); transform-origin: right; }
+.frame-line.right { top: calc(-1 * var(--frame-room)); right: calc(-1 * var(--frame-room)); transform-origin: top; }
+.frame-line.bottom { bottom: calc(-1 * var(--frame-room)); left: calc(-1 * var(--frame-room)); transform-origin: left; }
+.frame-line.left { bottom: calc(-1 * var(--frame-room)); left: calc(-1 * var(--frame-room)); transform-origin: bottom; }
+
+.project-image:hover .frame-line {
+  scale: 1;
+}
+
+/* its speaker, in its bottom left corner: sound on or off for every video (stems.ts), the
+   icon showing which */
+.video-sound {
+  all: unset;
+  position: absolute;
+  left: 0.6em;
+  bottom: 0.6em;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.5);
+  color: var(--line-color);
+  font-size: var(--job-description-size);
+  cursor: pointer;
+}
+
+.video-sound[hidden] {
+  display: none;
+}
+
+.video-sound :is(.sound-on-icon, .sound-off-icon) {
+  grid-area: 1 / 1;
+  /* their own white, not the button's: hovered, the button is the hover draw's text and
+     takes the color at once, which the icons wait to be drawn in */
+  color: var(--line-color);
+  width: 1.05em;
+  height: 1.05em;
+  /* back from its hover color (stems.ts), it fades back */
+  transition: color var(--view-fade);
+}
+
+/* its lines at the site's line width however large it is, as the contact icons' */
+.video-sound :is(.sound-on-icon, .sound-off-icon) * {
+  stroke-width: var(--line-width);
+  vector-effect: non-scaling-stroke;
+}
+
+/* (the icon showing: sound off, or once it's on, sound on) */
+.video-sound .sound-on-icon,
+:root.sound-on .video-sound .sound-off-icon {
+  display: none;
+}
+
+:root.sound-on .video-sound .sound-on-icon {
+  display: block;
 }
 
 /* the honeycomb and the face side by side, evenly spaced */

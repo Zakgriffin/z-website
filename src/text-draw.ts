@@ -115,7 +115,8 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
 
   // when each letter (and line drawing, after them) starts: evenly in turn, or in step with
   // its distance from `from`
-  const lines = options.to ? (options.lines ?? []) : []
+  // (only drawings showing: one not laid out, e.g. display: none, has no place to spread from)
+  const lines = options.to ? (options.lines ?? []).filter((l) => l.getClientRects().length > 0) : []
   const items = [...boxes, ...lines.map((l) => l.getBoundingClientRect())]
   const spread = Math.max(0, options.total - options.trace - options.fill)
   const spreadFrom = options.from
@@ -128,7 +129,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   const startOf = (i: number) =>
     spreadFrom === undefined
       ? (i * spread) / Math.max(1, items.length - 1)
-      : farthest > 0
+      : farthest > 0 && items.length > 1 // (alone, there's no spread to take part in: it starts at once)
         ? (options.pace ?? ((d: number) => d))(Math.min(away[i], farthest) / farthest) * spread
         : 0
   const animations: Animation[] = []
@@ -158,7 +159,9 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
   })
 
   // The line drawings: each of their strokes copied in the color and traced over them, then
-  // they take the color as the copies fade. (With a stroke that keeps its width however the
+  // they take the color under the copies, which stay till the end. (A copy is the stroke
+  // itself, so it has nothing to fade into: fading it as the stroke took the color showed
+  // both half see-through, the drawing paling for a moment.) (With a stroke that keeps its width however the
   // drawing is scaled, dashes are measured on screen, so lengths are too.)
   const traces: SVGElement[] = []
   lines.forEach((art, k) => {
@@ -172,7 +175,7 @@ export async function drawText(el: HTMLElement, options: DrawOptions): Promise<v
       shape.after(copy)
       traces.push(copy)
       const length = shape.getTotalLength() * (getComputedStyle(shape).vectorEffect === 'non-scaling-stroke' ? onScreen : 1)
-      animations.push(...traceOutline(copy, length, start, options))
+      animations.push(traceIn(copy, length, start, options))
     }
     animations.push(art.animate([{ color: getComputedStyle(art).color }, { color }], timing(start + options.trace, options.fill, 'ease-out')))
   })
@@ -347,15 +350,20 @@ export const timing = (delay: number, duration: number, easing: string): Keyfram
 })
 
 // An outline tracing itself in from `start` (over `trace` ms), then fading out (over `fill`
-// ms) as what it outlines comes in under it: hidden until then by its dash (one dash as long
-// as the outline, `length`, pushed out of sight).
+// ms) as what it outlines comes in under it
 export function traceOutline(path: SVGElement, length: number, start: number, options: DrawOptions): Animation[] {
-  path.style.strokeDasharray = `${length}`
-  path.style.strokeDashoffset = `${length}`
   return [
-    path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], timing(start, options.trace, 'ease-in-out')),
+    traceIn(path, length, start, options),
     path.animate([{ strokeOpacity: 1 }, { strokeOpacity: 0 }], timing(start + options.trace, options.fill, 'ease-out')),
   ]
+}
+
+// An outline tracing itself in from `start` (over `trace` ms), staying once in: hidden until
+// then by its dash (one dash as long as the outline, `length`, pushed out of sight)
+export function traceIn(path: SVGElement, length: number, start: number, options: DrawOptions): Animation {
+  path.style.strokeDasharray = `${length}`
+  path.style.strokeDashoffset = `${length}`
+  return path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], timing(start, options.trace, 'ease-in-out'))
 }
 
 // Hovering `target` draws `color` in over `text`, and any line drawings with it (a recolor,
