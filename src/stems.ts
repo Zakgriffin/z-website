@@ -70,7 +70,7 @@ export function projectStems(
     const image = media(project, i)
     // (clicked, its image opens it out; not its speaker, which turns sound on or off)
     image.addEventListener('click', (e) => {
-      if (!(e.target as Element).closest('.video-sound')) openOut(i)
+      if (!(e.target as Element).closest('.video-sound, .video-scrub')) openOut(i)
     })
     article.append(
       el('h2', 'project-title', {}, project.name),
@@ -93,11 +93,11 @@ export function projectStems(
   function media(project: Project, i: number) {
     const box = el('div', 'project-image')
     box.style.setProperty('--along', along(i))
-    box.append(...content(project, i), ...['top', 'right', 'bottom', 'left'].map((edge) => el('span', `frame-line ${edge}`)))
+    box.append(...content(project, i, box), ...['top', 'right', 'bottom', 'left'].map((edge) => el('span', `frame-line ${edge}`)))
     return box
   }
-  function content({ name, media }: Project, i: number): HTMLElement[] {
-    if (media?.kind === 'image') return [el('img', '', { src: media.url, alt: name, loading: 'lazy' })]
+  function content({ name, media }: Project, i: number, box: HTMLElement): HTMLElement[] {
+    if (media?.kind === 'image') return [shape(el('img', '', { src: media.url, alt: name, loading: 'lazy' }), box)]
     if (!media) return [el('span', '', { role: 'img', 'aria-label': 'Image placeholder' })]
     // (not autoplay: only one plays at a time, picked below; its file given it only then,
     // so nothing of it's loaded before, and taken back once it's out of view, so only what's
@@ -107,7 +107,7 @@ export function projectStems(
     // picture, not the video's poster: Safari drops the poster as soon as the video starts
     // loading, leaving the box empty, and at a stand-in size until it knows the video's
     // (the picture also gives the box its size, CSS).
-    const poster = media.poster ? [el('img', 'video-poster', { src: media.poster, alt: '', loading: 'lazy' })] : []
+    const poster = media.poster ? [shape(el('img', 'video-poster', { src: media.poster, alt: '', loading: 'lazy' }), box)] : []
     const drawn = () => poster[0]?.classList.add('drawn')
     const awaitDrawn = () => {
       poster[0]?.classList.remove('drawn')
@@ -161,7 +161,54 @@ export function projectStems(
       video.removeEventListener('timeupdate', check)
     }
     video.addEventListener('timeupdate', check)
-    return [video, ...poster, loading, speaker]
+    return [video, ...poster, loading, speaker, scrub(video, box)]
+  }
+
+  // A video's scrub bar: a line along its bottom, after the speaker, filled as far as it's
+  // played (in its project's color), shown while the video's hovered (CSS). Pressed or
+  // dragged along, the video goes to that point. (Its fill follows the video only while
+  // the bar's shown: its box hovered.)
+  function scrub(video: HTMLVideoElement, box: HTMLElement) {
+    const bar = el('div', 'video-scrub')
+    const line = el('span', 'video-scrub-line')
+    line.append(el('span', 'video-scrub-fill'))
+    bar.append(line)
+    let following = 0
+    const show = () => bar.style.setProperty('--played', String(video.duration ? video.currentTime / video.duration : 0))
+    const follow = () => {
+      show()
+      following = requestAnimationFrame(follow)
+    }
+    bar.addEventListener('pointerdown', (e) => {
+      bar.setPointerCapture(e.pointerId)
+      bar.classList.add('scrubbing')
+      seek(e)
+    })
+    const seek = (e: PointerEvent) => {
+      if (!bar.hasPointerCapture(e.pointerId) || !video.duration) return
+      const r = line.getBoundingClientRect()
+      video.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * video.duration
+      show()
+    }
+    bar.addEventListener('pointermove', seek)
+    bar.addEventListener('lostpointercapture', () => bar.classList.remove('scrubbing'))
+    box.addEventListener('pointerenter', () => (following ||= requestAnimationFrame(follow)))
+    box.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(following)
+      following = 0
+    })
+    return bar
+  }
+
+  // A picture's shape (width over height), on its box once it's loaded, for sizing it whole
+  // in a project's detail (CSS): a video's from its first frame's picture. (None for one
+  // without a size of its own, as an SVG with only a viewBox.)
+  function shape(img: HTMLElement, box: HTMLElement) {
+    img.addEventListener('load', () => {
+      const { naturalWidth: w, naturalHeight: h } = img as HTMLImageElement
+      if (w && h) box.style.setProperty('--media-aspect', String(w / h))
+    })
+    return img
   }
 
   function setSound(on: boolean) {
@@ -241,7 +288,10 @@ export function projectStems(
             return list
           }
           const box = media({ ...projects[i], media: d.media }, i)
-          if (d.scale) box.style.setProperty('--detail-scale', String(d.scale))
+          if (d.scale) {
+            box.classList.add('scaled')
+            box.style.setProperty('--detail-scale', String(d.scale))
+          }
           return box
         }),
       )

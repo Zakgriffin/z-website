@@ -1937,21 +1937,25 @@ body {
 
 /* its detail: paragraphs (as its description) and pictures and videos, in order, each of
    those whole (the strip's width, as tall as its own shape makes it: none cropped), but
-   never taller than the window leaves room for below the nav (a tall one narrower, then,
-   centered) */
+   never taller than the window leaves room for below the nav: a tall one's box narrower
+   then, to its shape (stems.ts sets --media-aspect), centered, so a video's controls sit
+   in from its own edges */
 .project-detail .project-image {
+  --tallest: calc(100svh - 2 * var(--nav-height));
   aspect-ratio: auto;
-  /* (one scaled down: that share of the width, at the left, as the text) */
-  width: calc(var(--detail-scale, 1) * 100%);
-  align-self: start;
+  width: min(calc(var(--detail-scale, 1) * 100%), var(--tallest) * var(--media-aspect, 1000));
+  align-self: center;
   /* (no stand-in gray behind it: shown whole, a picture with clear corners keeps them) */
   background: none;
 }
 
 .project-detail .project-image > :is(img, video) {
   height: auto;
-  max-height: calc(100svh - 2 * var(--nav-height));
-  object-fit: contain;
+}
+
+/* (one scaled down: that share of the width, at the left, as the text) */
+.project-detail .project-image.scaled {
+  align-self: start;
 }
 
 .project-detail {
@@ -2162,7 +2166,6 @@ body {
   place-items: center;
   width: 1.8em;
   height: 1.8em;
-  border-radius: 50%;
   background: rgb(0 0 0 / 0.5);
   color: var(--line-color);
   font-size: var(--job-description-size);
@@ -2198,6 +2201,62 @@ body {
 
 :root.sound-on .video-sound .sound-on-icon {
   display: block;
+}
+
+/* A video's scrub bar (stems.ts): a line along its bottom, level with the speaker's middle,
+   from beside it (or the corner, without one) to the far side, filled as far as the video's
+   played in its project's color, the rest in the speaker's backing. Shown while the
+   video's hovered, or being dragged; its height is the line's reach for a press, the line
+   itself thin in its middle. */
+.video-scrub {
+  --along-color: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--along, 0) * 100%));
+  --scrub-inset: 0.6em;
+  position: absolute;
+  left: calc(2 * var(--scrub-inset) + 1.8em);
+  right: var(--scrub-inset);
+  bottom: var(--scrub-inset);
+  height: 1.8em;
+  font-size: var(--job-description-size);
+  /* (the arrow, not the hand its box shows: pressing it doesn't open the project) */
+  cursor: default;
+  touch-action: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--view-fade);
+}
+
+.video-sound[hidden] ~ .video-scrub {
+  left: var(--scrub-inset);
+}
+
+.project-image:hover > .video-scrub,
+.video-scrub.scrubbing {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* the line: the speaker's backing all along, its played part over it; hovered or dragged,
+   thicker, as the stems' view bar */
+.video-scrub-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--line-width);
+  translate: 0 -50%;
+  background: rgb(0 0 0 / 0.5);
+  transition: height var(--stem-pop-time) ease-out;
+}
+
+.video-scrub:is(:hover, .scrubbing) .video-scrub-line {
+  height: var(--bar-thick);
+}
+
+.video-scrub-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--played, 0) * 100%);
+  background: var(--along-color);
 }
 
 /* the honeycomb and the face side by side, evenly spaced */
