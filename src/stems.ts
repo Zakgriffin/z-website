@@ -133,7 +133,7 @@ export function projectStems(
     // (not autoplay: only one plays at a time, picked below; its file given it only then,
     // so nothing of it's loaded before, and taken back once it's out of view, so only what's
     // in view holds a decoder: a browser holding many stalls)
-    const video = el('video', '', { 'aria-label': name, loop: '', playsinline: '' }) as HTMLVideoElement
+    const video = shape(el('video', '', { 'aria-label': name, loop: '', playsinline: '' }) as HTMLVideoElement, box)
     // Its first frame, as a picture over it, until the video draws a frame of its own. A
     // picture, not the video's poster: Safari drops the poster as soon as the video starts
     // loading, leaving the box empty, and at a stand-in size until it knows the video's
@@ -231,15 +231,15 @@ export function projectStems(
     return bar
   }
 
-  // A picture's shape (width over height), on its box once it's loaded, for sizing it whole
-  // in a project's detail (CSS): a video's from its first frame's picture. (None for one
-  // without a size of its own, as an SVG with only a viewBox.)
-  function shape(img: HTMLElement, box: HTMLElement) {
-    img.addEventListener('load', () => {
-      const { naturalWidth: w, naturalHeight: h } = img as HTMLImageElement
-      if (w && h) box.style.setProperty('--media-aspect', String(w / h))
-    })
-    return img
+  // A picture's or video's shape (width over height), on its box once it's loaded, for
+  // sizing it whole in a project's detail (CSS): a video's from its first frame's picture,
+  // and from itself once it knows its size (so one without that picture still fits). (None
+  // for one without a size of its own, as an SVG with only a viewBox.)
+  function shape<T extends HTMLElement>(media: T, box: HTMLElement): T {
+    const set = (w: number, h: number) => w && h && box.style.setProperty('--media-aspect', String(w / h))
+    if (media instanceof HTMLVideoElement) media.addEventListener('loadedmetadata', () => set(media.videoWidth, media.videoHeight))
+    else if (media instanceof HTMLImageElement) media.addEventListener('load', () => set(media.naturalWidth, media.naturalHeight))
+    return media
   }
 
   function setSound(on: boolean) {
