@@ -41,15 +41,11 @@
      after it */
   --reveal-at: 0.85;
   --reveal-follow: 250ms;
-  /* the red stretch that runs down the line while a nav click scrolls the page */
-  --pulse-color: #ff0000;
+  /* the colored stretch that runs along the line while a nav click scrolls the page (its
+     color, the name's gradient at --pulse-along: through-line.ts) */
   --pulse-length: 3cqw;
   --pulse-glow-width: round(up, 0.4cqw, 1px);
   --pulse-glow-opacity: 0.35;
-  /* how closely it trails the scroll (time to close most of the gap) */
-  --pulse-follow: 80ms;
-  /* the height in the view it rides at: 0 the nav's bottom edge, 1 the window's bottom */
-  --pulse-ride: 0.5;
   --pulse-fade: 200ms;
   /* Work > Projects: stems rising off a branch of the through-line. Their height, the circle on
      top, the gap between a name and its stem, and how far a stem rises when hovered */
@@ -719,9 +715,9 @@ body {
 }
 
 #through-line .pulse path {
-  stroke: var(--pulse-color);
+  stroke: color-mix(in srgb, var(--name-color-left), var(--name-color-right) calc(var(--pulse-along, 0) * 100%));
   stroke-dasharray: var(--pulse-length) var(--line-length);
-  stroke-dashoffset: calc(-1 * var(--pulse-at));
+  stroke-dashoffset: calc(var(--pulse-length) - var(--pulse-at));
 }
 
 /* a wider see-through band around the pulse */

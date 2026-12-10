@@ -22,11 +22,12 @@
 // When what it turns to changes, the turn glides there over --line-glide, the tick rising or
 // sinking to its new height on the way (from nothing, out of the line's own corner).
 //
-// Clicking a nav item sends a pulse (a short red stretch of the line) down the line while
-// the page scrolls there. It rides where the line crosses a height in the view below the
-// nav (--pulse-ride: 0 the nav's bottom edge, 1 the bottom of the window), and follows with
-// a short lag (--pulse-follow) so it slides along the jogs instead of jumping across them.
-// It fades out once the scroll ends and it has caught up.
+// Clicking a nav item sends a pulse (a short colored stretch of the line) along the line
+// while the page scrolls there. Its front end goes as the line's drawn end does: toward
+// where the line crosses the reveal height, easing after it (--reveal-follow), and never
+// past what's drawn, so drawing fresh it rides the drawn end itself; going back up, the
+// same. Its color is the nav items' at its place along the page: each item's own at its
+// chapter's top, blended in between. It fades out once the scroll ends and it has caught up.
 //
 // The line waits for `begin` (the cube's bottom corner branching), then draws down from the
 // cube at the pace it gives as far as the first screen shows it (to the bottom of the window
@@ -130,15 +131,19 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     }
   }
 
+  // Distance along the line to where it crosses the reveal height in the window. The page
+  // ends so that, at the very bottom, that height is the line's end; but scroll positions
+  // and zoom round, and it can fall a hair short. So at the bottom it's the end outright.
+  const crossing = () => {
+    const slack = 1 / devicePixelRatio
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - slack) return line.getTotalLength()
+    const at = parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
+    return lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top)
+  }
+
   const reveal = () => {
     if (intro === 'waiting') return
-    const at = parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
-    reached = Math.max(reached, lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top))
-    // The page ends so that, at the very bottom, that height is the line's end; but scroll
-    // positions and zoom round, and it can fall a hair short, leaving the end undrawn. So
-    // at the bottom it's drawn to the end outright.
-    const slack = 1 / devicePixelRatio
-    if (scrollY + innerHeight >= document.documentElement.scrollHeight - slack) reached = line.getTotalLength()
+    reached = Math.max(reached, crossing())
     if (lastFrame === undefined && drawn < reached) {
       lastFrame = performance.now()
       requestAnimationFrame(draw)
@@ -281,26 +286,36 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     else menuLast = undefined
   }
 
-  // Distance along the line to where it crosses the pulse's riding height.
-  const rideCrossing = () => {
-    const navBottom = nav.getBoundingClientRect().bottom
-    const ride = parseFloat(getComputedStyle(pulse).getPropertyValue('--pulse-ride'))
-    const y = navBottom + (innerHeight - navBottom) * ride
-    return lengthAtY(points, y - page.getBoundingClientRect().top)
+  // The pulse's color at a distance along the line: where that is down the page, between
+  // the nav items' chapters' tops, each item's place along the name's gradient (--along)
+  // (one per chapter: the first link to it)
+  const sections = links
+    .filter((l, k) => links.findIndex((m) => m.hash === l.hash) === k)
+    .map((l) => ({ el: document.getElementById(l.hash.slice(1)), along: parseFloat(l.style.getPropertyValue('--along')) || 0 }))
+  const alongAt = (distance: number) => {
+    const y = line.getPointAtLength(Math.max(0, distance)).y + page.getBoundingClientRect().top
+    const tops = sections.flatMap((s) => (s.el ? [{ y: s.el.getBoundingClientRect().top, along: s.along }] : []))
+    const next = tops.findIndex((t) => t.y > y)
+    if (next === 0) return tops[0].along
+    if (next < 0) return tops.at(-1)?.along ?? 0
+    const [a, b] = [tops[next - 1], tops[next]]
+    return a.along + ((b.along - a.along) * (y - a.y)) / (b.y - a.y)
   }
 
-  let pulseAt = 0 // distance along the line of the pulse's top end
+  let pulseAt = 0 // distance along the line of the pulse's front end
   let pulsing: { scrolling: boolean; lastFrame: number } | undefined
 
   const pulseFrame = (now: number) => {
     if (!pulsing) return
-    const target = rideCrossing()
-    const follow = cssTime(pulse, '--pulse-follow')
+    const target = Math.min(crossing(), reached)
+    const follow = cssTime(line, '--reveal-follow')
     pulseAt += (target - pulseAt) * (1 - Math.exp(-Math.max(0, now - pulsing.lastFrame) / follow))
+    pulseAt = Math.min(pulseAt, drawn)
     pulsing.lastFrame = now
-    // CSS draws each pulse path as one dash, --pulse-length long, starting at --pulse-at
+    // CSS draws each pulse path as one dash, --pulse-length long, ending at --pulse-at
     pulse.style.setProperty('--line-length', `${totalLength(points)}px`)
     pulse.style.setProperty('--pulse-at', `${pulseAt}px`)
+    pulse.style.setProperty('--pulse-along', String(alongAt(pulseAt)))
     // caught up to within a device pixel after the scroll has stopped
     if (!pulsing.scrolling && Math.abs(target - pulseAt) < 1 / devicePixelRatio) {
       pulsing = undefined
@@ -314,7 +329,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     link.addEventListener('click', () => {
       const section = document.getElementById(link.hash.slice(1))
       if (!section || !willScroll(section)) return
-      if (!pulsing) pulseAt = rideCrossing()
+      if (!pulsing) pulseAt = Math.min(crossing(), drawn)
       pulsing = { scrolling: true, lastFrame: performance.now() }
       pulse.classList.add('on')
       requestAnimationFrame(pulseFrame)
