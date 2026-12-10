@@ -1535,17 +1535,32 @@ body {
   cursor: default;
 }
 
+/* (filled with the page's background, so nothing behind shows through; not one at the
+   strip's end, which isn't there) */
+.project-step:not(:disabled) {
+  background: var(--page-bg);
+}
+
 /* The close button of a project opened out: a step button with two chevrons back, in the
    previous project's button's place (between the through-line and the project), level
    with the project's top, then sticking --step-gap below the nav as the page scrolls on
    down it. Shown only while one's opened out, when the step buttons go. */
 #projects .project-close {
+  /* (as far below the nav as in from the through-line: square to that corner) */
+  --close-inset: var(--step-gap);
   position: sticky;
-  top: calc(var(--nav-height) + var(--step-gap));
+  top: calc(var(--nav-height) + var(--close-inset));
   align-self: start;
   justify-self: start;
   margin-bottom: 0;
-  margin-left: var(--step-gap);
+  margin-left: var(--close-inset);
+}
+
+/* (narrow, the previous button's size and across, above it) */
+:root.narrow #projects .project-close {
+  --close-inset: calc(2 * var(--step-gap) + var(--step-size));
+  font-size: var(--job-description-size);
+  width: calc(1lh + 2 * var(--button-padding));
 }
 
 #projects.open:not(.opened-out) .project-close {
