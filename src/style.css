@@ -2161,6 +2161,41 @@ body {
   pointer-events: none;
 }
 
+/* Opened out, a picture or video clicked is viewed whole (stems.ts): over everything, the
+   page behind faded and blurred, it as big as the window allows a --view-margin from its
+   edges, in its own shape (its box sized to it: its controls in from its own edges). */
+.project.opened-out .project-image {
+  cursor: zoom-in;
+}
+
+.media-view {
+  --view-margin: calc(var(--page-margin) / 2);
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  place-items: center;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(8px);
+  cursor: zoom-out;
+}
+
+:root.viewing {
+  overflow: hidden;
+}
+
+:root.viewing .media-view {
+  display: grid;
+}
+
+.media-view .project-image {
+  --shape: var(--media-aspect, var(--image-aspect));
+  aspect-ratio: var(--shape);
+  width: min(100vw - 2 * var(--view-margin), (100svh - 2 * var(--view-margin)) * var(--shape));
+  background: none;
+  cursor: zoom-out;
+}
+
 /* its image, title and text (and the previous and next buttons) gliding to their places
    (view transitions): the text isn't
    stretched as its width changes, it's shown from its top left, at its size, the old

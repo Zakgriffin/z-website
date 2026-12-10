@@ -99,10 +99,6 @@ export function projectStems(
   const projectEls = projects.map((project, i) => {
     const article = el('article', 'project')
     const image = media(project, i)
-    // (clicked, its image opens it out; not its speaker, which turns sound on or off)
-    image.addEventListener('click', (e) => {
-      if (!(e.target as Element).closest('.video-sound, .video-scrub')) openOut(i)
-    })
     article.append(
       el('h2', 'project-title', {}, project.name),
       el('p', 'project-description', {}, project.description),
@@ -121,10 +117,17 @@ export function projectStems(
   // sound on or off for every video at once (soundOn, below).
   // In a box, its frame: hovered, lines draw in from its top right and bottom left
   // corners along its edges, meeting at the other two (CSS), in its project's color.
+  // Clicked (not on its speaker or scrub bar, which work the video), it opens its project
+  // out; opened out, it's viewed whole (view, below).
   function media(project: Project, i: number) {
     const box = el('div', 'project-image')
     box.style.setProperty('--along', along(i))
     box.append(...content(project, i, box), ...['top', 'right', 'bottom', 'left'].map((edge) => el('span', `frame-line ${edge}`)))
+    box.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('.video-sound, .video-scrub')) return
+      if (opened) view(box, project, i)
+      else openOut(i)
+    })
     return box
   }
   function content({ name, media }: Project, i: number, box: HTMLElement): HTMLElement[] {
@@ -367,11 +370,82 @@ export function projectStems(
   }
   closeButton.addEventListener('click', askClose)
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && opened) askClose()
+    if (e.key !== 'Escape') return
+    if (viewing) askCloseView()
+    else if (opened) askClose()
   })
   addEventListener('popstate', () => {
+    if (viewing && !history.state?.viewing) closeView()
     if (opened && history.state?.openedOut !== opened.i) closeOut(true)
   })
+
+  // Viewing a picture or video whole: over everything, as big as the window allows (a
+  // margin's half from its edges, in its own shape), the page behind faded and blurred
+  // (CSS). It's a copy of the media's box, so a video has its speaker and scrub bar, and
+  // carries on from where it was (it's the biggest in view, so it's the one playing); it
+  // glides there from its place, and back. Clicked anywhere but its controls, or Escape,
+  // or back, it closes (the project staying open). The window turning (a phone rotated) just refits it; closed after,
+  // the page is brought back to the media.
+  const viewer = el('div', 'media-view')
+  document.body.append(viewer)
+  viewer.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('.video-sound, .video-scrub')) askCloseView()
+  })
+  // (viewing adds a step to the history, as opening out does, so back closes the view
+  // alone; closing it otherwise takes that step back)
+  const askCloseView = () => {
+    if (history.state?.viewing) history.back()
+    else closeView()
+  }
+  let viewing: { from: HTMLElement; box: HTMLElement; size: string } | undefined
+  const windowSize = () => `${innerWidth}x${innerHeight}`
+  // (one element gliding into another's place, as the page changes)
+  const morph = (from: HTMLElement, to: HTMLElement, change: () => void) => {
+    if (!document.startViewTransition) return change()
+    from.style.viewTransitionName = 'media-view'
+    document
+      .startViewTransition(() => {
+        from.style.viewTransitionName = ''
+        change()
+        to.style.viewTransitionName = 'media-view'
+      })
+      .finished.finally(() => (to.style.viewTransitionName = ''))
+  }
+  const view = (from: HTMLElement, project: Project, i: number) => {
+    if (viewing) return
+    const box = el('div', 'project-image')
+    box.style.setProperty('--along', along(i))
+    const aspect = from.style.getPropertyValue('--media-aspect')
+    if (aspect) box.style.setProperty('--media-aspect', aspect)
+    box.append(...content(project, i, box))
+    const [was, video] = [from, box].map((b) => b.querySelector('video'))
+    if (was && video) {
+      const at = was.currentTime
+      video.addEventListener('loadedmetadata', () => (video.currentTime = at), { once: true })
+    }
+    viewing = { from, box, size: windowSize() }
+    history.pushState({ ...history.state, viewing: true }, '')
+    morph(from, box, () => {
+      viewer.append(box)
+      document.documentElement.classList.add('viewing')
+      pickPlaying()
+    })
+  }
+  function closeView() {
+    if (!viewing) return
+    const { from, box, size } = viewing
+    viewing = undefined
+    const [was, video] = [from, box].map((b) => b.querySelector('video'))
+    if (was?.src && video) was.currentTime = video.currentTime
+    const k = videos.findIndex((v) => v.video === video)
+    if (k >= 0) videos.splice(k, 1)[0].stop(true)
+    morph(box, from, () => {
+      box.remove()
+      document.documentElement.classList.remove('viewing')
+      if (windowSize() !== size) from.scrollIntoView({ block: 'center', behavior: 'instant' })
+      pickPlaying()
+    })
+  }
 
   // the project shown: its head filled, and in its color
   const select = (i: number) =>
@@ -395,8 +469,12 @@ export function projectStems(
       const strip = list.getBoundingClientRect()
       const inView = (v: HTMLVideoElement) => {
         if (!v.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return 0
+        // (one viewed whole, only it)
+        if (viewing && !v.closest('.media-view')) return 0
         const r = v.getBoundingClientRect()
-        const w = Math.min(r.right, strip.right, innerWidth) - Math.max(r.left, strip.left, 0)
+        // (one viewed whole isn't in the strip: the window bounds it alone)
+        const within = v.closest('.media-view') ? { left: 0, right: innerWidth } : strip
+        const w = Math.min(r.right, within.right, innerWidth) - Math.max(r.left, within.left, 0)
         const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)
         return w > 0 && h > 0 ? w * h : 0
       }
@@ -406,7 +484,8 @@ export function projectStems(
         : seen.reduce<(typeof seen)[number] | undefined>((a, b) => (b.area > (a?.area ?? 0) ? b : a), undefined)
       for (const v of seen)
         if (v === best) v.play()
-        else v.stop(v.area === 0)
+        // (one only behind a video viewed whole keeps its file: it carries on from there)
+        else v.stop(v.area === 0 && !(viewing && v.video === viewing.from.querySelector('video')))
     })
   }
   addEventListener('scroll', pickPlaying, { passive: true })
