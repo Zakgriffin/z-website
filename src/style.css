@@ -2191,10 +2191,14 @@ body {
   display: grid;
 }
 
-.media-view .project-image {
+:root .media-view .project-image {
   --shape: var(--media-aspect, var(--image-aspect));
   aspect-ratio: var(--shape);
   width: min(100vw - 2 * var(--view-margin), (100svh - 2 * var(--view-margin)) * var(--shape));
+  /* (none of its places on the page: no grid area, which would add a track beside it, and
+     no margins, so it sits dead center) */
+  grid-area: auto;
+  margin: 0;
   background: none;
   cursor: zoom-out;
 }
