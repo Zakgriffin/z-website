@@ -57,9 +57,10 @@
   /* the circle: as wide as a stem is tall with its head down (a quarter of the room between
      the branch and an opened project, --heads-room), so its radius is half that */
   --stem-circle: calc(var(--heads-room) / 4);
-  /* the space from [Projects] down to an opened project, and the same again from its image
-     down to the branch */
+  /* the space from an opened project's image down to the branch; and from [Projects] down
+     to the project, a little less */
   --projects-space: 7cqw;
+  --projects-above: calc(0.6 * var(--projects-space));
   /* the room between the branch's middle (where a stem stands) and an opened project's
      image above it: that space, from the branch's top */
   --heads-room: calc(var(--projects-space) + var(--line-width) / 2);
@@ -551,7 +552,8 @@ body {
 .chapter {
   margin: 0 var(--page-margin);
   min-height: calc(100svh - var(--nav-height));
-  scroll-margin-top: var(--nav-height);
+  /* (and further, Work: where it lands, measured, stems.ts) */
+  scroll-margin-top: calc(var(--nav-height) + var(--landing-offset, 0px));
 }
 
 /* the first chapter starts below the line's centered run; the others follow straight on,
@@ -770,7 +772,7 @@ body {
 }
 
 #projects > .part-header {
-  margin-bottom: calc(var(--projects-space) - var(--stem-pop) - var(--stem-bob));
+  margin-bottom: calc(var(--projects-above) - var(--stem-pop) - var(--stem-bob));
 }
 
 
@@ -1641,8 +1643,8 @@ body {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  /* --projects-space from the header to its top (the header's margin, less the stems'
-     hover room, plus that room here), and the same again from its bottom (a project's
+  /* --projects-above from the header to its top (the header's margin, less the stems'
+     hover room, plus that room here), and --projects-space from its bottom (a project's
      image) to the branch below it. Inside those, and past its right edge, room for an
      image's frame (--frame-room, #projects). */
   margin-top: calc(var(--stem-pop) + var(--stem-bob) - var(--frame-room));

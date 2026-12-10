@@ -290,9 +290,9 @@ export function projectStems(
   // view transitions: where there are none, it just changes). It adds a step to the
   // history (#its-name), so the browser's back closes it, as do Escape and the close button
   // (in the previous project's button's place, sticking below the nav, its outline in the
-  // project's color). Closing from further down, the page first glides back to where it
-  // was opened from.
-  let opened: { i: number; from: number } | undefined
+  // project's color). Closing, the page first glides to where the Work nav item lands
+  // (`landing`, below).
+  let opened: { i: number } | undefined
   const closeButton = chapter.querySelector<HTMLButtonElement>('.project-close')!
   const closeInk = circleInk(
     closeButton,
@@ -336,7 +336,7 @@ export function projectStems(
           return box
         }),
       )
-    opened = { i, from: scrollY }
+    opened = { i }
     closeButton.style.setProperty('--along', along(i))
     closeInk.update(getComputedStyle(closeButton).getPropertyValue('--along-color'), true)
     changeGliding(i, () => {
@@ -346,16 +346,41 @@ export function projectStems(
     })
     history.pushState({ openedOut: i }, '', `#${slug(projects[i].name)}`)
   }
-  // closed straight away, or (`back`) gliding the page back up first
+  // Where the Work chapter lands (its nav item, and closing an opened-out project): the
+  // span from [Projects]' top to the branch's bottom centred in the window below the nav
+  // (or, taller than that, its top just under the nav). Set as the chapter's scroll margin
+  // (CSS: --landing-offset, past the nav's height), so the nav's jump lands there itself;
+  // measured as the page changes, though not opened out (the span's the closed one).
+  const section = chapter.closest<HTMLElement>('.chapter')!
+  const header = chapter.querySelector<HTMLElement>('.part-header')!
+  let landingOffset = 0
+  const measureLanding = () => {
+    if (chapter.classList.contains('opened-out')) return
+    const navHeight = parseFloat(getComputedStyle(section).scrollMarginTop) - landingOffset
+    const top = section.getBoundingClientRect().top
+    const spanTop = header.getBoundingClientRect().top - top
+    const span = branch.getBoundingClientRect().bottom - top - spanTop
+    // (the chapter's top that far above where the span's top sits: the span starts in it)
+    landingOffset = Math.max(0, (innerHeight - navHeight - span) / 2) - spanTop
+    section.style.setProperty('--landing-offset', `${landingOffset}px`)
+  }
+  new ResizeObserver(measureLanding).observe(section)
+  addEventListener('resize', measureLanding)
+  // (gliding there: done once the scroll ends, or after a while regardless)
+  const toLanding = async () => {
+    const to = scrollY + section.getBoundingClientRect().top - (parseFloat(getComputedStyle(section).scrollMarginTop) || 0)
+    if (Math.abs(scrollY - to) <= 1) return
+    scrollTo({ top: to, behavior: 'smooth' })
+    await Promise.race([new Promise((r) => addEventListener('scrollend', r, { once: true })), sleep(1500)])
+  }
   const closeOut = async (back: boolean) => {
     if (!opened) return
-    const { i, from } = opened
+    const { i } = opened
     opened = undefined
-    if (back && scrollY > from + 1) {
+    if (back) {
       gliding = true
       pickPlaying()
-      scrollTo({ top: from, behavior: 'smooth' })
-      await Promise.race([new Promise((r) => addEventListener('scrollend', r, { once: true })), sleep(1500)])
+      await toLanding()
       gliding = false
     }
     const change = () => {
@@ -618,7 +643,7 @@ export function projectStems(
   const steps = (['previous', 'next'] as const).map((name, k) => {
     const button = chapter.querySelector<HTMLButtonElement>(`.project-step.${name}`)!
     const by = k === 0 ? -1 : 1
-    // (opened out, it closes the project first, the page gliding back up, as a stem does)
+    // (opened out, it closes the project first, the page gliding to the landing, as a stem does)
     button.addEventListener('click', async () => {
       if (opened) await closeOut(true)
       slideTo((heading ?? shown()) + by)
@@ -759,7 +784,7 @@ export function projectStems(
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = async (i: number) => {
     if (opened) {
-      // (opened out, a stem closes it, the page gliding back up to where it was opened from
+      // (opened out, a stem closes it, the page gliding to where the Work nav item lands
       // first: then the strip goes on as usual)
       await closeOut(true)
       if (shown() === i) return
@@ -768,6 +793,8 @@ export function projectStems(
       open = true
       clearTimeout(closing)
       select(i)
+      // (the page gliding to where the Work nav item lands, the strip and stems in view)
+      toLanding()
       // once the last head is down, they pop up and down as picked without waiting turns
       // (narrow, once they've all come round: the bar then too; set going first, as it
       // says how long the strip waits to show)

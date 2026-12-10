@@ -52,6 +52,8 @@ export interface ThroughLineParts {
 export interface ThroughLine {
   // calls `then` once, when the drawn line reaches the height of `el`'s middle
   whenDrawnTo: (el: Element, then: () => void) => void
+  // draws the line on (as scrolling does) at least as far as `el`'s bottom
+  drawTo: (el: Element) => void
   // the nav's menu (narrow layout) has started opening, or closing
   menuOpened: (open: boolean) => void
 }
@@ -339,6 +341,12 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     whenDrawnTo: (el, then) => {
       waiting.push({ el, then })
       callReached()
+    },
+    drawTo: (el) => {
+      if (points.length < 2) return // not laid out yet
+      const bottom = el.getBoundingClientRect().bottom - page.getBoundingClientRect().top
+      reached = Math.max(reached, lengthAtY(points, bottom))
+      reveal()
     },
     menuOpened: (open) => {
       menuTo = open ? 2 : 0
