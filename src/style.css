@@ -236,6 +236,10 @@
   --stem-label-size: calc(0.75 * var(--text-size));
   --stem-pop: 2.5cqw;
   --honeycomb-height: 70cqw;
+  /* (narrow, the whole width less a little each side, in from the margins) */
+  --honeycomb-inset: 2cqw;
+  /* (narrow, the thoughts a touch left of centred) */
+  --thoughts-nudge: 4cqw;
   /* (every tick as long as its dates) */
   --tick-short: 0cqw;
   --tick-long: 0cqw;
@@ -2598,6 +2602,7 @@ body {
 
 :root.narrow #honeycomb {
   flex: none;
+  margin-inline: var(--honeycomb-inset);
 }
 
 /* the face with its thoughts to its left, and the paragraph about me left of those, across
@@ -2611,9 +2616,8 @@ body {
   gap: var(--head-gap);
 }
 
-/* Narrow: the words, then the face, centred, then the thoughts under it, right-aligned,
-   the head's gap in from the menu button's middle (where the thought line comes down, in
-   line with the button's tick; the button's right edge is the right margin) */
+/* Narrow: the words, then the face, centred, then the thoughts under it, centred too
+   (as wide as the widest, each right-aligned in that, as wide) */
 :root.narrow .head {
   display: grid;
   grid-template-areas: 'words' 'face' 'thoughts';
@@ -2633,8 +2637,9 @@ body {
 
 :root.narrow .thoughts {
   grid-area: thoughts;
-  justify-self: end;
-  margin-right: calc(var(--menu-size) / 2 + var(--head-gap));
+  justify-self: center;
+  position: relative;
+  left: calc(-1 * var(--thoughts-nudge));
 }
 
 /* The thoughts' window, --shown lines tall (thoughts.ts): the thoughts are stacked in one

@@ -79,7 +79,7 @@ export const hardware: Skill[] = [
   { name: 'I2C', logo: i2c },
   { name: 'SPI' },
   { name: 'UART' },
-  { name: 'AXI', logo: arm, logoOf: 'Arm (AMBA)' },
+  { name: 'AXI' },
   { name: 'Logic analyzer', label: 'Logic' },
   { name: 'Oscilloscope', label: 'Scope' },
   { name: 'Multimeter', label: 'DMM' },
