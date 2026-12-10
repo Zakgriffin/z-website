@@ -65,6 +65,37 @@ export function projectStems(
     return color(button, label, line)
   })
 
+  // Narrow, closed, the stems stand out to the right of the through-line instead, one under
+  // another, each name over its line and its head at the far end, bobbing sideways (CSS):
+  // a row per project, its own button. Opening, each row slides into the through-line
+  // whole (its line and name hidden past it), its head goes on down the line to the branch
+  // and along it to its stem's foot (a traveler, standing in for it), and there the stem
+  // itself rises a little, to where the heads sit open; closing, the same backward (travel,
+  // below).
+  const rowsBox = el('div', 'stem-rows')
+  stems.append(rowsBox)
+  const rowEls = projects.map((project, i) => {
+    const row = el('button', 'stem-row', { type: 'button' })
+    const line = el('span', 'stem-row-line')
+    row.append(el('span', 'stem-row-label', {}, project.name), line)
+    row.style.setProperty('--along', along(i))
+    row.addEventListener('click', () => pick(i))
+    rowsBox.append(row)
+    const traveler = el('span', 'stem-traveler')
+    stems.append(traveler)
+    // drawing in: it slides out of the through-line once the line's drawn to it
+    whenDrawnTo(row, () => {
+      row.classList.add('drawn')
+      if (!narrow()) return
+      row.animate([{ '--tucked': `${row.offsetWidth}px`, '--bob-amount': 0 }, { '--tucked': '0px', '--bob-amount': 1 }], {
+        duration: cssTime(chapter, '--stem-rise-time'),
+        easing: getComputedStyle(chapter).getPropertyValue('--stem-rise-easing'),
+        fill: 'backwards',
+      })
+    })
+    return { row, line, traveler }
+  })
+
   const projectEls = projects.map((project, i) => {
     const article = el('article', 'project')
     const image = media(project, i)
@@ -517,6 +548,124 @@ export function projectStems(
   stepsAt(true)
 
 
+  // Narrow, the heads' route between the rows and the stems (above): one timeline per
+  // project, its row, traveler and stem all keyed on it, so each hands the head on to the
+  // next where they meet, and the whole eases as one; its length is its route's, at a pace
+  // taking --stem-route-time over the longest. Opening, the bottom row's sets off first
+  // (its stem the rightmost, so none crosses another's way), each --stem-stagger after the
+  // one below's; closing, the same routes run back the same way, the top row's (the
+  // leftmost stem's) first. The branch grows out along with the first head along it, and
+  // draws back behind the last (the bottom row's, either way). Turned around part way,
+  // every timeline plays back from where it is; once done, they come off, leaving the CSS
+  // of where they ended (opened or closed: #projects.open).
+  let route: Animation[] = []
+  let routeOpening = false // opening (true) or closing
+  let arrived = () => {}
+  const travel = (opening: boolean, then: () => void) => {
+    arrived = then
+    if (route.length) {
+      if (routeOpening !== opening) for (const a of route) a.reverse()
+      routeOpening = opening
+      return
+    }
+    routeOpening = opening
+    const box = stems.getBoundingClientRect()
+    const lineWidth = parseFloat(getComputedStyle(branch).height)
+    const branchY = box.height - lineWidth / 2
+    const ways = rowEls.map(({ row, line }, i) => {
+      const y = line.getBoundingClientRect().top + lineWidth / 2 - box.top
+      const across = row.offsetWidth
+      const stem = stemEls[i].button.querySelector('.stem-line')!.getBoundingClientRect()
+      const foot = stem.left + stem.width / 2 - box.left
+      const rise = parseFloat(getComputedStyle(stemEls[i].button).getPropertyValue('--stand'))
+      const legs = [across, branchY - y, foot, rise]
+      return { y, across, foot, legs, length: legs.reduce((a, b) => a + b) }
+    })
+    const longest = Math.max(...ways.map((w) => w.length))
+    const routeTime = cssTime(chapter, '--stem-route-time')
+    const stagger = cssTime(chapter, '--stem-stagger')
+    const easing = getComputedStyle(chapter).getPropertyValue('--stem-rise-easing')
+    route = ways.flatMap(({ y, across, foot, legs, length }, i) => {
+      // where along its route each handover is, as a share of it: into the line, down at
+      // the branch, at the stem's foot
+      const [inLine, atBranch, atFoot] = [1, 2, 3].map((n) => legs.slice(0, n).reduce((a, b) => a + b) / length)
+      // (the bottom row first, its stem the rightmost, so none crosses another's way; the
+      // top row last, to the leftmost)
+      const turn = opening ? ways.length - 1 - i : i
+      const timing = {
+        duration: (length / longest) * routeTime,
+        delay: turn * stagger,
+        direction: opening ? 'normal' : 'reverse',
+        easing,
+        fill: 'both',
+      } as const
+      const { row, traveler } = rowEls[i]
+      const at = (x: number, y: number) => `${x}px ${y}px`
+      const branchGrows =
+        i === ways.length - 1
+          ? [
+              branch.animate(
+                [
+                  { scale: '0 1', offset: 0 },
+                  { scale: '0 1', offset: atBranch },
+                  { scale: `${foot / box.width} 1`, offset: atFoot },
+                  { scale: '1 1', offset: 1 },
+                ],
+                timing,
+              ),
+            ]
+          : []
+      return [
+        ...branchGrows,
+        row.animate(
+          [
+            { '--tucked': '0px', '--bob-amount': 1, opacity: 1, offset: 0 },
+            { '--tucked': `${across}px`, '--bob-amount': 0, opacity: 1, offset: inLine },
+            { '--tucked': `${across}px`, '--bob-amount': 0, opacity: 0, offset: inLine },
+            { '--tucked': `${across}px`, '--bob-amount': 0, opacity: 0, offset: 1 },
+          ],
+          timing,
+        ),
+        traveler.animate(
+          [
+            { translate: at(0, y), opacity: 0, offset: 0 },
+            { translate: at(0, y), opacity: 0, offset: inLine },
+            { translate: at(0, y), opacity: 1, offset: inLine },
+            { translate: at(0, branchY), opacity: 1, offset: atBranch },
+            { translate: at(foot, branchY), opacity: 1, offset: atFoot },
+            { translate: at(foot, branchY), opacity: 0, offset: atFoot },
+            { translate: at(foot, branchY), opacity: 0, offset: 1 },
+          ],
+          timing,
+        ),
+        stemEls[i].button.animate(
+          [
+            { '--rise': 0, opacity: 0, offset: 0 },
+            { '--rise': 0, opacity: 0, offset: atFoot },
+            { '--rise': 0, opacity: 1, offset: atFoot },
+            { '--rise': 1, opacity: 1, offset: 1 },
+          ],
+          timing,
+        ),
+      ]
+    })
+    if (opening) {
+      const total = Math.max(...route.map((a) => Number(a.effect?.getComputedTiming().endTime)))
+      chapter.style.setProperty('--heads-down-time', `${total}ms`)
+    }
+    const these = route
+    Promise.all(these.map((a) => a.finished))
+      .then(() => {
+        if (route !== these) return
+        for (const a of these) a.cancel()
+        route = []
+        if (routeOpening) arrived()
+      })
+      .catch(() => {})
+  }
+  // (the layout changing part way, the heads go straight to where they're going)
+  matchMedia('(orientation: portrait)').addEventListener('change', () => route.forEach((a) => a.finish()))
+
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = async (i: number) => {
     if (opened) {
@@ -529,13 +678,23 @@ export function projectStems(
       open = true
       clearTimeout(closing)
       select(i)
+      // once the last head is down, they pop up and down as picked without waiting turns
+      // (narrow, once they've all come round: the bar then too; set going first, as it
+      // says how long the strip waits to show)
+      if (narrow())
+        travel(true, () => {
+          growBar(stemEls[shown()])
+          chapter.classList.add('settled')
+        })
+      else chapter.style.removeProperty('--heads-down-time')
       chapter.classList.add('down', 'open')
       pickPlaying()
       list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
-      growBar(stemEls[i])
-      // once the last head is down, they pop up and down as picked without waiting turns
-      const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
-      settling = setTimeout(() => chapter.classList.add('settled'), allDown)
+      if (!narrow()) {
+        growBar(stemEls[i])
+        const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
+        settling = setTimeout(() => chapter.classList.add('settled'), allDown)
+      }
     } else if (shown() !== i) slideTo(i)
     else close()
   }
@@ -545,6 +704,7 @@ export function projectStems(
     open = false
     clearTimeout(settling)
     chapter.classList.remove('down', 'open', 'settled')
+    if (narrow() || route.length) travel(false, () => {})
     pickPlaying()
     // the bar draws back into the shown stem's foot first, then the stem's color drains
     closing = setTimeout(() => select(-1), shrinkBar(stemEls[shown()]))
@@ -635,6 +795,8 @@ export function projectStems(
   })
 }
 
+// whether the page has its narrow layout (portrait screens: index.html)
+const narrow = () => document.documentElement.classList.contains('narrow')
 // a name as it goes in a URL: lower case, words joined by dashes
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))

@@ -84,6 +84,9 @@
      how long, how it eases (in and out, more than ease-in-out does: a cubic), and how long
      after the one on its left each starts */
   --stem-rise-time: 400ms;
+  /* narrow, how long the longest head's route takes between its row and its stem
+     (stems.ts: the rest, at the same pace) */
+  --stem-route-time: 1400ms;
   --stem-rise-easing: cubic-bezier(0.65, 0, 0.35, 1);
   --stem-stagger: 100ms;
   /* drawing in: how long the branch takes to grow out of the through-line (the stems
@@ -1515,7 +1518,7 @@ body {
   visibility: visible;
   opacity: 1;
   transition:
-    opacity var(--view-fade) var(--stem-rise-time),
+    opacity var(--view-fade) var(--heads-down-time, var(--stem-rise-time)),
     visibility 0s;
 }
 
@@ -1614,8 +1617,9 @@ body {
 #projects.open .project-list {
   visibility: visible;
   opacity: 1;
+  /* (once the heads are down: narrow, once they've come round, stems.ts) */
   transition:
-    opacity var(--view-fade) var(--stem-rise-time),
+    opacity var(--view-fade) var(--heads-down-time, var(--stem-rise-time)),
     visibility 0s;
 }
 
@@ -1646,7 +1650,7 @@ body {
   --stand: var(--stem-height);
   --bob-amount: 1;
   --lift: 0px;
-  --head: calc(var(--stand) + var(--bob) * var(--bob-amount) + var(--lift));
+  --head: calc(var(--rise) * var(--stand) + var(--bob) * var(--bob-amount) + var(--lift));
   position: relative;
   pointer-events: auto;
   transition:
@@ -1780,6 +1784,135 @@ body {
   opacity: var(--head-fill);
 }
 
+/* Narrow, closed: the stems as rows standing out to the right of the through-line, one
+   under another down the room under the header (stopping a row's height above the branch),
+   each its name over its line, its head at the far end (halfway across), all
+   bobbing sideways as the stems bob up. Slid into the through-line (--tucked: drawing in,
+   and opening, stems.ts), a row's name and line are hidden past it; its head isn't, and
+   there a traveler takes it on (stems.ts). The stems themselves wait at their feet, out of
+   sight and sunk to the branch (--rise), until their heads come round. */
+.stem-rows,
+.stem-traveler {
+  display: none;
+}
+
+:root.narrow .stems {
+  /* (the whole room under the header, for the rows: the stems themselves still stand at
+     its bottom) */
+  align-self: stretch;
+}
+
+/* (and no branch until the heads come down to it: it grows out with them, stems.ts) */
+:root.narrow #projects:not(.open) .branch {
+  scale: 0 1;
+}
+
+:root.narrow .stem-rows {
+  position: absolute;
+  inset: 0 0 calc(var(--stem-height) / var(--stem-count)) 0;
+  display: grid;
+  grid-template-rows: repeat(var(--stem-count), 1fr);
+}
+
+:root.narrow .stem-row {
+  all: unset;
+  position: relative;
+  align-self: end;
+  /* halfway across: its head there */
+  width: 50%;
+  font-size: var(--text-size);
+  letter-spacing: var(--tracking);
+  padding-bottom: calc(var(--stem-label-gap) + var(--line-width));
+  cursor: pointer;
+  pointer-events: auto;
+  visibility: hidden;
+  translate: calc(-1 * var(--tucked)) 0;
+  --bob-amount: 1;
+  --row-sway: calc(var(--bob) * var(--bob-amount));
+}
+
+:root.narrow .stem-row.drawn {
+  visibility: visible;
+  animation: stem-bob var(--stem-bob-time) var(--stem-rise-time) infinite;
+}
+
+:root.narrow #projects.open .stem-row {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* its name, a character's width in from the through-line, riding the sway */
+:root.narrow .stem-row-label {
+  display: block;
+  padding-left: 1ch;
+  translate: var(--row-sway) 0;
+  white-space: nowrap;
+  clip-path: inset(-1em -1em -1em max(0px, var(--tucked) - var(--row-sway)));
+}
+
+:root.narrow .stem-row-line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(100% + var(--row-sway));
+  height: var(--line-width);
+  background: var(--line-color);
+  clip-path: inset(-1px -1px -1px var(--tucked));
+}
+
+/* its head: an open circle on the line's end */
+:root.narrow .stem-row::after,
+:root.narrow .stem-traveler {
+  content: '';
+  width: var(--stem-circle);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: var(--line-width) solid var(--line-color);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+:root.narrow .stem-row::after {
+  position: absolute;
+  left: calc(100% + var(--row-sway));
+  bottom: calc(var(--line-width) / 2);
+  translate: -50% 50%;
+}
+
+/* a head on its way round, centered where it's put (stems.ts) */
+:root.narrow .stem-traveler {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: calc(-1 * var(--stem-circle) / 2);
+  opacity: 0;
+}
+
+:root.narrow #projects .stem {
+  --stand: calc(var(--heads-room) / 4);
+  --bob-amount: 0;
+}
+
+:root.narrow #projects .stem.selected {
+  --stand: calc(var(--heads-room) / 2);
+}
+
+/* (their names are the rows': theirs never show) */
+:root.narrow #projects .stem-label {
+  opacity: 0;
+}
+
+:root.narrow #projects:not(.open) .stem {
+  --rise: 0;
+  opacity: 0;
+}
+
+:root.narrow #projects:not(.open) .stem,
+:root.narrow #projects:not(.open) .stem::after {
+  pointer-events: none;
+}
+
 /* (registered: to be transitioned and animated, and read back in px by stems.ts) */
 @property --stand {
   syntax: '<length>';
@@ -1788,6 +1921,21 @@ body {
 }
 
 @property --bob {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* how far a stem's head has risen to where it stands (1; narrow, 0 while it's away on its
+   route to its row) */
+@property --rise {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* how far a row (narrow) has slid into the through-line */
+@property --tucked {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
