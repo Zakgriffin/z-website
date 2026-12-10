@@ -123,8 +123,17 @@ const written: Written[] = [
   {
     name: 'Griffin Den',
     shows: 'desktop-demo.mp4',
-    detail: [{ file: 'demo.mp4' }, { file: 'home-app.mp4' }, { file: 'control4-interface.mp4' }],
-    description: 'To cover.',
+    detail: [
+      "After starting college, my parents moved out of my childhood home and finalized the process of moving into a new house they themselves had designed and engineered. Visiting this place during breaks between semesters, it bugged me that the place was filled with smart devices that each required their own apps, login screens, and general usage. I think part of me felt integrating each of these devices into one cohesive system helped me feel like this unfamiliar place was my home too.",
+      { file: 'demo.mp4' },
+      "I settled on Homebridge mostly out of convenience to my family. Every iPhone in the house already has Apple Home installed, and Siri could interface with everything without additional work or loopholes. About half of the devices interfaced with had off the shelf plugins, but a few required some more work. The pool for example, with lighting, heating control, and chlorination monitoring, required a bit more digging online to properly interface with.",
+      { file: 'home-app.mp4' },
+      "I returned to this project a few years later during my initial experimentations with AI agents, which was definitely an awakening in the general poor security of home electronics. As an example, my initial implementation interfacing with the pool devices used an external API since this is what I could find references for online. This meant I needed to make a network request to some server possibly hundreds of miles away just to control a pool that was sitting right outside the door. Supplying agents with Wireshark, and setting up an MITM proxy to watch unencrypted traffic leaving my phone led me to discover that I could interact with the pool by assembling and sending raw UDP datagrams. While this was certainly an improvement, I also realized that there was practically zero authentication flow. In other words, any machine on the network could send a command to, as one small example, max out the chlorinator. Frightening, but as I soon learned, not that uncommon for the things we put in our houses and don’t think twice about.",
+      { file: 'control4-interface.mp4' },
+      "Another thing that I wasn’t able to crack pre-AI was our air conditioning and AV control. They ran through Control4, which didn’t play nicely with other home network ecosystems without costly plugins. Similarly to the pool discovery, a bit of experimentation with agents led me to a hole in the authentication flow, letting me fool the Control4 system into thinking the Homebridge host was Control4's intended mobile app. Along with connecting simple data streams that fit nicely into the Apple Home UI, like air conditioning, I also experimented with my own home viewer, letting me monitor or control AV routing through a custom web app.",
+    ],
+    description:
+      "Smart home system including lighting, air conditioning, window shades, outdoor fan / pergola coverings, garage door control, pool device monitoring, and AV routing through Control4 integration. Facilitated through a combination of off the shelf and custom Homebridge plugins.",
   },
   {
     name: 'TI Racing Car',
