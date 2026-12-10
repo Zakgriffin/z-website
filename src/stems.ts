@@ -298,6 +298,9 @@ export function projectStems(
     const article = projectEls[i]
     for (const part of ['title', 'description', 'image'])
       article.querySelector<HTMLElement>(`.project-${part}`)!.style.viewTransitionName = on ? `project-${part}` : ''
+    // (and the previous and next buttons, moving between their places closed and opened out)
+    for (const step of ['previous', 'next'])
+      chapter.querySelector<HTMLElement>(`.project-step.${step}`)!.style.viewTransitionName = on ? `project-${step}` : ''
   }
   const changeGliding = async (i: number, change: () => void) => {
     if (!document.startViewTransition) return change()
@@ -532,7 +535,11 @@ export function projectStems(
   const steps = (['previous', 'next'] as const).map((name, k) => {
     const button = chapter.querySelector<HTMLButtonElement>(`.project-step.${name}`)!
     const by = k === 0 ? -1 : 1
-    button.addEventListener('click', () => slideTo((heading ?? shown()) + by))
+    // (opened out, it closes the project first, the page gliding back up, as a stem does)
+    button.addEventListener('click', async () => {
+      if (opened) await closeOut(true)
+      slideTo((heading ?? shown()) + by)
+    })
     const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
     return { button, by, ink: circleInk(button, button.querySelector('svg')!, name, spreadTime) }
   })

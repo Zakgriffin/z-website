@@ -287,7 +287,8 @@ body {
   --page-margin: 5cqw;
 }
 
-/* (the chapters' names in the gutter don't size it: they shrink to fit it) */
+/* (the chapters' names in the gutter don't size it: they shrink to fit it; they're
+   hidden there now, below) */
 :root.narrow body {
   --page-margin: 4.5cqw;
   --chapter-label-size: calc(0.45 * var(--page-margin));
@@ -527,6 +528,11 @@ body {
   letter-spacing: var(--tracking);
   color: var(--chapter-label-color);
   transition: color var(--line-glide);
+}
+
+/* (narrow, none: the gutter's too thin for them) */
+:root.narrow .chapter-label {
+  display: none;
 }
 
 /* the first screen, with the hero (name, tagline, cube) centered in it */
@@ -1539,13 +1545,27 @@ body {
   margin-left: var(--step-gap);
 }
 
-#projects.open:not(.opened-out) .project-close,
-#projects.opened-out .project-step:not(.project-close) {
+#projects.open:not(.opened-out) .project-close {
   visibility: hidden;
   opacity: 0;
   transition:
     opacity var(--view-fade),
     visibility 0s var(--view-fade);
+}
+
+/* Opened out, the previous and next buttons stay: at the project's bottom, as narrow
+   (level with the heads, above them), and sticking --step-gap above the window's bottom
+   while the page scrolls down it, so they're always to hand; across, where they were. */
+#projects.opened-out .project-step:is(.previous, .next) {
+  position: sticky;
+  bottom: var(--step-gap);
+  align-self: end;
+  margin-bottom: calc(var(--projects-space) + var(--line-width));
+}
+
+/* (narrow, the margin's about a button wide, leaving next to no gap: the margin instead) */
+:root.narrow #projects.opened-out .project-step:is(.previous, .next) {
+  bottom: var(--page-margin);
 }
 
 /* the stems wait, hidden, for the branch to reach them; then each appears and rises
@@ -2141,7 +2161,8 @@ body {
   pointer-events: none;
 }
 
-/* its image, title and text gliding to their places (view transitions): the text isn't
+/* its image, title and text (and the previous and next buttons) gliding to their places
+   (view transitions): the text isn't
    stretched as its width changes, it's shown from its top left, at its size, the old
    fading into the new */
 ::view-transition-group(*) {
