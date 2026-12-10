@@ -54,12 +54,11 @@ const layout = {
   taglineType: { total: 2800, pause: 400, beforeLast: 500 },
   taglineStart: 1600,
   // the diamond pulsing out from the tagline's last character: ms to fill the window, how
-  // opaque it starts, how far along the name's gradient its color goes, and how much its
-  // opacity varies pixel to pixel (in 255ths: dither, so it fades smoothly)
-  taglinePulse: { time: 2600, opacity: 0.12, along: 0.5, dither: 3 },
+  // opaque it starts, and how far along the name's gradient its color goes
+  taglinePulse: { time: 2600, opacity: 0.12, along: 0.5 },
   // and a second, tight round the period, over the same time (they end together): how far it
   // reaches (in the tagline's em)
-  taglinePulseTight: { opacity: 0.3, along: 0.5, dither: 3, reach: 2.5 },
+  taglinePulseTight: { opacity: 0.3, along: 0.5, reach: 2.5 },
   // ms a bracketed header's brackets take to slide apart before its word draws in
   bracketSlide: 500,
   // how many times faster the parts' bracketed headers draw in than other text (their

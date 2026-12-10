@@ -655,15 +655,18 @@ body {
    covering the page (sized to it by script; cut off at its edges), a flat fill (its color animated: diamond-pulse.ts) */
 .diamond-pulse {
   position: absolute;
-  left: 0;
-  top: 0;
   z-index: 3;
   pointer-events: none;
   overflow: hidden;
 }
 
-.diamond-pulse path {
-  fill: currentColor;
+.diamond-pulse,
+.diamond-pulse div {
+  position: absolute;
+}
+
+.diamond-pulse div div {
+  inset: 0;
 }
 
 /* (registered so it animates as a number) */
