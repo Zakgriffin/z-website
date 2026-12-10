@@ -2376,8 +2376,11 @@ body {
 .frame-line.left { bottom: calc(-1 * var(--frame-room)); left: calc(-1 * var(--frame-room)); transform-origin: bottom; }
 
 /* (only while the project can be opened out: its image or its Read More hovered, the
-   frame says so, as the Read More's color does; opened out, it has none) */
-.project:not(.opened-out):has(> .project-image:hover, > .project-more:hover) > .project-image .frame-line {
+   frame says so, as the Read More's color does; opened out, it has none. Its video's
+   controls hovered aren't its image: videoControls, stems.ts) */
+.project:not(.opened-out):has(> .project-image:hover, > .project-more:hover):not(:has(.video-sound:hover, .video-scrub:hover))
+  > .project-image
+  .frame-line {
   scale: 1;
 }
 

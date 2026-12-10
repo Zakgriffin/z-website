@@ -22,6 +22,9 @@ import { circleInk, spreadCurve, spreadEasing, spreadEasingIn } from './ink.ts'
 import volumeIcon from './assets/icons/volume-2.svg?raw'
 import volumeOffIcon from './assets/icons/volume-x.svg?raw'
 
+// a video's controls on its box: its speaker and its bar (clicks and hovers on them are theirs)
+const videoControls = '.video-sound, .video-scrub'
+
 export interface ProjectsParts {
   chapter: HTMLElement // the Projects part of the Work chapter; its left edge is the through-line
   stems: HTMLElement // holds the branch and gets a stem per project
@@ -124,7 +127,7 @@ export function projectStems(
     box.style.setProperty('--along', along(i))
     box.append(...content(project, i, box), ...['top', 'right', 'bottom', 'left'].map((edge) => el('span', `frame-line ${edge}`)))
     box.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('.video-sound, .video-scrub')) return
+      if ((e.target as Element).closest(videoControls)) return
       if (opened) view(box, project, i)
       else openOut(i)
     })
@@ -272,9 +275,10 @@ export function projectStems(
     const stemColor = () => getComputedStyle(button).getPropertyValue('--along-color')
     // (hovering its image colors it too, as hovering it draws the image's frame, CSS: either
     // says the same, that clicking opens the project out)
-    drawColorOnHover([button, image], word, stemColor, hoverDraw)
+    // (not its video's controls: those are their own)
+    drawColorOnHover([button, image], word, stemColor, hoverDraw, [], videoControls)
     const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
-    circleInk(button, outline, `read-more-${i}`, spreadTime, [image]).update(stemColor(), true)
+    circleInk(button, outline, `read-more-${i}`, spreadTime, [image], videoControls).update(stemColor(), true)
   }
 
   // A project opened out (its Read More or its image clicked): it grows in place, in the
@@ -389,7 +393,7 @@ export function projectStems(
   const viewer = el('div', 'media-view')
   document.body.append(viewer)
   viewer.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('.video-sound, .video-scrub')) askCloseView()
+    if (!(e.target as Element).closest(videoControls)) askCloseView()
   })
   // (viewing adds a step to the history, as opening out does, so back closes the view
   // alone; closing it otherwise takes that step back)

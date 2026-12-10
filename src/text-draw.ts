@@ -31,6 +31,7 @@
 // from the same place.)
 
 import glyphData from './assets/glyphs.json'
+import { onHover } from './hover.ts'
 
 export interface DrawOptions {
   total: number // ms the whole text takes to draw
@@ -376,22 +377,27 @@ export function drawColorOnHover(
   color: () => string,
   options: DrawOptions,
   lines: SVGSVGElement[] = [],
+  // (things in the targets whose hover doesn't count: their own controls)
+  except?: string,
 ): void {
   let stop: AbortController | undefined
-  for (const t of [target].flat()) {
-    t.addEventListener('pointerenter', (e) => {
-      stop?.abort()
-      stop = new AbortController()
-      // (from where the pointer came in; hovering another target, from the text's side
-      // nearest it, so it still spreads across the text rather than all at once)
-      const box = text.getBoundingClientRect()
-      const x = t.contains(text) ? e.clientX : Math.min(Math.max(e.clientX, box.left), box.right)
-      drawText(text, { ...options, to: color(), from: { x }, signal: stop.signal, lines })
-    })
-    t.addEventListener('pointerleave', () => {
-      stop?.abort()
-      text.style.color = ''
-      for (const art of lines) art.style.color = ''
-    })
-  }
+  for (const t of [target].flat())
+    onHover(
+      t,
+      (e) => {
+        stop?.abort()
+        stop = new AbortController()
+        // (from where the pointer came in; hovering another target, from the text's side
+        // nearest it, so it still spreads across the text rather than all at once)
+        const box = text.getBoundingClientRect()
+        const x = t.contains(text) ? e.clientX : Math.min(Math.max(e.clientX, box.left), box.right)
+        drawText(text, { ...options, to: color(), from: { x }, signal: stop.signal, lines })
+      },
+      () => {
+        stop?.abort()
+        text.style.color = ''
+        for (const art of lines) art.style.color = ''
+      },
+      except,
+    )
 }

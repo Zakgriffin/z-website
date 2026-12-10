@@ -1,3 +1,5 @@
+import { isHovered, onHover } from "./hover.ts";
+
 // Coloring things in as a spreading circle, and the curve all hover colors spread on.
 
 // How a hover's color spreads over time (a stem's, a step button's, the send button's): an
@@ -32,6 +34,8 @@ export function circleInk(
   spreadTime: number,
   // more elements whose hover colors it too (from its side facing the pointer, halfway up)
   alsoHovered: HTMLElement[] = [],
+  // (and in those, things whose hover doesn't count: their own controls)
+  except?: string,
 ) {
   const make = <K extends keyof SVGElementTagNameMap>(
     tag: K,
@@ -184,7 +188,7 @@ export function circleInk(
     if (next === color) return;
     color = next;
     // (a disabled button may not hear the pointer leave: ask)
-    hovered = [button, ...alsoHovered].some((e) => e.matches(":hover"));
+    hovered = button.matches(":hover") || alsoHovered.some((e) => isHovered(e, except));
     if (!button.matches(":hover")) pointer = undefined;
     if (!instant) return colored();
     paint(color);
@@ -202,17 +206,20 @@ export function circleInk(
     hovered = false;
     colored();
   });
-  for (const other of alsoHovered) {
-    other.addEventListener("pointerenter", (e) => {
-      const p = at(e);
-      pointer = { x: Math.min(Math.max(p.x, 0), size().width), y: size().height / 2 };
-      hovered = true;
-      colored();
-    });
-    other.addEventListener("pointerleave", () => {
-      hovered = false;
-      colored();
-    });
-  }
+  for (const other of alsoHovered)
+    onHover(
+      other,
+      (e) => {
+        const p = at(e);
+        pointer = { x: Math.min(Math.max(p.x, 0), size().width), y: size().height / 2 };
+        hovered = true;
+        colored();
+      },
+      () => {
+        hovered = false;
+        colored();
+      },
+      except,
+    );
   return { update };
 }
