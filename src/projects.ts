@@ -10,8 +10,9 @@ export interface Project {
   detail: Detail[] // shown under it once it's opened out, in order (stems.ts)
 }
 
-// a paragraph, a list (its items), or a picture or video, of a project's detail
-export type Detail = { text: string } | { list: string[] } | { media: Media }
+// a paragraph, a list (its items), or a picture or video (at a share of the full width,
+// at the left, if scaled), of a project's detail
+export type Detail = { text: string } | { list: string[] } | { media: Media; scale?: number }
 
 // A picture or a video (played on its own, muted, looping), by its URL; a video with the
 // picture of its first frame, shown until it plays
@@ -20,14 +21,14 @@ export interface Media {
   url: string
   poster?: string
 }
-// as written below: a project may name the file in its folder it shows (else one's picked),
-// and its detail: paragraphs, and files in its folder by name (without any, a few more of
-// its files at random)
+// as written below: a project may name the file in its folder it shows (without one, a
+// stand-in), and its detail: paragraphs, lists, and files in its folder by name. Nothing's
+// ever picked for it.
 interface Written {
   name: string
   description: string
   shows?: string
-  detail?: (string | { list: string[] } | { file: string })[]
+  detail?: (string | { list: string[] } | { file: string; scale?: number })[]
 }
 
 // Each project's pictures and videos, in src/assets/projects/<its name>/ (untracked: the
@@ -55,35 +56,24 @@ const mediaOf = (file: File, own: File[]): Media =>
   file.name.endsWith('.mp4')
     ? { kind: 'video', url: file.url, poster: own.find((f) => f.name === `posters/${file.name}.jpg`)?.url }
     : { kind: 'image', url: file.url }
-const pick = <T,>(from: T[]): T | undefined => from[Math.floor(Math.random() * from.length)]
-const shuffled = <T,>(from: T[]): T[] =>
-  from.map((x) => ({ x, k: Math.random() })).sort((a, b) => a.k - b.k).map(({ x }) => x)
-// MORE_SHOWN: how many more of its files a project with no detail written shows opened out
-const MORE_SHOWN = 2
-// What a project shows: the file it names, or else a picture at random from its folder, or
-// else a video. Opened out, its detail as written, its files found by name (one not there,
-// as in a build, left out); none written, up to MORE_SHOWN more of the rest at random,
-// pictures first.
-const mediaFor = ({ name, shows, detail }: Written): Pick<Project, 'media' | 'detail'> => {
+// What a project shows and its detail opened out, its files found by name (one not there,
+// as in a build, left out)
+const mediaFor = ({ name, shows, detail = [] }: Written): Pick<Project, 'media' | 'detail'> => {
   const all = files.filter((f) => f.project === name)
-  const byName = new Map(all.filter((f) => !f.name.startsWith('posters/')).map((f) => [f.name, mediaOf(f, all)]))
-  const own = [...byName.values()]
-  const named = (file: string) => byName.get(file)
-  const media = shows ? named(shows) : (pick(own.filter((m) => m.kind === 'image')) ?? pick(own))
-  if (detail)
-    return {
-      media,
-      detail: detail.flatMap((d): Detail[] => {
-        if (typeof d === 'string') return [{ text: d }]
-        if ('list' in d) return [d]
-        const m = named(d.file)
-        if (!m && import.meta.env.DEV) console.warn(`${name}: no ${d.file} in its folder`)
-        return m ? [{ media: m }] : []
-      }),
-    }
-  const rest = shuffled(own.filter((m) => m !== media))
-  const more = [...rest.filter((m) => m.kind === 'image'), ...rest.filter((m) => m.kind === 'video')]
-  return { media, detail: more.slice(0, MORE_SHOWN).map((m) => ({ media: m })) }
+  const named = (file: string) => {
+    const found = all.find((f) => f.name === file)
+    if (!found && import.meta.env.DEV) console.warn(`${name}: no ${file} in its folder`)
+    return found && mediaOf(found, all)
+  }
+  return {
+    media: shows ? named(shows) : undefined,
+    detail: detail.flatMap((d): Detail[] => {
+      if (typeof d === 'string') return [{ text: d }]
+      if ('list' in d) return [d]
+      const m = named(d.file)
+      return m ? [{ media: m, scale: d.scale }] : []
+    }),
+  }
 }
 
 const written: Written[] = [
@@ -134,18 +124,41 @@ const written: Written[] = [
   {
     name: 'TI Racing Car',
     shows: 'figure-8.mp4',
+    detail: [
+      "The final project for my Interface and Digital Electronics course at RIT was designing the code and tuning hardware for the Texas Instruments NXP Cup racing car competition. The motivation for doing well? An automatic 100% on the final exam to the top three performing teams.",
+      "That was an effective motivation.",
+      "The code that my project partner and I settled on was extremely simple, and funnily enough, became the model practically all other teams emulated once a former professor hinted at it. The line scan camera fed a one dimensional array of values for brightness, and the goal was to keep the brightest part, the track, in the middle. My intuition was to treat that array of values as heights along a physical object. The target facing direction should then just be the center of mass of that object. One quick refresher on an equation I learned in high school physics, and we had the core 20 or so lines of the implementation. Sprinkle in a few scaling terms, and dialing the exposure time on the line scan camera was all it took. Not even a PID control loop, just tuned vision, center of mass to wheels, and constant drive speed.",
+      { file: 'full-track.mp4' },
+      '(This is one of the only videos I have. The final iteration was going so fast it sometimes kicked the track out from under it)',
+      "In truth, the main effort was aligning the hardware, keeping it consistent between runs, and iterating until things looked good. I originally designed and printed some calibration stencils, planned for runtime tuning… None of it mattered as much as keeping a few bolts tight and knowing when to stop being greedy with speed. At one in the morning before the next day’s race, after ten or so consecutive test runs on a full track with consistent times, we called it.",
+      "That was enough for 3rd place, so no final exam for us.",
+    ],
     description:
       'Autonomous vehicle utilizing PID control loop and line scan camera with ADC integration for track alignment. Used MSP432P4111 platform, PWM driven DC motors and servos for steering, Bluetooth module and OLED display for tuning.',
   },
   {
     name: 'Pixel Pane',
-    shows: 'demo.mp4',
+    shows: 'sim-building.png',
+    detail: [
+      "This project was born out of my excitement entering RIT, and a bit of naivety about how much free time I would have. The idea was to convince an entire building worth of residents to allow me to place a small WiFi controlled LED strip in their window as a sort of interactive art installation. I envisioned students gathering in front of Kate Gleason Hall on a Friday night (a hard to miss building on campus visible down the long stretch of walkway leading from dorms to academic buildings). They could then scan a QR code and use their phones to throw colors on the building windows like a motion tracked paintbrush. I even came up with a handful of minigame ideas that could use this system as a base, taking inspiration from Splatoon or whack-a-mole.",
+      { file: 'demo.mp4' },
+      "While I did write the sensor projection math, networking code, set up a simulator, and tested it with my freshman roommate and some friends, the combination of course load and reality setting in led me to put the project down. Convincing about 100 people I didn’t know to put a WiFi enabled device in their room that I could remotely activate at any time was probably not gonna fly.",
+      "A few years later, I actually rewrote the whole project in TypeScript, using THREE.js for a more in depth simulator, but the extent of its deployment ended up being more experimentation with friends on the sim than a physical installation.",
+      "Maybe I’ll come back as an alumnus some time and give it another shot…",
+      { file: 'logo.svg', scale: 0.15 },
+    ],
     description:
       'Interactive display using LED strips placed in windows to function as a drawable pixel board. Used mobile device IMU, WiFi based LED controller, Flutter frontend, and Rust backend.',
   },
   { name: 'Web App Design', description: 'To cover: VMMX, Chaos Dashboard, this site (i.e. design website).' },
   {
     name: 'Optibolt',
+    shows: 'dimensions.mp4',
+    detail: [
+      "Back in sophomore year of high school, I was on a FIRST robotics team (huge surprise). The issue of sorting screws laying around the shop became such a problem that I recall team members spending entire meetings picking screws out of a pile, checking threading, measuring lengths, and repeating. I decided it would be interesting if this could be automated, so I borrowed my mom’s light table and threw a script together. Within 48 hours, I had something that could find a line of best fit through OpenCV contours, rotate the contours to vertical, chop off the screw head, measure length and diameter, and even count peaks and valleys along threads.",
+      { file: 'categorize.mp4' },
+      "While the final implementation wasn’t perfectly tuned, it could reasonably display those readings for a handful of screws thrown onto the light table or categorize groups of screws at a glance. This was my first experience putting a tool like this together that could benefit not just myself, but my team, and was super rewarding seeing the final result working.",
+    ],
     description:
       'OpenCV and Python based tool utilizing vision processing for recognizing key features of an unsorted collection of screws quantifying length, diameter, and thread count.',
   },

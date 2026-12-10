@@ -44,7 +44,7 @@ export function projectStems(
   // whether sound is on (for every video: the speaker on any turns it on or off), and the
   // videos, each by its project's place
   let soundOn = false
-  const videos: { video: HTMLVideoElement; i: number; waiting: (on: boolean) => void }[] = []
+  const videos: { video: HTMLVideoElement; i: number; play: () => void; stop: (release: boolean) => void }[] = []
   let settling: number | undefined
 
   // a project's place along the name's gradient, for its stem's color (and its Read More's)
@@ -99,10 +99,22 @@ export function projectStems(
   function content({ name, media }: Project, i: number): HTMLElement[] {
     if (media?.kind === 'image') return [el('img', '', { src: media.url, alt: name, loading: 'lazy' })]
     if (!media) return [el('span', '', { role: 'img', 'aria-label': 'Image placeholder' })]
-    // (not autoplay: only one plays at a time, picked below; nothing of it loaded until
-    // then, its first frame shown meanwhile)
-    const flags = { loop: '', playsinline: '', preload: 'none', ...(media.poster && { poster: media.poster }) }
-    const video = el('video', '', { src: media.url, 'aria-label': name, ...flags }) as HTMLVideoElement
+    // (not autoplay: only one plays at a time, picked below; its file given it only then,
+    // so nothing of it's loaded before, and taken back once it's out of view, so only what's
+    // in view holds a decoder: a browser holding many stalls)
+    const video = el('video', '', { 'aria-label': name, loop: '', playsinline: '' }) as HTMLVideoElement
+    // Its first frame, as a picture over it, until the video draws a frame of its own. A
+    // picture, not the video's poster: Safari drops the poster as soon as the video starts
+    // loading, leaving the box empty, and at a stand-in size until it knows the video's
+    // (the picture also gives the box its size, CSS).
+    const poster = media.poster ? [el('img', 'video-poster', { src: media.poster, alt: '', loading: 'lazy' })] : []
+    const drawn = () => poster[0]?.classList.add('drawn')
+    const awaitDrawn = () => {
+      poster[0]?.classList.remove('drawn')
+      if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(drawn)
+      else (video as HTMLVideoElement).addEventListener('playing', drawn, { once: true })
+    }
+    awaitDrawn()
     // while it's meant to be playing but waiting on more of it, a line runs along its
     // bottom edge (CSS)
     const loading = el('span', 'video-loading')
@@ -111,9 +123,26 @@ export function projectStems(
     video.addEventListener('playing', () => waiting(false))
     video.addEventListener('pause', () => waiting(false))
     // (muted as a property: the attribute set after creation doesn't mute, and a video with
-    // a sound track then isn't allowed to play on its own)
+    // a sound track then isn't allowed to play on its own. Only the one playing is ever
+    // unmuted, with sound on.)
     video.muted = true
-    videos.push({ video, i, waiting })
+    const play = () => {
+      if (!video.src) video.src = media.url
+      video.muted = !soundOn
+      // (one not yet able to play on says so at once: a first play only fires waiting in
+      // some browsers)
+      if (video.paused && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) waiting(true)
+      video.play().catch(() => {})
+    }
+    const stop = (release: boolean) => {
+      if (!video.paused) video.pause()
+      video.muted = true
+      if (!release || !video.src) return
+      video.removeAttribute('src')
+      video.load()
+      awaitDrawn()
+    }
+    videos.push({ video, i, play, stop })
     const speaker = el('button', 'video-sound', { type: 'button', hidden: '', 'aria-label': 'Turn sound on' })
     speaker.innerHTML = volumeIcon + volumeOffIcon
     const [onIcon, offIcon] = speaker.querySelectorAll('svg')
@@ -132,12 +161,12 @@ export function projectStems(
       video.removeEventListener('timeupdate', check)
     }
     video.addEventListener('timeupdate', check)
-    return [video, loading, speaker]
+    return [video, ...poster, loading, speaker]
   }
 
   function setSound(on: boolean) {
     soundOn = on
-    heard()
+    for (const { video } of videos) video.muted = !on || video.paused
     document.documentElement.classList.toggle('sound-on', on)
     for (const button of list.querySelectorAll('.video-sound'))
       button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on')
@@ -211,7 +240,9 @@ export function projectStems(
             list.append(...d.list.map((item) => el('li', '', {}, item)))
             return list
           }
-          return media({ ...projects[i], media: d.media }, i)
+          const box = media({ ...projects[i], media: d.media }, i)
+          if (d.scale) box.style.setProperty('--detail-scale', String(d.scale))
+          return box
         }),
       )
     opened = { i, from: scrollY }
@@ -230,8 +261,11 @@ export function projectStems(
     const { i, from } = opened
     opened = undefined
     if (back && scrollY > from + 1) {
+      gliding = true
+      pickPlaying()
       scrollTo({ top: from, behavior: 'smooth' })
       await Promise.race([new Promise((r) => addEventListener('scrollend', r, { once: true })), sleep(1500)])
+      gliding = false
     }
     const change = () => {
       projectEls[i].classList.remove('opened-out')
@@ -262,17 +296,15 @@ export function projectStems(
       stem.set({ selected: k === i })
     })
   const shown = () => Math.round(list.scrollLeft / Math.max(1, list.clientWidth))
-  // With sound on, only the project shown is heard, and only while the projects are open:
-  // moving on to another (halfway there), its video's sound takes over from the last's
-  const heard = () => {
-    for (const { video, i } of videos) video.muted = !(soundOn && open && i === shown())
-  }
-  // Only one video plays at a time: the one most in view, of those showing (the projects
+  // Only one video plays at a time (and so, with sound on, only it is heard, every video
+  // being unmuted): the one most in view, of those showing (the projects
   // open, its project not hidden), within the window and the strip; the rest pause where
   // they are (none in view, none plays). Picked again, once a frame at most, whenever what's
   // in view may have changed: the page or the strip scrolling, the window resizing, the
   // projects opening or closing (and their fade ending), a project opening out or back.
+  // (none while the page glides back up from an opened-out project: it passes them all)
   let picking = 0
+  let gliding = false
   const pickPlaying = () => {
     picking ||= requestAnimationFrame(() => {
       picking = 0
@@ -285,16 +317,12 @@ export function projectStems(
         return w > 0 && h > 0 ? w * h : 0
       }
       const seen = videos.map((v) => ({ ...v, area: inView(v.video) }))
-      const best = seen.reduce<(typeof seen)[number] | undefined>((a, b) => (b.area > (a?.area ?? 0) ? b : a), undefined)
-      for (const { video, waiting } of seen)
-        if (video === best?.video) {
-          // (one not yet able to play on says so at once: a first play only fires waiting
-          // in some browsers)
-          if (video.paused && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)
-            waiting(true)
-          video.play().catch(() => {})
-        }
-        else if (!video.paused) video.pause()
+      const best = gliding
+        ? undefined
+        : seen.reduce<(typeof seen)[number] | undefined>((a, b) => (b.area > (a?.area ?? 0) ? b : a), undefined)
+      for (const v of seen)
+        if (v === best) v.play()
+        else v.stop(v.area === 0)
     })
   }
   addEventListener('scroll', pickPlaying, { passive: true })
@@ -316,7 +344,6 @@ export function projectStems(
     () => {
       select(shown())
       scrolled()
-      heard()
     },
     { passive: true },
   )
@@ -455,7 +482,6 @@ export function projectStems(
       chapter.classList.add('down', 'open')
       pickPlaying()
       list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
-      heard()
       growBar(stemEls[i])
       // once the last head is down, they pop up and down as picked without waiting turns
       const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
@@ -467,7 +493,6 @@ export function projectStems(
     if (!open) return
     closeOut(false)
     open = false
-    heard()
     clearTimeout(settling)
     chapter.classList.remove('down', 'open', 'settled')
     pickPlaying()

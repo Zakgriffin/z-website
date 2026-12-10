@@ -1469,6 +1469,10 @@ body {
   transition:
     opacity var(--view-fade),
     visibility 0s var(--view-fade);
+  /* (over the projects' pictures and videos where they meet: a video sits over its first
+     frame's picture, both positioned, which would otherwise draw over the buttons) */
+  position: relative;
+  z-index: 1;
 }
 
 .project-step.previous {
@@ -1932,13 +1936,22 @@ body {
 }
 
 /* its detail: paragraphs (as its description) and pictures and videos, in order, each of
-   those whole (the strip's width, as tall as its own shape makes it: none cropped) */
+   those whole (the strip's width, as tall as its own shape makes it: none cropped), but
+   never taller than the window leaves room for below the nav (a tall one narrower, then,
+   centered) */
 .project-detail .project-image {
   aspect-ratio: auto;
+  /* (one scaled down: that share of the width, at the left, as the text) */
+  width: calc(var(--detail-scale, 1) * 100%);
+  align-self: start;
+  /* (no stand-in gray behind it: shown whole, a picture with clear corners keeps them) */
+  background: none;
 }
 
 .project-detail .project-image > :is(img, video) {
   height: auto;
+  max-height: calc(100svh - 2 * var(--nav-height));
+  object-fit: contain;
 }
 
 .project-detail {
@@ -2037,6 +2050,24 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* A video with its first frame as a picture (stems.ts): the picture sits in the box as
+   any picture does (so the box has the video's shape from the start, in the detail too)
+   and over the video, which fills the box under it; once the video draws a frame of its
+   own, the picture goes. */
+.project-image:has(> .video-poster) > video {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.video-poster {
+  position: relative;
+}
+
+.video-poster.drawn {
+  visibility: hidden;
 }
 
 /* A video meant to be playing but still loading: a short line runs along its bottom edge,
