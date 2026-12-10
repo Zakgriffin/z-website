@@ -59,6 +59,8 @@ const layout = {
   // and a second, tight round the period, over the same time (they end together): how far it
   // reaches (in the tagline's em)
   taglinePulseTight: { opacity: 0.3, along: 0.5, reach: 2.5 },
+  // the cube drawing in: ms each of its edges takes (its spokes, then its sides)
+  cube: { edge: 450 },
   // ms a bracketed header's brackets take to slide apart before its word draws in
   bracketSlide: 500,
   // how many times faster the parts' bracketed headers draw in than other text (their
@@ -124,27 +126,27 @@ const shown = document.fonts.ready.then(
 // out from it over the whole window, and a small one round it.
 const nameEl = document.querySelector<HTMLElement>('#name')!
 const name = glyphText(nameEl)
-shown
+const typed = shown
   .then(() => {
     drawGlyphs(name, layout.textDraw)
     return new Promise((later) => setTimeout(later, layout.taglineStart))
   })
   .then(() => typeText(document.querySelector<HTMLElement>('#tagline')!, layout.taglineType))
-  .then((end) => {
-    if (!end) return
-    diamondPulse(end, layout.taglinePulse)
-    // and a tight one, as far as a few of the tagline's letters
-    const { reach, ...tight } = layout.taglinePulseTight
-    const em = parseFloat(getComputedStyle(document.querySelector('#tagline')!).fontSize)
-    diamondPulse(end, { ...tight, time: layout.taglinePulse.time, reach: reach * em })
-    // the period itself going the length of the name's gradient while they do, red to
-    // orange, then back to its own color
-    const style = getComputedStyle(end.last)
-    const [red, orange] = ['--name-color-left', '--name-color-right'].map((n) => style.getPropertyValue(n).trim())
-    end.last.animate([{ color: red }, { color: orange, offset: 0.6 }, { color: style.color }], {
-      duration: layout.taglinePulse.time,
-    })
+typed.then((end) => {
+  if (!end) return
+  diamondPulse(end, layout.taglinePulse)
+  // and a tight one, as far as a few of the tagline's letters
+  const { reach, ...tight } = layout.taglinePulseTight
+  const em = parseFloat(getComputedStyle(document.querySelector('#tagline')!).fontSize)
+  diamondPulse(end, { ...tight, time: layout.taglinePulse.time, reach: reach * em })
+  // the period itself going the length of the name's gradient while they do, red to
+  // orange, then back to its own color
+  const style = getComputedStyle(end.last)
+  const [red, orange] = ['--name-color-left', '--name-color-right'].map((n) => style.getPropertyValue(n).trim())
+  end.last.animate([{ color: red }, { color: orange, offset: 0.6 }, { color: style.color }], {
+    duration: layout.taglinePulse.time,
   })
+})
 sloshOnTap(nameEl, name, { ...layout.slosh, outline: layout.textDraw.strokeWidth })
 dockName(
   nameEl,
@@ -153,7 +155,10 @@ dockName(
   document.querySelector<HTMLElement>('.name-dock')!,
   document.querySelector<HTMLElement>('#top-nav')!,
 )
-drawCube(document.querySelector<SVGSVGElement>('#cube')!)
+// The cube under it draws in as the page shows; as its bottom corner branches, the
+// through-line starts down from it.
+const cube = drawCube(document.querySelector<SVGSVGElement>('#cube')!)
+const cubeBranched = shown.then(() => cube.drawIn(layout.cube))
 drawGlaer(document.querySelector<HTMLElement>('.page-foot')!, layout.glaer)
 // nav items along the name's gradient, first to last (the chapter labels copy theirs), and
 // their place in the list (--item: their row in the narrow layout's menu)
@@ -235,6 +240,7 @@ const track = throughLine({
   pulse: document.querySelector<SVGGElement>('#through-line .pulse')!,
   connector: document.querySelector<SVGPathElement>('#nav-connector path')!,
   cube: document.querySelector<SVGSVGElement>('#cube')!,
+  begin: cubeBranched,
   nav: document.querySelector<HTMLElement>('#top-nav')!,
   chapters: Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
   current: labels.current,

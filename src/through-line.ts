@@ -28,9 +28,9 @@
 // a short lag (--pulse-follow) so it slides along the jogs instead of jumping across them.
 // It fades out once the scroll ends and it has caught up.
 //
-// The line shows from the start as far as the first screen shows it (to the bottom of the
-// window with the page at its top), and draws itself in from there as the page is
-// scrolled: it's drawn as far as where it crosses
+// The line waits for `begin` (the cube's bottom corner branching), then draws down from the
+// cube at the pace it gives as far as the first screen shows it (to the bottom of the window
+// with the page at its top); it draws itself in from there as the page is scrolled: it's drawn as far as where it crosses
 // a height in the window (--reveal-at: 0 the top, 1 the bottom), easing after that point
 // (--reveal-follow) so it visibly draws rather than jumping, and never undraws. Other parts
 // of the track can wait for the drawn line to reach them (`whenDrawnTo`); the connector only
@@ -43,6 +43,7 @@ export interface ThroughLineParts {
   pulse: SVGGElement // paths drawn over `line`, in the same svg; each gets the line's shape
   connector: SVGPathElement // inside an svg covering the viewport, above the nav
   cube: SVGSVGElement // the line starts at its bottom-center corner
+  begin: Promise<number> // when it starts drawing, and how fast at first (px a ms)
   nav: HTMLElement
   chapters: HTMLElement[]
   current: () => HTMLElement | undefined // the chapter the page is in, if any
@@ -56,7 +57,7 @@ export interface ThroughLine {
 }
 
 export function throughLine(parts: ThroughLineParts): ThroughLine {
-  const { page, line, pulse, connector, cube, nav, chapters, current } = parts
+  const { page, line, pulse, connector, cube, begin, nav, chapters, current } = parts
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
   const menu = nav.querySelector<HTMLElement>('.nav-menu')
   let points: Point[] = []
@@ -89,9 +90,9 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     for (const path of pulse.querySelectorAll('path')) path.setAttribute('d', pathData(points))
     // drawn all the way, or at least as far as the first screen shows (down to the bottom
     // of the window when the page is at its top), from the start
-    const firstScreen = lengthAtY(points, innerHeight - (origin.top + scrollY))
+    firstScreen = lengthAtY(points, innerHeight - (origin.top + scrollY))
     const least = wasWhole ? line.getTotalLength() : firstScreen
-    if (drawn < least) {
+    if (!intro && drawn < least) {
       reached = Math.max(reached, least)
       drawn = least
       line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
@@ -104,6 +105,15 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   // the reveal height has been along the line).
   let drawn = 0
   let reached = 0
+  let firstScreen = 0
+  // (before `begin`, waiting: nothing drawn; then drawing down at its pace to where it's
+  // reached, from `start`; after, drawing as the page scrolls)
+  let intro: 'waiting' | { start: number; pace: number } | undefined = 'waiting'
+  begin.then((pace) => {
+    intro = { start: performance.now(), pace }
+    reached = Math.max(reached, firstScreen)
+    reveal()
+  })
   let lastFrame: number | undefined
   const waiting: { el: Element; then: () => void }[] = []
 
@@ -119,6 +129,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   }
 
   const reveal = () => {
+    if (intro === 'waiting') return
     const at = parseFloat(getComputedStyle(line).getPropertyValue('--reveal-at'))
     reached = Math.max(reached, lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top))
     // The page ends so that, at the very bottom, that height is the line's end; but scroll
@@ -135,8 +146,12 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   const draw = (now: number) => {
     const follow = cssTime(line, '--reveal-follow')
     // (a frame's timestamp can be a touch earlier than when the loop was started)
-    drawn += (reached - drawn) * (1 - Math.exp(-Math.max(0, now - lastFrame!) / follow))
-    if (reached - drawn < 1 / devicePixelRatio) drawn = reached
+    if (typeof intro === 'object') drawn = Math.min(reached, Math.max(0, now - intro.start) * intro.pace)
+    else drawn += (reached - drawn) * (1 - Math.exp(-Math.max(0, now - lastFrame!) / follow))
+    if (reached - drawn < 1 / devicePixelRatio) {
+      drawn = reached
+      intro = undefined
+    }
     lastFrame = now
     line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
     callReached()
