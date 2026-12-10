@@ -120,7 +120,12 @@ const written: Written[] = [
     description:
       'AR style board game platform with a from scratch camera pose reconstruction algorithm. Utilizes a printed De Bruijn pattern game board to determine position and orientation of handheld cameras with zero drift. Uses THREE.js and custom WebGPU WGSL shaders for portable acceleration.',
   },
-  { name: 'FPGA Work', description: 'To cover: Tree Multiplier Unit, AXI Median Filter.' },
+  {
+    name: 'Griffin Den',
+    shows: 'desktop-demo.mp4',
+    detail: [{ file: 'demo.mp4' }, { file: 'home-app.mp4' }, { file: 'control4-interface.mp4' }],
+    description: 'To cover.',
+  },
   {
     name: 'TI Racing Car',
     shows: 'figure-8.mp4',
@@ -150,7 +155,6 @@ const written: Written[] = [
     description:
       'Interactive display using LED strips placed in windows to function as a drawable pixel board. Used mobile device IMU, WiFi based LED controller, Flutter frontend, and Rust backend.',
   },
-  { name: 'Web App Design', description: 'To cover: VMMX, Chaos Dashboard, this site (i.e. design website).' },
   {
     name: 'Optibolt',
     shows: 'dimensions.mp4',
