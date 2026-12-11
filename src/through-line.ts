@@ -158,11 +158,24 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     return lengthAtY(points, innerHeight * at - page.getBoundingClientRect().top)
   }
 
+  // Where the line goes under the nav: its stroke's top touching the nav's bottom edge
+  // (half its width below it), in the window. Past the intro, the line is always drawn at
+  // least that far (what's under the nav doesn't show), so scrolling faster than the drawn
+  // end follows never leaves the connector with no line to turn from: it stays, and turns
+  // (gliding) as the active item changes, the line below the nav drawing in as ever.
+  const navEdge = () => nav.getBoundingClientRect().bottom + parseFloat(getComputedStyle(connector).strokeWidth) / 2
+  const underNav = () => lengthAtY(points, navEdge() - page.getBoundingClientRect().top)
+
   const reveal = () => {
     const at = crossing()
     if (intro !== undefined && at > firstScreen) intro = undefined
     if (intro === 'waiting') return
     reached = Math.max(reached, at)
+    if (intro === undefined && drawn < underNav()) {
+      drawn = underNav()
+      line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
+      callReached()
+    }
     if (lastFrame === undefined && drawn < reached) {
       lastFrame = performance.now()
       requestAnimationFrame(draw)
@@ -173,7 +186,8 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const follow = cssTime(line, '--reveal-follow')
     // (a frame's timestamp can be a touch earlier than when the loop was started)
     if (typeof intro === 'object') drawn = Math.min(reached, Math.max(0, now - intro.start) * intro.pace)
-    else drawn += (reached - drawn) * (1 - Math.exp(-Math.max(0, now - lastFrame!) / follow))
+    else
+      drawn = Math.max(underNav(), drawn + (reached - drawn) * (1 - Math.exp(-Math.max(0, now - lastFrame!) / follow)))
     if (reached - drawn < 1 / devicePixelRatio) {
       drawn = reached
       intro = undefined
@@ -192,12 +206,11 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const local = (points: Point[]) => pathData(points.map((p) => ({ x: p.x - svgAt.left, y: p.y - svgAt.top })))
     const origin = page.getBoundingClientRect()
     const navBottom = nav.getBoundingClientRect().bottom
-    // The line meets the nav where its stroke's top touches the nav's bottom edge: half its
-    // width below it. From there up the connector draws it (the run along the edge there),
-    // so the nav never covers part of the line's width, and the run takes over exactly
-    // where the line lies.
+    // The line meets the nav where it goes under it (navEdge). From there up the connector
+    // draws it (the run along the edge there), so the nav never covers part of the line's
+    // width, and the run takes over exactly where the line lies.
     const lineWidth = parseFloat(getComputedStyle(connector).strokeWidth)
-    const edge = navBottom + lineWidth / 2
+    const edge = navEdge()
     const crossX = xAt(points, edge - origin.top)
     const chapter = current()
     const active = chapter ? links.find((l) => l.hash === `#${chapter.id}`) : links[0]
