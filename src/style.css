@@ -424,8 +424,8 @@ body {
 }
 
 /* Open, the nav goes above everything: the name too, in its place in the hero (above the
-   nav otherwise); and the connector and the docked name, above the nav anyway, stay above
-   it. Closing, it stays up until the menu's closed (its two steps). */
+   nav otherwise); and the docked name, above the nav anyway, stays above it (the connector,
+   in the nav, goes with it). Closing, it stays up until the menu's closed (its two steps). */
 :root.narrow #top-nav {
   transition: z-index 0s calc(2 * var(--menu-time));
 }
@@ -435,11 +435,11 @@ body {
   transition: z-index 0s;
 }
 
-:root.narrow :is(#nav-connector, #name svg.docking) {
+:root.narrow #name svg.docking {
   transition: z-index 0s calc(2 * var(--menu-time));
 }
 
-:root.narrow:has(#top-nav.open) :is(#nav-connector, #name svg.docking) {
+:root.narrow:has(#top-nav.open) #name svg.docking {
   z-index: var(--layer-over-menu-open);
   transition: z-index 0s;
 }
@@ -758,13 +758,16 @@ body {
   stroke-opacity: var(--pulse-glow-opacity);
 }
 
-/* above the nav, so the turn along its bottom edge and the tick show over its background */
+/* In the nav (moving as it does), over its parts, so the turn along its bottom edge and
+   the tick show over its background, and reaching down the window past it (the line down
+   beside the open menu's rules) */
 #nav-connector {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-over-nav);
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 3;
   width: 100%;
-  height: 100%;
+  height: 100lvh;
+  overflow: visible;
   pointer-events: none;
 }
 

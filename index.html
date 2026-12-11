@@ -53,6 +53,9 @@
         <span style="--rule: 1"></span>
         <span style="--rule: 2"></span>
       </button>
+      <!-- the through-line's run along the nav's bottom edge to the active item: part of the
+           nav, so it moves exactly as the nav does (a phone's bounce past the page's end too) -->
+      <svg id="nav-connector" class="line" aria-hidden="true"><path /></svg>
     </nav>
     <main id="page">
       <svg id="worms" aria-hidden="true"></svg>
@@ -165,7 +168,6 @@
     </main>
     <!-- marks where the name docks in the nav (name-dock.ts) -->
     <div class="name-dock" aria-hidden="true"></div>
-    <svg id="nav-connector" class="line" aria-hidden="true"><path /></svg>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

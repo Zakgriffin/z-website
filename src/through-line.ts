@@ -42,7 +42,7 @@ export interface ThroughLineParts {
   page: HTMLElement // positioned container the line is drawn in
   line: SVGPathElement // inside an svg covering `page`
   pulse: SVGGElement // paths drawn over `line`, in the same svg; each gets the line's shape
-  connector: SVGPathElement // inside an svg covering the viewport, above the nav
+  connector: SVGPathElement // inside an svg in the nav, over its parts, reaching down the window
   cube: SVGSVGElement // the line starts at its bottom-center corner
   begin: Promise<number> // when it starts drawing, and how fast at first (px a ms)
   nav: HTMLElement
@@ -168,6 +168,9 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   }
 
   const connect = () => {
+    // (worked out in the window's coordinates; drawn in its svg's, which sits in the nav)
+    const svgAt = connector.ownerSVGElement!.getBoundingClientRect()
+    const local = (points: Point[]) => pathData(points.map((p) => ({ x: p.x - svgAt.left, y: p.y - svgAt.top })))
     const origin = page.getBoundingClientRect()
     const navBottom = nav.getBoundingClientRect().bottom
     // The line meets the nav where its stroke's top touches the nav's bottom edge: half its
@@ -197,7 +200,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     const beside = () => {
       if (!folded || menuAt <= 1) return ''
       const left = rulesLeft()
-      return pathData([
+      return local([
         { x: left, y: edge },
         { x: left, y: edge + (lastRule() - edge) * easeInOut(menuAt - 1) },
       ])
@@ -262,7 +265,7 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     }
     connector.setAttribute(
       'd',
-      pathData([
+      local([
         // (from a line width below, so its corner joins the line it continues)
         { x, y: edge + lineWidth },
         { x, y: edge },
