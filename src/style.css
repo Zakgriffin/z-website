@@ -2195,6 +2195,15 @@ body {
   display: flex;
 }
 
+/* (narrow, room below its end for the previous and next buttons, which come to rest at
+   its bottom once the page is scrolled to it, and a button's height more between them and
+   its last line: two step buttons' heights, measured as the buttons are, in their text
+   size and line) */
+:root.narrow .project.opened-out .project-detail {
+  font-size: var(--job-description-size);
+  padding-bottom: calc(2 * (1lh + 2 * var(--button-padding)));
+}
+
 .project-detail-text {
   margin: 0;
   color: var(--dim-color);
