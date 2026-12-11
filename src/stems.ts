@@ -788,6 +788,8 @@ export function projectStems(
   // (the layout changing part way, the heads go straight to where they're going)
   matchMedia('(orientation: portrait)').addEventListener('change', () => route.forEach((a) => a.finish()))
 
+  // (each opening's count, so one waiting on the line can tell it's been overtaken)
+  let openings = 0
   // a stem clicked: open at its project; open, show its project, or close if it's shown
   const pick = async (i: number) => {
     if (opened) {
@@ -800,30 +802,43 @@ export function projectStems(
       open = true
       clearTimeout(closing)
       select(i)
-      // (the page gliding to where the Work nav item lands, the strip and stems in view)
+      // (the page gliding to where the Work nav item lands, the strip and stems in view;
+      // the line drawing on to the branch, and the heads coming down to it only once it's
+      // there, at once if it is: still drawing, they'd run on ahead of it. Closed again
+      // first, or opened again, this one's dropped.)
       toLanding()
-      // once the last head is down, they pop up and down as picked without waiting turns
-      // (narrow, once they've all come round: the bar then too; set going first, as it
-      // says how long the strip waits to show)
-      if (narrow())
-        travel(true, () => {
+      const opening = ++openings
+      whenDrawnTo(branch, () => {
+        if (!open || opening !== openings) return
+        // once the last head is down, they pop up and down as picked without waiting turns
+        // (narrow, once they've all come round: the bar then too; set going first, as it
+        // says how long the strip waits to show)
+        if (narrow())
+          travel(true, () => {
+            growBar(stemEls[shown()])
+            chapter.classList.add('settled')
+          })
+        else chapter.style.removeProperty('--heads-down-time')
+        chapter.classList.add('down', 'open')
+        pickPlaying()
+        list.scrollTo({ left: projectEls[shown()].offsetLeft, behavior: 'instant' })
+        if (!narrow()) {
           growBar(stemEls[shown()])
-          chapter.classList.add('settled')
-        })
-      else chapter.style.removeProperty('--heads-down-time')
-      chapter.classList.add('down', 'open')
-      pickPlaying()
-      list.scrollTo({ left: projectEls[i].offsetLeft, behavior: 'instant' })
-      if (!narrow()) {
-        growBar(stemEls[i])
-        const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
-        settling = setTimeout(() => chapter.classList.add('settled'), allDown)
-      }
+          const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
+          settling = setTimeout(() => chapter.classList.add('settled'), allDown)
+        }
+      })
     } else if (shown() !== i) slideTo(i)
     else close()
   }
   const close = () => {
     if (!open) return
+    // (still waiting on the line to open: nothing's come down yet, so nothing goes back)
+    if (!chapter.classList.contains('open')) {
+      open = false
+      select(-1)
+      return
+    }
     closeOut(false)
     open = false
     clearTimeout(settling)
