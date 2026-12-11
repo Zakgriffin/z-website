@@ -115,7 +115,9 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   let reached = 0
   let firstScreen = 0
   // (before `begin`, waiting: nothing drawn; then drawing down at its pace to where it's
-  // reached, from `start`; after, drawing as the page scrolls)
+  // reached, from `start`; after, drawing as the page scrolls. The intro is the first
+  // screen's: scrolled past that before it's done, or begun, it's dropped, and the line
+  // follows the scroll from wherever it's got to, as after.)
   let intro: 'waiting' | { start: number; pace: number } | undefined = 'waiting'
   pageShown.then(() => {
     if (scrollY <= 0 || intro !== 'waiting') return
@@ -157,8 +159,10 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   }
 
   const reveal = () => {
+    const at = crossing()
+    if (intro !== undefined && at > firstScreen) intro = undefined
     if (intro === 'waiting') return
-    reached = Math.max(reached, crossing())
+    reached = Math.max(reached, at)
     if (lastFrame === undefined && drawn < reached) {
       lastFrame = performance.now()
       requestAnimationFrame(draw)
