@@ -241,6 +241,7 @@ const track = throughLine({
   connector: document.querySelector<SVGPathElement>('#nav-connector path')!,
   cube: document.querySelector<SVGSVGElement>('#cube')!,
   begin: cubeBranched,
+  shown,
   nav: document.querySelector<HTMLElement>('#top-nav')!,
   chapters: Array.from(document.querySelectorAll<HTMLElement>('.chapter')),
   current: labels.current,

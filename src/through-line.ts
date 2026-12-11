@@ -33,7 +33,11 @@
 // cube at the pace it gives as far as the first screen shows it (to the bottom of the window
 // with the page at its top); it draws itself in from there as the page is scrolled: it's drawn as far as where it crosses
 // a height in the window (--reveal-at: 0 the top, 1 the bottom), easing after that point
-// (--reveal-follow) so it visibly draws rather than jumping, and never undraws. Other parts
+// (--reveal-follow) so it visibly draws rather than jumping, and never undraws.
+// Shown (`shown`) away from the page's top (a reload partway down, or a link to a chapter),
+// it doesn't wait or draw down from the cube: it's drawn at once as far as the window
+// shows, as if the page had been scrolled there, and the parts waiting for it come in as
+// they would have. Other parts
 // of the track can wait for the drawn line to reach them (`whenDrawnTo`); the connector only
 // shows where the line is drawn up to the nav.
 type Point = { x: number; y: number }
@@ -45,6 +49,7 @@ export interface ThroughLineParts {
   connector: SVGPathElement // inside an svg in the nav, over its parts, reaching down the window
   cube: SVGSVGElement // the line starts at its bottom-center corner
   begin: Promise<number> // when it starts drawing, and how fast at first (px a ms)
+  shown: Promise<void> // when the page first shows (where the browser has put it)
   nav: HTMLElement
   chapters: HTMLElement[]
   current: () => HTMLElement | undefined // the chapter the page is in, if any
@@ -60,7 +65,7 @@ export interface ThroughLine {
 }
 
 export function throughLine(parts: ThroughLineParts): ThroughLine {
-  const { page, line, pulse, connector, cube, begin, nav, chapters, current } = parts
+  const { page, line, pulse, connector, cube, begin, shown: pageShown, nav, chapters, current } = parts
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
   const menu = nav.querySelector<HTMLElement>('.nav-menu')
   let points: Point[] = []
@@ -112,7 +117,17 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
   // (before `begin`, waiting: nothing drawn; then drawing down at its pace to where it's
   // reached, from `start`; after, drawing as the page scrolls)
   let intro: 'waiting' | { start: number; pace: number } | undefined = 'waiting'
+  pageShown.then(() => {
+    if (scrollY <= 0 || intro !== 'waiting') return
+    intro = undefined
+    reached = Math.max(crossing(), lengthAtY(points, innerHeight - page.getBoundingClientRect().top))
+    drawn = reached
+    line.style.strokeDasharray = `${drawn} ${totalLength(points)}`
+    callReached()
+    connect()
+  })
   begin.then((pace) => {
+    if (intro !== 'waiting') return
     intro = { start: performance.now(), pace }
     reached = Math.max(reached, firstScreen)
     reveal()
