@@ -1,4 +1,15 @@
 :root {
+  /* The page's layers, bottom to top: the strip's bar and the project buttons over the
+     projects' pictures and videos; the nav over the page; what shows over the nav (the
+     name, the connector); the diamond pulse over all that; narrow, the open menu over
+     everything, and the name and connector still over it; the viewed media over all. */
+  --layer-over-content: 1;
+  --layer-nav: 2;
+  --layer-over-nav: 3;
+  --layer-diamond: 4;
+  --layer-menu-open: 5;
+  --layer-over-menu-open: 6;
+  --layer-media-view: 7;
   /* an outlined button's padding above and below its word (Send, Read More: .outline-button) */
   --button-padding: 0.3em;
   --font: 'Chakra Petch';
@@ -302,7 +313,7 @@ body {
   font-size: var(--nav-text-size);
   position: fixed;
   inset: 0 0 auto 0;
-  z-index: 1;
+  z-index: var(--layer-nav);
   height: var(--nav-height);
   background: var(--page-bg);
   display: grid;
@@ -410,6 +421,27 @@ body {
 :root.narrow #top-nav.open::after {
   clip-path: inset(0);
   transition: clip-path var(--menu-time) var(--stem-rise-easing);
+}
+
+/* Open, the nav goes above everything: the name too, in its place in the hero (above the
+   nav otherwise); and the connector and the docked name, above the nav anyway, stay above
+   it. Closing, it stays up until the menu's closed (its two steps). */
+:root.narrow #top-nav {
+  transition: z-index 0s calc(2 * var(--menu-time));
+}
+
+:root.narrow #top-nav.open {
+  z-index: var(--layer-menu-open);
+  transition: z-index 0s;
+}
+
+:root.narrow :is(#nav-connector, #name svg.docking) {
+  transition: z-index 0s calc(2 * var(--menu-time));
+}
+
+:root.narrow:has(#top-nav.open) :is(#nav-connector, #name svg.docking) {
+  z-index: var(--layer-over-menu-open);
+  transition: z-index 0s;
 }
 
 :root.narrow .nav-menu {
@@ -657,7 +689,7 @@ body {
    covering the page (sized to it by script; cut off at its edges), a flat fill (its color animated: diamond-pulse.ts) */
 .diamond-pulse {
   position: absolute;
-  z-index: 3;
+  z-index: var(--layer-diamond);
   pointer-events: none;
   overflow: hidden;
 }
@@ -730,7 +762,7 @@ body {
 #nav-connector {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: var(--layer-over-nav);
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -1432,7 +1464,7 @@ body {
   width: calc(min(var(--middle) + var(--reach), 100%) - var(--middle) + var(--reach));
   bottom: calc(var(--line-width) / 2 - var(--bar-grab) / 2);
   height: var(--bar-grab);
-  z-index: 1;
+  z-index: var(--layer-over-content);
   cursor: grab;
 }
 
@@ -1486,7 +1518,7 @@ body {
   /* (over the projects' pictures and videos where they meet: a video sits over its first
      frame's picture, both positioned, which would otherwise draw over the buttons) */
   position: relative;
-  z-index: 1;
+  z-index: var(--layer-over-content);
 }
 
 .project-step.previous {
@@ -2192,7 +2224,7 @@ body {
   --view-margin: calc(var(--page-margin) / 2);
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: var(--layer-media-view);
   display: none;
   place-items: center;
   background: rgb(0 0 0 / 0.55);
@@ -2882,7 +2914,7 @@ body {
 /* (above the nav even in its place: scrolled up under it before it docks, it still shows) */
 #name svg {
   position: relative;
-  z-index: 2;
+  z-index: var(--layer-over-nav);
   display: block;
   width: var(--name-width);
   height: auto;
@@ -2895,7 +2927,7 @@ body {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 2;
+  z-index: var(--layer-over-nav);
   transform-origin: 0 0;
 }
 
