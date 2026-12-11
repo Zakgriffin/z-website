@@ -897,6 +897,12 @@ body {
   color: var(--dim-color);
 }
 
+/* the reply's email: a link, in the name's red */
+.contact-email {
+  color: var(--name-color-left);
+  text-decoration: none;
+}
+
 /* A message in the chat: square-cornered and outlined (in SVG, over it: contact.ts), its
    tail an angle off a bottom corner (--bubble-tail long each way), its text a little
    smaller than the form's. One sent is set right, its tail on the right, outlined in gray;

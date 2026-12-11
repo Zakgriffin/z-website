@@ -81,9 +81,17 @@ export const contactFormEndpoint = ''
 // and its end square follow smoothly). Each exchange takes the next color along the
 // name's gradient (MESSAGE_STEP further each time, turning back at either end): a sent
 // message is outlined in gray; the reply after it comes in the same way on the other side,
-// outlined in that color (REPLY, REPLY_AFTER ms later: a stand-in, for now).
+// outlined in that color (REPLY, REPLY_AFTER ms later: a stand-in, for now; its email a
+// link, in red: .contact-email).
 const MESSAGE_STEP = 0.3
-const REPLY = "I'll get back to you soon!"
+const EMAIL = 'zakgriffin1209@gmail.com'
+const reply = () => {
+  const email = document.createElement('a')
+  email.className = 'contact-email'
+  email.href = `mailto:${EMAIL}`
+  email.textContent = EMAIL
+  return ["In total honesty, I haven't set this up yet.. Please email ", email, ' :)']
+}
 const REPLY_AFTER = 800
 export function contactForm(form: HTMLFormElement, endpoint: string, hoverDraw: DrawOptions, sectionAlong: string): void {
   const status = form.querySelector<HTMLElement>('.contact-status')!
@@ -134,11 +142,11 @@ export function contactForm(form: HTMLFormElement, endpoint: string, hoverDraw: 
 
   let sentCount = 0
   // a bubble added above the box (and, sent, the box emptied), the rest easing to make room
-  const addBubble = (text: string, kind: 'sent' | 'reply', along: number) => {
+  const addBubble = (text: string | (string | Node)[], kind: 'sent' | 'reply', along: number) => {
     const from = measure()
     const bubble = document.createElement('p')
     bubble.className = `contact-bubble ${kind}`
-    bubble.textContent = text
+    bubble.append(...[text].flat())
     bubble.style.setProperty('--along', String(along))
     box.before(bubble)
     if (kind === 'sent') box.value = ''
@@ -150,7 +158,7 @@ export function contactForm(form: HTMLFormElement, endpoint: string, hoverDraw: 
     const travelled = (sentCount++ * MESSAGE_STEP) % 2
     const along = travelled <= 1 ? travelled : 2 - travelled
     addBubble(message, 'sent', along)
-    setTimeout(() => addBubble(REPLY, 'reply', along), REPLY_AFTER)
+    setTimeout(() => addBubble(reply(), 'reply', along), REPLY_AFTER)
   }
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
