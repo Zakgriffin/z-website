@@ -63,7 +63,7 @@ export const software: Skill[] = [
   { name: 'Linux', logo: linux },
   { name: 'Wireshark', logo: wireshark },
   { name: 'SolidWorks', logo: solidworks },
-  { name: 'Inventor', logo: inventor, whiten: true },
+  { name: 'Inventor', logo: inventor },
   { name: 'LTspice' },
   { name: 'MATLAB', logo: matlab },
 ]

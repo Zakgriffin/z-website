@@ -36,6 +36,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const SQRT3 = Math.sqrt(3)
 // the font size (px) labels are laid out at before being scaled to fit their hexagon
 const LABEL_LAYOUT_SIZE = 100
+// The filter that draws a logo as a white silhouette (keeps its alpha, every color white).
+// An SVG filter, not CSS's brightness(0) invert(1): Safari doesn't apply CSS filter
+// functions to elements inside an SVG.
+const WHITEN = 'honeycomb-whiten'
 
 type Vec = { x: number; y: number }
 
@@ -59,7 +63,7 @@ export interface HoneycombOptions {
 export interface HoneycombItem {
   name: string
   logo?: string // URL of an image (SVG or raster), fitted inside the hexagon
-  whiten?: boolean // draw the logo as a white silhouette (CSS class "whiten")
+  whiten?: boolean // draw the logo as a white silhouette (the WHITEN filter)
   label?: string // shown when there's no logo; defaults to the name
   // Parked with the Simple Icons approach (see skills.ts):
   // icon?: { path: string } // a 24 x 24 path (Simple Icons' format)
@@ -89,6 +93,9 @@ export function drawHoneycomb(
     return `${Math.cos(a)},${Math.sin(a)}`
   }).join(' ')
   const contentSide = (contentFit * 2 * SQRT3) / (SQRT3 + 1)
+
+  const whitenFilter = document.createElementNS(SVG_NS, 'defs')
+  whitenFilter.innerHTML = `<filter id="${WHITEN}"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" /></filter>`
 
   const cellGroup = (i: number, labels: SVGTextElement[]) => {
     const group = document.createElementNS(SVG_NS, 'g')
@@ -120,7 +127,7 @@ export function drawHoneycomb(
         image.setAttribute('y', `${-side / 2}`)
         image.setAttribute('width', `${side}`)
         image.setAttribute('height', `${side}`)
-        if (item.whiten) image.classList.add('whiten')
+        if (item.whiten) image.setAttribute('filter', `url(#${WHITEN})`)
         group.append(image)
         group.classList.add('has-logo')
       }
@@ -155,7 +162,7 @@ export function drawHoneycomb(
       .sort((a, b) => a.t - b.t || a.angle - b.angle)
     const labels: SVGTextElement[] = []
     groups = cells.map((_, i) => cellGroup(i, labels))
-    svg.replaceChildren(...groups)
+    svg.replaceChildren(whitenFilter, ...groups)
     // the showcase starts full (and starts over with the new hexagons)
     showcased = []
     for (let n = 0; n < showcaseCount; n++) showcaseOne()

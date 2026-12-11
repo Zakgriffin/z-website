@@ -2910,11 +2910,6 @@ body {
   }
 }
 
-/* a logo too dark for the page, drawn as a white silhouette */
-#honeycomb image.whiten {
-  filter: brightness(0) invert(1);
-}
-
 #honeycomb text {
   text-anchor: middle;
   dominant-baseline: central;

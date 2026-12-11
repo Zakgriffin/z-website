@@ -4,6 +4,12 @@ Downloaded 2026-11-30. Each logo is its owner's trademark; most file pages on Wi
 or Wikipedia list the logo's licence or why it is reproduced. `arm.svg` is the white
 (light-on-dark) version. `matlab.png` was scaled down to 512 px wide from the original.
 
+Every SVG's root has a viewBox trimmed to what it draws, with width and height to match
+(2026-12-11): logos fill their box alike, and Safari scales them (it doesn't scale an SVG
+image with no viewBox). Measured by rendering with rsvg-convert and taking the opaque
+pixels' bounds; `java.svg` was left as it was. `inventor.svg` is cropped to its icon (the
+file is the full Autodesk Inventor wordmark).
+
 | File | Source |
 |---|---|
 | `c.svg` | https://commons.wikimedia.org/wiki/File:C_Programming_Language_Fixed.svg |
