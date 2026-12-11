@@ -2155,6 +2155,33 @@ body {
   grid-template-areas: 'title' 'description' 'image' 'detail';
 }
 
+/* (narrow, the close button's across over its text, not beside it: there, before it
+   sticks, it sits --close-room below the header, and the title --close-room below it,
+   the project's top taken up to fit (a row as tall as the button, measured as the button
+   is, in its text size and line, from --close-room below the header)). The button's
+   --close-nudge lower than halfway, which looks centered (the header's text sits high in
+   its line); the title stays put. */
+:root.narrow #projects.opened-out {
+  --close-room: calc(0.75 * var(--text-size));
+  --close-nudge: calc(0.15 * var(--text-size));
+}
+
+:root.narrow #projects.opened-out .project-close {
+  margin-top: calc(var(--close-room) + var(--close-nudge) - var(--projects-above) + var(--stem-pop) + var(--stem-bob));
+}
+
+:root.narrow #projects .project.opened-out {
+  grid-template-areas: 'close' 'title' 'description' 'image' 'detail';
+}
+
+:root.narrow #projects .project.opened-out::before {
+  content: '';
+  grid-area: close;
+  font-size: var(--job-description-size);
+  height: calc(1lh + 2 * var(--button-padding));
+  margin-block: calc(var(--close-room) + var(--close-nudge) - var(--projects-above)) calc(var(--close-room) - var(--close-nudge));
+}
+
 /* (its pictures and videos, opened out, with more room around them than the text has
    between paragraphs: a little above, more below) */
 .project.opened-out {
