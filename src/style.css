@@ -1215,6 +1215,38 @@ body {
   margin-top: var(--part-header-space);
 }
 
+/* the resume, 3/4 of a job's spacing under the last and a 1/4 more room below it, centered
+   on the page (the chapter is, its margins even): its icon (bigger than a contact icon,
+   drawn at the site's line width) centered over its link; it fades in once the
+   through-line's drawn to it (experience.ts) */
+.resume {
+  --resume-icon-size: calc(1.8 * var(--contact-icon-size));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.5 * var(--contact-spacing));
+  width: fit-content;
+  margin: calc(0.75 * var(--job-spacing)) auto calc(0.25 * var(--job-spacing));
+  font-size: var(--text-size);
+  transition: opacity var(--view-fade);
+}
+
+.resume.undrawn {
+  opacity: 0;
+}
+
+.resume > svg {
+  width: var(--resume-icon-size);
+  height: var(--resume-icon-size);
+  color: var(--line-color);
+  transition: color var(--view-fade);
+}
+
+.resume > svg * {
+  stroke-width: var(--line-width);
+  vector-effect: non-scaling-stroke;
+}
+
 /* a job: its tick in the first column, its text in the second. The tick runs from the
    through-line (the chapter's left edge) to just short of the org name, level with its
    middle, with the dates sitting on it; it's as long as --tick, or longer if the dates

@@ -6,6 +6,9 @@ import safran from './assets/experience/safran.svg'
 import lightriver from './assets/experience/lightriver.svg'
 import rit from './assets/experience/rit.svg'
 import { drawColorOnHover, type DrawOptions } from './text-draw.ts'
+import { circleInk } from './ink.ts'
+// (Lucide's, as the speaker's: SOURCES.md)
+import resumeIcon from './assets/icons/file-text.svg?raw'
 
 export interface Job {
   org: string
@@ -151,4 +154,26 @@ export function listJobs(
       part.addEventListener('pointerleave', from)
     }
   }
+}
+
+// The resume, under the jobs: a document icon centered over its link (opening the PDF in a
+// new tab). It shows once the through-line's drawn to it; the link hovered takes the Work
+// chapter's color as the Send button does Contact's (its word and the icon drawn in, its
+// outline spreading from the pointer).
+export function resumeLink(
+  box: HTMLElement,
+  whenDrawnTo: (el: Element, then: () => void) => void,
+  hoverDraw: DrawOptions,
+  sectionAlong: string,
+): void {
+  const link = box.querySelector<HTMLElement>('a')!
+  box.insertAdjacentHTML('afterbegin', resumeIcon)
+  const icon = box.querySelector<SVGSVGElement>(':scope > svg')!
+  icon.setAttribute('aria-hidden', 'true')
+  box.style.setProperty('--along', sectionAlong)
+  const sectionColor = () => getComputedStyle(link).getPropertyValue('--along-color')
+  drawColorOnHover(link, link.querySelector('span')!, sectionColor, hoverDraw, [icon])
+  const spreadTime = Math.max(0, hoverDraw.total - hoverDraw.trace - hoverDraw.fill)
+  circleInk(link, link.querySelector('svg')!, 'resume', spreadTime).update(sectionColor(), true)
+  whenDrawnTo(box, () => box.classList.remove('undrawn'))
 }

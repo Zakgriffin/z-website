@@ -12,7 +12,7 @@ import { dockName } from './name-dock.ts'
 import { sloshOnTap } from './slosh.ts'
 import { thoughtLine } from './thoughts.ts'
 import { chapterLabels } from './chapter-labels.ts'
-import { jobs, listJobs } from './experience.ts'
+import { jobs, listJobs, resumeLink } from './experience.ts'
 import { typeText } from './text-draw.ts'
 import { diamondPulse } from './diamond-pulse.ts'
 import { drawBracketed } from './bracket-header.ts'
@@ -275,6 +275,12 @@ projectStems(
   hoverDraw,
 )
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
+resumeLink(
+  document.querySelector<HTMLElement>('#experience .resume')!,
+  track.whenDrawnTo,
+  hoverDraw,
+  document.querySelector<HTMLElement>('#top-nav a[href="#work"]')!.style.getPropertyValue('--along'),
+)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo, hoverDraw)
 contactForm(
   document.querySelector<HTMLFormElement>('#contact .contact-form')!,
