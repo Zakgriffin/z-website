@@ -1,4 +1,4 @@
-// The Experience part of the Work chapter: jobs and roles from the resume, oldest first.
+// The Experience part of the Work chapter: jobs and roles from the resume, newest first.
 // Each hangs off the through-line on a horizontal tick with its dates sitting on it; tick
 // lengths and the rest of the look are in CSS (.job).
 import eoptic from './assets/experience/eoptic.svg'
@@ -19,24 +19,14 @@ export interface Job {
 
 export const jobs: Job[] = [
   {
-    org: 'RIT Research Student',
-    url: 'https://www.rit.edu',
-    logo: rit,
-    color: '#f76902',
-    role: 'Under Dr. Amlan Ganguly',
-    when: 'Spring/Summer 2022',
+    org: 'Eoptic Inc.',
+    url: 'https://www.eoptic.com',
+    logo: eoptic,
+    color: '#0491f5',
+    role: 'Computer Engineering Coop',
+    when: 'Summer 2025',
     description:
-      'Co-authored academic paper published in the PLOS One journal “Neural network execution using nicked DNA and microfluidics”. The prototype design was later manufactured on etched glass.',
-  },
-  {
-    org: 'LightRiver Software',
-    url: 'https://lightriver.com',
-    logo: lightriver,
-    color: '#0a85ff',
-    role: 'Associate Software Developer',
-    when: 'Summer 2023',
-    description:
-      'Enhanced and maintained netFLEX, a software product for network management, fault visualization, and automation. Primarily worked in C on Linux machines. Assisted in updating legacy code with modern technologies.',
+      'Prototyped a counter-unmanned aircraft system coordinating ground stations with specialized optics. Extended Android user interfaces for battlefield communication. Prepared gimbal demo using web-based mobile IMU interaction. Rewrote web UI for monitoring a manufacturing process.',
   },
   {
     org: 'Safran Federal Systems',
@@ -49,25 +39,36 @@ export const jobs: Job[] = [
       'Worked with a small team of engineers to bring up a new board design for high-speed backplane Ethernet on an SoC running Linux. Required peripheral testing, schematic analysis, HDL code, and use of Platform Designer. Additionally developed a VHDL linting tool to enforce coding standards.',
   },
   {
-    org: 'Eoptic Inc.',
-    url: 'https://www.eoptic.com',
-    logo: eoptic,
-    color: '#0491f5',
-    role: 'Computer Engineering Coop',
-    when: 'Summer 2025',
+    org: 'LightRiver Software',
+    url: 'https://lightriver.com',
+    logo: lightriver,
+    color: '#0a85ff',
+    role: 'Associate Software Developer',
+    when: 'Summer 2023',
     description:
-      'Prototyped a counter-unmanned aircraft system coordinating ground stations with specialized optics. Extended Android user interfaces for battlefield communication. Prepared gimbal demo using web-based mobile IMU interaction. Rewrote web UI for monitoring a manufacturing process.',
+      'Enhanced and maintained netFLEX, a software product for network management, fault visualization, and automation. Primarily worked in C on Linux machines. Assisted in updating legacy code with modern technologies.',
   },
   {
-    org: 'Teaching Assistant',
+    org: 'RIT Research Student',
     url: 'https://www.rit.edu',
     logo: rit,
     color: '#f76902',
-    role: 'Under Dr. Roy Melton',
-    when: 'Spring 2026',
+    role: 'Under Dr. Amlan Ganguly',
+    when: 'Spring/Summer 2022',
     description:
-      'Acted as teaching assistant for RIT’s High Performance Architectures course. Guided students in GPU architecture and CUDA programming. Evaluated coursework and facilitated technical labs.',
+      'Co-authored academic paper published in the PLOS One journal “Neural network execution using nicked DNA and microfluidics”. The prototype design was later manufactured on etched glass.',
   },
+  // (not shown, for now)
+  // {
+  //   org: 'Teaching Assistant',
+  //   url: 'https://www.rit.edu',
+  //   logo: rit,
+  //   color: '#f76902',
+  //   role: 'Under Dr. Roy Melton',
+  //   when: 'Spring 2026',
+  //   description:
+  //     'Acted as teaching assistant for RIT’s High Performance Architectures course. Guided students in GPU architecture and CUDA programming. Evaluated coursework and facilitated technical labs.',
+  // },
 ]
 
 // Each job starts "undrawn" (no tick, no text); `whenDrawnTo` is the through-line's: once
