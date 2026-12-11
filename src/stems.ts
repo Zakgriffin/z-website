@@ -35,6 +35,8 @@ export interface ProjectsParts {
   whenDrawnTo: (el: Element, then: () => void) => void
   // draws the through-line on (as scrolling does) at least as far as `el`'s bottom
   drawTo: (el: Element) => void
+  // branches the nav's connector to `el` (an opened-out project's close button), or back
+  branchTo: (el: Element | undefined) => void
 }
 
 export function projectStems(
@@ -42,7 +44,7 @@ export function projectStems(
   parts: ProjectsParts,
   hoverDraw: DrawOptions, // how a stem's color spreads over it on hover
 ): void {
-  const { chapter, stems, list, collapseLinks, whenDrawnTo, drawTo } = parts
+  const { chapter, stems, list, collapseLinks, whenDrawnTo, drawTo, branchTo } = parts
   const branch = stems.querySelector<HTMLElement>('.branch')!
   // (how many, for CSS: a stem's share of the branch)
   chapter.style.setProperty('--stem-count', String(projects.length))
@@ -292,8 +294,8 @@ export function projectStems(
   // projects hidden). The image, title and text glide to their new places (the browser's
   // view transitions: where there are none, it just changes). It adds a step to the
   // history (#its-name), so the browser's back closes it, as do Escape and the close button
-  // (in the previous project's button's place, sticking below the nav, its outline in the
-  // project's color). Closing, the page first glides to where the Work nav item lands
+  // (an X in the room right of the project's text, sticking below the nav, its outline in
+  // the project's color). Closing, the page first glides to where the Work nav item lands
   // (`landing`, below).
   let opened: { i: number } | undefined
   const closeButton = chapter.querySelector<HTMLButtonElement>('.project-close')!
@@ -332,21 +334,20 @@ export function projectStems(
             return list
           }
           const box = media({ ...projects[i], media: d.media }, i)
-          if (d.scale) {
-            box.classList.add('scaled')
-            box.style.setProperty('--detail-scale', String(d.scale))
-          }
+          if (d.scale) box.style.setProperty('--detail-scale', String(d.scale))
           return box
         }),
       )
     opened = { i }
     closeButton.style.setProperty('--along', along(i))
     closeInk.update(getComputedStyle(closeButton).getPropertyValue('--along-color'), true)
+    // (the close button drawn in once the glide's done: during it the page shows as still
+    // pictures, which would just fade it in)
     changeGliding(i, () => {
       article.classList.add('opened-out')
       chapter.classList.add('opened-out')
       pickPlaying()
-    })
+    }).then(placeClose)
     history.pushState({ openedOut: i }, '', `#${slug(projects[i].name)}`)
   }
   // Where the Work chapter lands (its nav item, and closing an opened-out project): the
@@ -359,17 +360,27 @@ export function projectStems(
   const section = chapter.closest<HTMLElement>('.chapter')!
   const header = chapter.querySelector<HTMLElement>('.part-header')!
   let landingOffset = 0
+  // (the nav's height: the chapter's scroll margin, less the landing offset in it)
+  const navHeight = () => parseFloat(getComputedStyle(section).scrollMarginTop) - landingOffset
   const measureLanding = () => {
     if (chapter.classList.contains('opened-out')) return
-    const navHeight = parseFloat(getComputedStyle(section).scrollMarginTop) - landingOffset
     const top = section.getBoundingClientRect().top
-    const spanTop = header.getBoundingClientRect().top - top
+    // (where the header sits open: its layout place, not where --header-drop has it now)
+    const spanTop = chapter.getBoundingClientRect().top + header.offsetTop - top
     const span = branch.getBoundingClientRect().bottom - top - spanTop
     // (the chapter's top that far above where the span's top sits: the span starts in it)
-    landingOffset = Math.max(0, (innerHeight - navHeight - span) / 2) - spanTop
+    landingOffset = Math.max(0, (innerHeight - navHeight() - span) / 2) - spanTop
     section.style.setProperty('--landing-offset', `${landingOffset}px`)
   }
   new ResizeObserver(measureLanding).observe(section)
+  // Closed, the header sits down by the stems, as far above them as it is open above the
+  // strip: lowered by the room the hidden strip keeps over them (CSS: --header-drop; it
+  // goes back up as the strip shows). Measured as the page changes.
+  const measureDrop = () => {
+    const room = header.offsetTop + header.offsetHeight + parseFloat(getComputedStyle(header).marginBottom)
+    chapter.style.setProperty('--header-drop', `${Math.max(0, stems.offsetTop - room)}px`)
+  }
+  new ResizeObserver(measureDrop).observe(chapter)
   addEventListener('resize', measureLanding)
   // (gliding there: done once the scroll ends, or after a while regardless)
   const land = () => drawTo(branch)
@@ -380,10 +391,35 @@ export function projectStems(
     scrollTo({ top: to, behavior: 'smooth' })
     await Promise.race([new Promise((r) => addEventListener('scrollend', r, { once: true })), sleep(1500)])
   }
+  // The close button shows while a project's opened out and the button's at its place or
+  // above it: not pushed down off it (the page above the project, the button not yet
+  // stuck), nor gone under the nav (carried up by the project's end). Showing, the nav's branch draws out to it, and then the button draws in (CSS:
+  // .close-drawn); going, the button draws out, and then the branch draws back.
+  let closeShown = false
+  let closeStep: number | undefined
+  const placeClose = () => {
+    const top = closeButton.getBoundingClientRect().top
+    const show = opened !== undefined && top <= parseFloat(getComputedStyle(closeButton).top) + 0.5 && top >= navHeight()
+    if (show === closeShown) return
+    closeShown = show
+    clearTimeout(closeStep)
+    if (show) {
+      branchTo(closeButton)
+      closeStep = setTimeout(() => chapter.classList.add('close-drawn'), cssTime(chapter, '--branch-draw'))
+    } else {
+      chapter.classList.remove('close-drawn')
+      closeStep = setTimeout(() => branchTo(undefined), cssTime(chapter, '--close-draw'))
+    }
+  }
+  addEventListener('scroll', placeClose, { passive: true })
   const closeOut = async (back: boolean) => {
     if (!opened) return
     const { i } = opened
     opened = undefined
+    // (gliding back, the close button drawn out first, as during the glide it would just fade)
+    const drawn = chapter.classList.contains('close-drawn')
+    placeClose()
+    if (back && drawn) await sleep(cssTime(chapter, '--close-draw'))
     if (back) {
       gliding = true
       pickPlaying()

@@ -46,6 +46,10 @@
   --line-width: round(up, 0.1cqw, 1px);
   /* how long the nav connector takes to move to a newly active item */
   --line-glide: 200ms;
+  /* how long its branch to an opened-out project's close button takes to draw out, or back,
+     and the button's lines after it */
+  --branch-draw: 400ms;
+  --close-draw: 300ms;
   /* share of the way the tick under the active nav item rises toward its text */
   --tick-reach: 0.5;
   /* the line draws in as far as this height in the window (0 top, 1 bottom), easing
@@ -763,6 +767,18 @@ body {
 /* In the nav (moving as it does), over its parts, so the turn along its bottom edge and
    the tick show over its background, and reaching down the window past it (the line down
    beside the open menu's rules) */
+/* the connector's branch (through-line.ts): drawn out from the tick while .shown, back
+   into it after (one dash its whole length: pathLength 1) */
+#nav-connector .connector-branch {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--branch-draw) ease-in-out;
+}
+
+#nav-connector .connector-branch.shown {
+  stroke-dashoffset: 0;
+}
+
 #nav-connector {
   position: absolute;
   inset: 0 0 auto 0;
@@ -792,6 +808,14 @@ body {
      above and below, so neither the image nor anything else moves */
   --frame-gap: 0.8cqw;
   --frame-room: calc(var(--frame-gap) + var(--line-width));
+  /* opened out, the tallest a picture or video may be: the window less room for the nav;
+     and a landscape video's usual shape, which the project's gray text is fitted to
+     (--text-width, .project.opened-out) */
+  /* (the window's height, but never less than half its width: in a window wider than 2:1
+     the limit holds where it was at 2:1, sizes no longer shrinking with the height, and
+     the pictures may run taller than the window) */
+  --tallest: calc(max(100svh, 100svw / 2) - 2 * var(--nav-height));
+  --landscape-aspect: calc(16 / 10);
   position: relative;
   padding-top: var(--part-header-above);
   display: grid;
@@ -804,8 +828,17 @@ body {
   margin-left: var(--page-margin);
 }
 
+/* Closed, down by the stems (lowered by --header-drop, stems.ts); up over the strip as it
+   shows (once the heads are down), and down again as it fades */
 #projects > .part-header {
   margin-bottom: calc(var(--projects-above) - var(--stem-pop) - var(--stem-bob));
+  translate: 0 var(--header-drop, 0px);
+  transition: translate var(--view-fade) ease-in-out;
+}
+
+#projects.open > .part-header {
+  translate: none;
+  transition: translate var(--view-fade) ease-in-out var(--heads-down-time, var(--stem-rise-time));
 }
 
 
@@ -1629,34 +1662,77 @@ body {
   background: var(--page-bg);
 }
 
-/* The close button of a project opened out: a step button with two chevrons back, in the
-   previous project's button's place (between the through-line and the project), level
-   with the project's top, then sticking --step-gap below the nav as the page scrolls on
-   down it. Shown only while one's opened out, when the step buttons go. */
+/* The close button of a project opened out: a step button with an X, centered across the
+   room right of the project's text (from the text's right edge, --text-width in from the
+   project's left, to the page's right edge), sticking centered in the window below the
+   nav while the page scrolls down the project. Shown only while one's opened
+   out, when the step buttons go. (Its % is #projects' width, the strip's.) */
 #projects .project-close {
-  /* (as far below the nav as in from the through-line: square to that corner) */
-  --close-inset: var(--step-gap);
+  --close-size: var(--step-size);
+  --text-right: calc(var(--page-margin) + min(100% - var(--page-margin) - var(--frame-room), var(--tallest) * var(--landscape-aspect)));
   position: sticky;
-  top: calc(var(--nav-height) + var(--close-inset));
+  top: calc(var(--nav-height) + (100svh - var(--nav-height) - var(--close-size)) / 2);
   align-self: start;
   justify-self: start;
-  margin-bottom: 0;
-  margin-left: var(--close-inset);
+  /* (never lower than the next button, at the project's bottom: level with it there, the
+     same margin below) */
+  margin-bottom: calc(var(--projects-space) + var(--line-width));
+  margin-left: calc((var(--text-right) + 100% + var(--page-margin) - var(--close-size)) / 2);
 }
 
-/* (narrow, the previous button's size and across, above it) */
+/* (narrow, the next button's size and across, above it: its right on the right margin;
+   sticking just below the nav, as there's no room beside the text to hold it centered) */
 :root.narrow #projects .project-close {
-  --close-inset: calc(2 * var(--step-gap) + var(--step-size));
+  /* (narrow, hanging under the menu button: centered under it, sticking a tick's height
+     below the nav's edge, as far as the tick under the button rises above it, so the
+     branch drops straight from the tick's foot to it: the tick rises --tick-reach of the
+     way from the nav's bottom to the button's) */
+  top: calc(var(--nav-height) + var(--line-width) + var(--tick-reach) * (var(--nav-height) - var(--menu-size)) / 2);
   font-size: var(--job-description-size);
-  width: calc(1lh + 2 * var(--button-padding));
+  --close-size: calc(1lh + 2 * var(--button-padding));
+  width: var(--close-size);
+  justify-self: end;
+  margin-left: 0;
+  margin-right: calc((var(--menu-size) - var(--close-size)) / 2);
+  /* (it and the next button share the right edge here, so it stops on top of it) */
+  margin-bottom: calc(var(--projects-space) + var(--line-width) + var(--close-size));
 }
 
-#projects.open:not(.opened-out) .project-close {
+/* Drawn in (.close-drawn, stems.ts: once the nav's branch has reached it), its lines
+   drawing on over --close-draw, and back off the same way; gone once undrawn. (Its fill
+   only while drawn: undrawn, nothing of it shows. One dash each, its line's whole length,
+   in screen px as its stroke is: the square's 4 sides, the X's two strokes 0.35 of a side
+   across each way.) */
+#projects .project-close,
+#projects.open .project-close {
   visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity var(--view-fade),
-    visibility 0s var(--view-fade);
+  opacity: 1;
+  background: none;
+  transition: visibility 0s var(--close-draw);
+}
+
+#projects.close-drawn .project-close {
+  visibility: visible;
+  background: var(--page-bg);
+  transition: visibility 0s;
+}
+
+.project-close .ink-lines > * {
+  stroke-dasharray: var(--dash) var(--dash);
+  stroke-dashoffset: var(--dash);
+  transition: stroke-dashoffset var(--close-draw) ease-in-out;
+}
+
+.project-close .ink-lines > rect {
+  --dash: calc(4 * var(--close-size));
+}
+
+.project-close .ink-lines > path {
+  --dash: calc(2 * 0.35 * sqrt(2) * var(--close-size));
+}
+
+#projects.close-drawn .project-close .ink-lines > * {
+  stroke-dashoffset: 0;
 }
 
 /* Opened out, the previous and next buttons stay: at the project's bottom, as narrow
@@ -2180,8 +2256,7 @@ body {
 }
 
 /* Opened out (stems.ts): the project the strip's whole width, its parts stacked: its
-   title, its text, its image, then its detail, all where its text
-   was across (past the close button, in the previous project's button's place). The strip holds
+   title, its text, its image, then its detail, all where its text was across. The strip holds
    still: no sideways scrolling, the other projects hidden, the bar not draggable. */
 #projects .project.opened-out {
   grid-template-columns: minmax(0, 1fr);
@@ -2189,38 +2264,20 @@ body {
   grid-template-areas: 'title' 'description' 'image' 'detail';
 }
 
-/* (narrow, the close button's across over its text, not beside it: there, before it
-   sticks, it sits --close-room below the header, and the title --close-room below it,
-   the project's top taken up to fit (a row as tall as the button, measured as the button
-   is, in its text size and line, from --close-room below the header)). The button's
-   --close-nudge lower than halfway, which looks centered (the header's text sits high in
-   its line); the title stays put. */
-:root.narrow #projects.opened-out {
-  --close-room: calc(0.75 * var(--text-size));
-  --close-nudge: calc(0.15 * var(--text-size));
-}
-
-:root.narrow #projects.opened-out .project-close {
-  margin-top: calc(var(--close-room) + var(--close-nudge) - var(--projects-above) + var(--stem-pop) + var(--stem-bob));
-}
-
-:root.narrow #projects .project.opened-out {
-  grid-template-areas: 'close' 'title' 'description' 'image' 'detail';
-}
-
-:root.narrow #projects .project.opened-out::before {
-  content: '';
-  grid-area: close;
-  font-size: var(--job-description-size);
-  height: calc(1lh + 2 * var(--button-padding));
-  margin-block: calc(var(--close-room) + var(--close-nudge) - var(--projects-above)) calc(var(--close-room) - var(--close-nudge));
-}
-
 /* (its pictures and videos, opened out, with more room around them than the text has
    between paragraphs: a little above, more below) */
 .project.opened-out {
   --media-above: calc(0.5 * var(--text-size));
   --media-below: calc(1.5 * var(--text-size));
+  /* its gray text (and so its pictures and videos) no wider than a landscape video at its
+     tallest (#projects), all at its left (where its title is), so when the window's height
+     narrows the videos, their edges and the text's line up. (As a width, the % is resolved
+     where it's used: the project's column.) */
+  --text-width: min(100%, var(--tallest) * var(--landscape-aspect));
+}
+
+.project.opened-out .project-description {
+  width: var(--text-width);
 }
 
 .project.opened-out .project-image {
@@ -2241,27 +2298,18 @@ body {
   display: none;
 }
 
-/* its detail: paragraphs (as its description) and pictures and videos, in order, each of
-   those whole (the strip's width, as tall as its own shape makes it: none cropped), but
-   never taller than the window leaves room for below the nav: a tall one's box narrower
-   then, to its shape (stems.ts sets --media-aspect), centered, so a video's controls sit
-   in from its own edges */
-.project-detail .project-image {
-  --tallest: calc(100svh - 2 * var(--nav-height));
+/* its pictures and videos (the one at its top, and its detail's), each whole (the text's
+   width, as tall as its own shape makes it: none cropped), but never taller than the
+   window leaves room for below the nav: a tall one's box narrower then, to its shape
+   (stems.ts sets --media-aspect), at the left, so a video's controls sit in from its own
+   edges. (A stand-in, with no picture, keeps its shape.) */
+.project.opened-out .project-image:has(> :is(img, video)) {
   aspect-ratio: auto;
-  width: min(calc(var(--detail-scale, 1) * 100%), var(--tallest) * var(--media-aspect, 1000));
-  align-self: center;
+  width: min(calc(var(--detail-scale, 1) * var(--text-width)), var(--tallest) * var(--media-aspect, 1000));
+  align-self: start;
+  justify-self: start;
   /* (no stand-in gray behind it: shown whole, a picture with clear corners keeps them) */
   background: none;
-}
-
-.project-detail .project-image > :is(img, video) {
-  height: auto;
-}
-
-/* (one scaled down: that share of the width, at the left, as the text) */
-.project-detail .project-image.scaled {
-  align-self: start;
 }
 
 .project-detail {
@@ -2284,7 +2332,10 @@ body {
   padding-bottom: calc(2 * (1lh + 2 * var(--button-padding)));
 }
 
+/* its text, --text-width wide */
 .project-detail-text {
+  box-sizing: border-box;
+  width: var(--text-width);
   margin: 0;
   color: var(--dim-color);
   font-size: var(--job-description-size);

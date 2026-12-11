@@ -239,6 +239,7 @@ const track = throughLine({
   line: document.querySelector<SVGPathElement>('#through-line .main')!,
   pulse: document.querySelector<SVGGElement>('#through-line .pulse')!,
   connector: document.querySelector<SVGPathElement>('#nav-connector path')!,
+  branch: document.querySelector<SVGPathElement>('#nav-connector .connector-branch')!,
   cube: document.querySelector<SVGSVGElement>('#cube')!,
   begin: cubeBranched,
   shown,
@@ -271,6 +272,7 @@ projectStems(
     collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#work"]')),
     whenDrawnTo: track.whenDrawnTo,
     drawTo: track.drawTo,
+    branchTo: track.branchTo,
   },
   hoverDraw,
 )

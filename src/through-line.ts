@@ -40,6 +40,11 @@
 // they would have. Other parts
 // of the track can wait for the drawn line to reach them (`whenDrawnTo`); the connector only
 // shows where the line is drawn up to the nav.
+//
+// The connector can branch (`branchTo`, its own path): from the foot of its tick, along the
+// nav's bottom edge to above an element's middle, then down to its top (an opened-out
+// project's close button). It draws out from the tick, and back into it when let go (CSS:
+// .shown). Its corner down to the element stays at the nav's edge, never above it.
 type Point = { x: number; y: number }
 
 export interface ThroughLineParts {
@@ -47,6 +52,7 @@ export interface ThroughLineParts {
   line: SVGPathElement // inside an svg covering `page`
   pulse: SVGGElement // paths drawn over `line`, in the same svg; each gets the line's shape
   connector: SVGPathElement // inside an svg in the nav, over its parts, reaching down the window
+  branch: SVGPathElement // in the same svg: the connector's branch (`branchTo`)
   cube: SVGSVGElement // the line starts at its bottom-center corner
   begin: Promise<number> // when it starts drawing, and how fast at first (px a ms)
   shown: Promise<void> // when the page first shows (where the browser has put it)
@@ -62,10 +68,12 @@ export interface ThroughLine {
   drawTo: (el: Element) => void
   // the nav's menu (narrow layout) has started opening, or closing
   menuOpened: (open: boolean) => void
+  // branches the connector to `el`'s top (drawing out), or, given nothing, draws it back
+  branchTo: (el: Element | undefined) => void
 }
 
 export function throughLine(parts: ThroughLineParts): ThroughLine {
-  const { page, line, pulse, connector, cube, begin, shown: pageShown, nav, chapters, current } = parts
+  const { page, line, pulse, connector, branch, cube, begin, shown: pageShown, nav, chapters, current } = parts
   const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
   const menu = nav.querySelector<HTMLElement>('.nav-menu')
   let points: Point[] = []
@@ -200,6 +208,11 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     else lastFrame = undefined
   }
 
+  // what the branch goes to (kept while it draws back), and whether it's still wanted
+  let branchTo: Element | undefined
+  let branchWanted = false
+
+
   const connect = () => {
     // (worked out in the window's coordinates; drawn in its svg's, which sits in the nav)
     const svgAt = connector.ownerSVGElement!.getBoundingClientRect()
@@ -239,6 +252,8 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
     }
     if (crossX === undefined || !active || !drawnToNav) {
       connector.setAttribute('d', beside())
+      branch.setAttribute('d', '')
+      branch.classList.remove('shown')
       shown = glide = undefined
       return
     }
@@ -295,6 +310,19 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
       turnX = targetX - Math.max(0, back - tick)
       endY = menuAt < 1 ? tickTop + Math.min(tick, back) : edge + (lastRule() - edge) * easeInOut(menuAt - 1)
     }
+    // the branch, from the tick's foot along the edge and down to its element's top
+    const to = branchTo?.getBoundingClientRect()
+    branch.setAttribute(
+      'd',
+      to
+        ? local([
+            { x: turnX, y: edge },
+            { x: to.left + to.width / 2, y: edge },
+            { x: to.left + to.width / 2, y: Math.max(edge, to.top) },
+          ])
+        : '',
+    )
+    branch.classList.toggle('shown', branchWanted)
     connector.setAttribute(
       'd',
       local([
@@ -303,7 +331,8 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
         { x, y: edge },
         { x: turnX, y: edge },
         { x: turnX, y: endY },
-      ]) + (intoMenu ? '' : ` ${beside()}`),
+      ]) +
+        (intoMenu ? '' : ` ${beside()}`),
     )
   }
 
@@ -397,6 +426,11 @@ export function throughLine(parts: ThroughLineParts): ThroughLine {
       const bottom = el.getBoundingClientRect().bottom - page.getBoundingClientRect().top
       reached = Math.max(reached, lengthAtY(points, bottom))
       reveal()
+    },
+    branchTo: (el) => {
+      if (el) branchTo = el
+      branchWanted = el !== undefined
+      connect()
     },
     menuOpened: (open) => {
       menuTo = open ? 2 : 0
