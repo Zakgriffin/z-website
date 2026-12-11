@@ -270,13 +270,10 @@ projectStems(
     list: document.querySelector<HTMLElement>('#projects .project-list')!,
     collapseLinks: Array.from(document.querySelectorAll<HTMLElement>('#top-nav a[href="#work"]')),
     whenDrawnTo: track.whenDrawnTo,
+    drawTo: track.drawTo,
   },
   hoverDraw,
 )
-// (the Work nav item draws the line on as far as the stems, whatever height it lands at, so
-// they always come up)
-for (const link of document.querySelectorAll<HTMLElement>('#top-nav a[href="#work"]'))
-  link.addEventListener('click', () => track.drawTo(document.querySelector('#projects .branch')!))
 listJobs(document.querySelector<HTMLElement>('#experience .jobs')!, jobs, track.whenDrawnTo, hoverDraw)
 listContactWays(document.querySelector<HTMLElement>('#contact .contact-ways')!, contactWays, track.whenDrawnTo, hoverDraw)
 contactForm(

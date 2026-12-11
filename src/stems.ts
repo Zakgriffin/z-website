@@ -33,6 +33,8 @@ export interface ProjectsParts {
   collapseLinks: HTMLElement[] // clicking one closes the projects
   // calls `then` once the through-line has drawn in as far as `el`
   whenDrawnTo: (el: Element, then: () => void) => void
+  // draws the through-line on (as scrolling does) at least as far as `el`'s bottom
+  drawTo: (el: Element) => void
 }
 
 export function projectStems(
@@ -40,7 +42,7 @@ export function projectStems(
   parts: ProjectsParts,
   hoverDraw: DrawOptions, // how a stem's color spreads over it on hover
 ): void {
-  const { chapter, stems, list, collapseLinks, whenDrawnTo } = parts
+  const { chapter, stems, list, collapseLinks, whenDrawnTo, drawTo } = parts
   const branch = stems.querySelector<HTMLElement>('.branch')!
   // (how many, for CSS: a stem's share of the branch)
   chapter.style.setProperty('--stem-count', String(projects.length))
@@ -352,6 +354,8 @@ export function projectStems(
   // (or, taller than that, its top just under the nav). Set as the chapter's scroll margin
   // (CSS: --landing-offset, past the nav's height), so the nav's jump lands there itself;
   // measured as the page changes, though not opened out (the span's the closed one).
+  // Going there, whatever height it lands at, the through-line draws on as far as the
+  // branch (`land`), so the stems always come up.
   const section = chapter.closest<HTMLElement>('.chapter')!
   const header = chapter.querySelector<HTMLElement>('.part-header')!
   let landingOffset = 0
@@ -368,7 +372,9 @@ export function projectStems(
   new ResizeObserver(measureLanding).observe(section)
   addEventListener('resize', measureLanding)
   // (gliding there: done once the scroll ends, or after a while regardless)
+  const land = () => drawTo(branch)
   const toLanding = async () => {
+    land()
     const to = scrollY + section.getBoundingClientRect().top - (parseFloat(getComputedStyle(section).scrollMarginTop) || 0)
     if (Math.abs(scrollY - to) <= 1) return
     scrollTo({ top: to, behavior: 'smooth' })
@@ -827,7 +833,10 @@ export function projectStems(
     // the bar draws back into the shown stem's foot first, then the stem's color drains
     closing = setTimeout(() => select(-1), shrinkBar(stemEls[shown()]))
   }
-  for (const link of collapseLinks) link.addEventListener('click', close)
+  for (const link of collapseLinks) {
+    link.addEventListener('click', close)
+    link.addEventListener('click', land)
+  }
 
   // A stem's color: in it while hovered or selected. It spreads from where it starts, up
   // and down the stem, over the hover draw's spread time, easing out (quick at first,
