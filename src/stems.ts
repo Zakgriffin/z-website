@@ -805,7 +805,9 @@ export function projectStems(
       // (the page gliding to where the Work nav item lands, the strip and stems in view;
       // the line drawing on to the branch, and the heads coming down to it only once it's
       // there, at once if it is: still drawing, they'd run on ahead of it. Closed again
-      // first, or opened again, this one's dropped.)
+      // first, or opened again, this one's dropped. Where to: the stem picked, or, another
+      // picked while waiting, the one the strip's sliding to (slideTo, out of sight). Not
+      // shown(): that reads where the strip is, still where it was.)
       toLanding()
       const opening = ++openings
       whenDrawnTo(branch, () => {
@@ -815,15 +817,17 @@ export function projectStems(
         // says how long the strip waits to show)
         if (narrow())
           travel(true, () => {
-            growBar(stemEls[shown()])
+            // (the strip may still be sliding to one picked on the way)
+            growBar(stemEls[heading ?? shown()])
             chapter.classList.add('settled')
           })
         else chapter.style.removeProperty('--heads-down-time')
         chapter.classList.add('down', 'open')
         pickPlaying()
-        list.scrollTo({ left: projectEls[shown()].offsetLeft, behavior: 'instant' })
+        const to = heading ?? i
+        if (heading === undefined) list.scrollTo({ left: projectEls[to].offsetLeft, behavior: 'instant' })
         if (!narrow()) {
-          growBar(stemEls[shown()])
+          growBar(stemEls[to])
           const allDown = cssTime(chapter, '--stem-rise-time') + (projects.length - 1) * cssTime(chapter, '--stem-stagger')
           settling = setTimeout(() => chapter.classList.add('settled'), allDown)
         }
