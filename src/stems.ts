@@ -18,6 +18,7 @@ import type { Project } from './projects.ts'
 import { drawColorOnHover, drawText, type DrawOptions } from './text-draw.ts'
 import { dragToFling } from './fling.ts'
 import { circleInk, spreadCurve, spreadEasing, spreadEasingIn } from './ink.ts'
+import { hovers } from './hover.ts'
 // (Lucide's, lucide.dev: line drawings, as the contact icons)
 import volumeIcon from './assets/icons/volume-2.svg?raw'
 import volumeOffIcon from './assets/icons/volume-x.svg?raw'
@@ -881,6 +882,7 @@ export function projectStems(
       })
     }
     button.addEventListener('pointerenter', (e) => {
+      if (!hovers(e)) return
       from = button.getBoundingClientRect().bottom - e.clientY
       set({ hovered: true })
       from = undefined

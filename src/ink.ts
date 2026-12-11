@@ -1,4 +1,4 @@
-import { isHovered, onHover } from "./hover.ts";
+import { hovers, isHovered, onHover } from "./hover.ts";
 
 // Coloring things in as a spreading circle, and the curve all hover colors spread on.
 
@@ -188,19 +188,20 @@ export function circleInk(
     if (next === color) return;
     color = next;
     // (a disabled button may not hear the pointer leave: ask)
-    hovered = button.matches(":hover") || alsoHovered.some((e) => isHovered(e, except));
-    if (!button.matches(":hover")) pointer = undefined;
+    hovered = isHovered(button) || alsoHovered.some((e) => isHovered(e, except));
+    if (!isHovered(button)) pointer = undefined;
     if (!instant) return colored();
     paint(color);
     place(a, middle());
     run(a, wanted() ? reach(middle()) : 0, 1, true);
   };
   button.addEventListener("pointerenter", (e) => {
+    if (!hovers(e)) return;
     pointer = at(e);
     hovered = true;
     colored();
   });
-  button.addEventListener("pointermove", (e) => (pointer = at(e)));
+  button.addEventListener("pointermove", (e) => hovers(e) && (pointer = at(e)));
   button.addEventListener("pointerleave", () => {
     pointer = undefined;
     hovered = false;

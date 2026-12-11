@@ -1025,13 +1025,17 @@ body {
   transition: rotate var(--glaer-tilt-time) ease-in-out;
 }
 
-.page-foot:hover .glaer-tilt {
-  rotate: 15deg;
-}
+/* (hover rules here and below only where a pointer hovers: on a touch screen the browser
+   calls a tapped thing hovered until the next tap elsewhere, hover.ts) */
+@media (hover: hover) {
+  .page-foot:hover .glaer-tilt {
+    rotate: 15deg;
+  }
 
-/* hovering "Pet me!", it leans its head on toward it */
-.page-foot:has(.pet-me:hover) .glaer-tilt {
-  rotate: calc(15deg + var(--glaer-peek-angle));
+  /* hovering "Pet me!", it leans its head on toward it */
+  .page-foot:has(.pet-me:hover) .glaer-tilt {
+    rotate: calc(15deg + var(--glaer-peek-angle));
+  }
 }
 
 /* Pressed on the head (glaer.ts sets .petted while held), it's being pet: its eyes close
@@ -1385,8 +1389,10 @@ body {
     --reveal var(--job-reveal-time) ease-out;
 }
 
-.job-logo:hover {
-  --reveal: var(--reveal-reach);
+@media (hover: hover) {
+  .job-logo:hover {
+    --reveal: var(--reveal-reach);
+  }
 }
 
 /* a name back from its hover color fades back */
@@ -1493,9 +1499,14 @@ body {
   transition: height var(--stem-pop-time) ease-out;
 }
 
-.view-bar:hover::before,
 .view-bar.dragging::before {
   height: var(--bar-thick);
+}
+
+@media (hover: hover) {
+  .view-bar:hover::before {
+    height: var(--bar-thick);
+  }
 }
 
 .view-bar.dragging {
@@ -1747,9 +1758,14 @@ body {
   pointer-events: auto;
 }
 
-.stem:hover,
 .stem:focus-visible {
   --lift: var(--stem-pop);
+}
+
+@media (hover: hover) {
+  .stem:hover {
+    --lift: var(--stem-pop);
+  }
 }
 
 /* (appearing and rising as the branch reaches it) */
@@ -2430,10 +2446,12 @@ body {
 /* (only while the project can be opened out: its image or its Read More hovered, the
    frame says so, as the Read More's color does; opened out, it has none. Its video's
    controls hovered aren't its image: videoControls, stems.ts) */
-.project:not(.opened-out):has(> .project-image:hover, > .project-more:hover):not(:has(.video-sound:hover, .video-scrub:hover))
-  > .project-image
-  .frame-line {
-  scale: 1;
+@media (hover: hover) {
+  .project:not(.opened-out):has(> .project-image:hover, > .project-more:hover):not(:has(.video-sound:hover, .video-scrub:hover))
+    > .project-image
+    .frame-line {
+    scale: 1;
+  }
 }
 
 /* its speaker, in its bottom left corner: sound on or off for every video (stems.ts), the
@@ -2811,9 +2829,18 @@ body {
 }
 
 /* (and one picked every so often shows its logo as if hovered, honeycomb.ts) */
-#honeycomb g:not(:hover, .showcased) image,
-#honeycomb g.has-logo:is(:hover, .showcased) text {
-  opacity: 0;
+@media (hover: hover) {
+  #honeycomb g:not(:hover, .showcased) image,
+  #honeycomb g.has-logo:is(:hover, .showcased) text {
+    opacity: 0;
+  }
+}
+
+@media not (hover: hover) {
+  #honeycomb g:not(.showcased) image,
+  #honeycomb g.has-logo.showcased text {
+    opacity: 0;
+  }
 }
 
 /* a logo too dark for the page, drawn as a white silhouette */
