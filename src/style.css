@@ -185,8 +185,10 @@
      letters: a blank line's worth, as a <br><br> would leave (in the paragraphs' lines;
      resolved where it's used) */
   --paragraph-gap: calc(2lh - 1cap);
-  /* What I do's words: how many times as wide as the paragraph about me */
+  /* What I do's words: how many times as wide as the paragraph about me, the room they
+     take (the honeycomb gets the rest) and their paragraphs, inside it */
   --skills-width-of-about: 1.25;
+  --skills-text-width-of-about: 1.15;
   /* space between the thoughts and the face */
   --head-gap: 4cqw;
   /* space between the paragraph about me and the thoughts (it takes the width left, so this
@@ -2714,6 +2716,10 @@ body {
   width: calc(var(--skills-width-of-about) * var(--about-measured, var(--about-width)));
 }
 
+.skills-column > p {
+  max-width: calc(var(--skills-text-width-of-about) * var(--about-measured, var(--about-width)));
+}
+
 /* narrow, the words over the honeycomb, both the whole width */
 :root.narrow .skills {
   flex-direction: column;
@@ -2721,8 +2727,10 @@ body {
   gap: var(--part-header-space);
 }
 
-:root.narrow .skills-column {
+:root.narrow .skills-column,
+:root.narrow .skills-column > p {
   width: auto;
+  max-width: none;
 }
 
 :root.narrow #honeycomb {
